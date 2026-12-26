@@ -29,12 +29,13 @@ final class HomeData {
     static final int COOK = 21;                                   // a running kitchen timer, dinner step, or ferment check (Kitchen.cues)
     static final int MOMENT = 19;                                 // a moment worth it now (the pivots' tiles: film recipe, photo assignment, peaks, skyline, golden hour)
 
+    static final int LIVE = 23;                                   // something on its way, at the time it arrives (Live)
     static final int FOUND = 22;                                  // something that belongs to the thing the home is about (Gather)
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
     static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG || kind == LEAVE || kind == MOMENT; }
     /** a moment that is worked out or forecast, not known: its marker is hollow (Sure) */
-    static boolean forecast(Item it) { return it.kind == RAIN || it.kind == LEAVE || it.kind == PLAN || it.kind == AURORA || it.kind == PARCEL; }
+    static boolean forecast(Item it) { return it.kind == RAIN || it.kind == LEAVE || it.kind == PLAN || it.kind == AURORA || it.kind == PARCEL || it.kind == LIVE; }
     static final int RED = 0xFFF7768E, ORANGE = 0xFFFF9E64, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, VIOLET = 0xFFBB9AF7;
 
     /** a moment of the day: its time, what it is, and what a tap and a clear do (either may be null) */

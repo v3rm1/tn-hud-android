@@ -233,6 +233,7 @@ public class LinkListener extends NotificationListenerService {
         ArrayList<Integer> actN = new ArrayList<Integer>();         // each notification's own buttons: count, then titles and intents flat
         ArrayList<String> actT = new ArrayList<String>();
         ArrayList<PendingIntent> actI = new ArrayList<PendingIntent>();
+        ArrayList<Integer> prog = new ArrayList<Integer>(); ArrayList<Long> until = new ArrayList<Long>(); ArrayList<String> brief = new ArrayList<String>();   // progress in thousandths (-1 none, -2 no end known), what a countdown counts to, a live update's short text
         if (all != null) {
             java.util.Arrays.sort(all, new java.util.Comparator<StatusBarNotification>() {
                 public int compare(StatusBarNotification a, StatusBarNotification b) { return Long.compare(b.getPostTime(), a.getPostTime()); }
@@ -274,6 +275,14 @@ public class LinkListener extends NotificationListenerService {
                 CharSequence st = x == null ? null : x.getCharSequence(Notification.EXTRA_SUB_TEXT);
                 CharSequence si = x == null ? null : x.getCharSequence(Notification.EXTRA_INFO_TEXT);
                 sub.add(clip((st == null ? "" : st.toString()) + (si == null ? "" : " " + si), 120));
+                int pg = -1; long un = 0; CharSequence bf = null;
+                if (x != null) {
+                    int pm = x.getInt(Notification.EXTRA_PROGRESS_MAX, 0), pv = x.getInt(Notification.EXTRA_PROGRESS, 0);
+                    if (x.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)) pg = -2; else if (pm > 0) pg = Math.max(0, Math.min(1000, Math.round(pv * 1000f / pm)));
+                    if (x.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false) && x.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false) && n.when > System.currentTimeMillis()) un = n.when;
+                    bf = x.getCharSequence("android.shortCriticalText");                                        // API 36: the words of a live update's chip
+                }
+                prog.add(pg); until.add(un); brief.add(bf == null ? "" : clip(bf.toString(), 24));
                 Notification.Action ra = replyAction(n);
                 reply.add(ra != null);
                 if (ra != null) replies.put(s.getKey(), ra);
@@ -335,6 +344,8 @@ public class LinkListener extends NotificationListenerService {
         long[] w = new long[when.size()]; boolean[] cl = new boolean[clear.size()], rp = new boolean[reply.size()]; int[] ip = new int[imp.size()];
         for (int k = 0; k < w.length; k++) { w[k] = when.get(k); cl[k] = clear.get(k); rp[k] = reply.get(k); ip[k] = imp.get(k); }
         i.putExtra("nImp", ip);
+        int[] pgA = new int[prog.size()]; long[] unA = new long[until.size()]; for (int k = 0; k < pgA.length; k++) { pgA[k] = prog.get(k); unA[k] = until.get(k); }
+        i.putExtra("nProg", pgA).putExtra("nUntil", unA).putExtra("nBrief", brief.toArray(new String[0]));
         int[] vz = new int[vis.size()]; for (int k = 0; k < vz.length; k++) vz[k] = vis.get(k);
         i.putExtra("nVis", vz).putExtra("nPub", pub.toArray(new String[0]));
         int[] an = new int[actN.size()]; for (int k = 0; k < an.length; k++) an[k] = actN.get(k);

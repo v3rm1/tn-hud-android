@@ -1825,3 +1825,7 @@ Hold a name there, or a shortcut at the foot of the home, and it opens in its pl
 Say what you want to see and it is a row on the home: "glasses of water, 8 a day", "days until Norway, 12 Feb", "days since the haircut", "tram 5", "tea, 4 minutes", "steps to 8000".
 Pull the thread aside and choose "Something to see", or tell Ask "add a row for ...". Words that fit no shape are read once by the model on the phone; after that it is a plain row.
 Counters count with one tap at their right. Tap a row to count back, say it anew or remove it.
+
+635
+Rides, deliveries, ovens and long copies travel the ring: a line from now to the time they arrive, in the app's colour, and a row on the thread that counts down. The lock's ring has the marks as well.
+This needs the new TN-HUD Link 16.0: update both apps.

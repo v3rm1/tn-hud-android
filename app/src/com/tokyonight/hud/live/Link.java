@@ -24,6 +24,7 @@ final class Link {
     static final Map<String, Integer> badges = new HashMap<String, Integer>();
     static String[] nKey = new String[0], nPkg = new String[0], nApp = new String[0], nTitle = new String[0], nText = new String[0];
     static long[] nWhen = new long[0];
+    static int[] nProg = new int[0]; static long[] nUntil = new long[0]; static String[] nBrief = new String[0];   // Link 18+: progress in thousandths (-1 none, -2 no end known), what it counts down to, a live update's short text (Live)
     static boolean[] nClear = new boolean[0], nReply = new boolean[0];
     static boolean[] nConv = new boolean[0]; static int[] nRank = new int[0]; static String[] nSub = new String[0];   // Android's conversation flag and ranking
     static String[][] nSmart = new String[0][], nThread = new String[0][];   // suggested replies; last messages ("who\u0001text")
@@ -120,7 +121,7 @@ final class Link {
                     for (int k = 0; k < nKey.length && k < nTitle.length; k++) if (!had.contains(nKey[k]) && Vip.is(Devices.app, nTitle[k])) { MetroFx.pattern(Devices.app, MetroFx.VIP); break; }
                 }
             } catch (Throwable e) { Incidents.fail(Devices.app, "vip haptic", e); }
-            long[] w = i.getLongArrayExtra("nWhen"); nWhen = w == null ? new long[0] : w;
+            long[] w = i.getLongArrayExtra("nWhen"); nWhen = w == null ? new long[0] : w; int[] pg = i.getIntArrayExtra("nProg"); nProg = pg == null ? new int[0] : pg; long[] un = i.getLongArrayExtra("nUntil"); nUntil = un == null ? new long[0] : un; nBrief = orEmpty(i.getStringArrayExtra("nBrief"));
             boolean[] cl = i.getBooleanArrayExtra("nClear"); nClear = cl == null ? new boolean[0] : cl;
             boolean[] rp = i.getBooleanArrayExtra("nReply"); nReply = rp == null ? new boolean[0] : rp;   // absent from Link v1
             int[] ip = i.getIntArrayExtra("nImp"); nImp = ip == null ? new int[0] : ip;
@@ -168,7 +169,7 @@ final class Link {
         } else {
             synchronized (badges) { badges.clear(); }
             nActT = new String[0][]; nActI = new PendingIntent[0][];
-            nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nPub = nKey; nVis = new int[0]; nWhen = new long[0]; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
+            nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nPub = nKey; nVis = new int[0]; nWhen = new long[0]; nProg = new int[0]; nUntil = new long[0]; nBrief = nKey; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
             mTitle = null; mPkg = null; mArt = null; mArtBytes = null; mArtHash = 0; mAllPkg = new String[0]; mAllApp = new String[0];
         }
         changedCoalesced();
@@ -346,7 +347,7 @@ final class Link {
         }
         String[] k2 = new String[keep], p2 = new String[keep], a2 = new String[keep], ti2 = new String[keep], tx2 = new String[keep];
         String[] pub2 = new String[keep], sub2 = new String[keep];
-        long[] w2 = new long[keep];
+        long[] w2 = new long[keep], un2 = new long[keep]; int[] pg2 = new int[keep]; String[] bf2 = new String[keep];
         boolean[] cl2 = new boolean[keep], rp2 = new boolean[keep], cv2 = new boolean[keep];
         int[] imp2 = new int[keep], vis2 = new int[keep], rk2 = new int[keep];
         String[][] sm2 = new String[keep][], th2 = new String[keep][], at2 = new String[keep][];
@@ -362,7 +363,7 @@ final class Link {
             tx2[j] = i < nText.length ? nText[i] : "";
             pub2[j] = i < nPub.length ? nPub[i] : "";
             sub2[j] = i < nSub.length ? nSub[i] : "";
-            w2[j] = i < nWhen.length ? nWhen[i] : 0L;
+            w2[j] = i < nWhen.length ? nWhen[i] : 0L; un2[j] = i < nUntil.length ? nUntil[i] : 0L; pg2[j] = i < nProg.length ? nProg[i] : -1; bf2[j] = i < nBrief.length ? nBrief[i] : "";
             cl2[j] = i < nClear.length && nClear[i];
             rp2[j] = i < nReply.length && nReply[i];
             cv2[j] = i < nConv.length && nConv[i];
@@ -377,7 +378,7 @@ final class Link {
             j++;
         }
         nKey = k2; nPkg = p2; nApp = a2; nTitle = ti2; nText = tx2; nPub = pub2; nSub = sub2;
-        nWhen = w2; nClear = cl2; nReply = rp2; nConv = cv2; nImp = imp2; nVis = vis2; nRank = rk2;
+        nWhen = w2; nUntil = un2; nProg = pg2; nBrief = bf2; nClear = cl2; nReply = rp2; nConv = cv2; nImp = imp2; nVis = vis2; nRank = rk2;
         nSmart = sm2; nThread = th2; nActT = at2; nActI = ai2; nIntent = in2;
     }
 }

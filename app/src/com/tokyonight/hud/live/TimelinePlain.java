@@ -126,7 +126,7 @@ final class TimelinePlain {
             }
             c.translate(sw + t.push.shiver(i) - (1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp - 38 * dp * gone * gone, 0);
             boolean bad = e.due && e.kind == HomeData.EVENT;
-            int hue = says != null ? (Integer) says[1] : i == ring ? Metro.ACCENT : bad ? HomeData.RED : o ? ink : e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB; tp.setTypeface(mono);
+            int hue = says != null ? (Integer) says[1] : i == ring ? Metro.ACCENT : bad ? HomeData.RED : e.kind == HomeData.LIVE ? e.col : o ? ink : e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB; tp.setTypeface(mono);
             String r = says != null ? (String) says[0] : e.side != null ? e.side : t.dayOff == 0 ? when(e, now) : e.end > e.at && !e.allDay ? "until " + Day.hm(e.end) : e.allDay ? "all day" : "";
             tp.setTextSize(12 * sd); float rw = tp.measureText(r); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(says != null ? hue : Metro.DIM); c.drawText(r, w, Metro.mid(tp, mid), tp);
             String at = e.when != null ? e.when : e.allDay ? "" : Day.hm(says != null ? (Long) says[2] : i == ring ? to : e.at); tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(mono); tp.setTextSize((o ? 15 : 13) * sd); tp.setColor(hue); tp.setFontFeatureSettings("tnum"); c.drawText(at, 0, Metro.mid(tp, mid), tp); tp.setFontFeatureSettings(null);

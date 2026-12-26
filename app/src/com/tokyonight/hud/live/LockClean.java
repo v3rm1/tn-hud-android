@@ -40,7 +40,7 @@ final class LockClean {
         // the ring, the time in it and the view's line
         if (ring == null) { ring = new DayRing(); P = new Paint(Paint.ANTI_ALIAS_FLAG); }
         ArrayList<HomeData.Item> all = MetroLock.itemsC, day = HomeData.events(cx); float un = m.u(1), mx = x + wd / 2, my = y + 18 + RAD; long t = Motion.now(); if (m.wakeQ(0, 600) < 1) woke = t;
-        ring.at(m.u(mx), m.u(my), m.u(RAD), un, HomeData.dayStart(), 86400000L, 180); ring.day(c, P, day, now, 360 * m.wakeQ(0, 700));
+        ring.at(m.u(mx), m.u(my), m.u(RAD), un, HomeData.dayStart(), 86400000L, 180); ring.day(c, P, day, now, 360 * m.wakeQ(0, 700)); try { for (HomeData.Item e : Live.items(cx, null)) ring.mark(c, P, e.at, 7, e.col, 2.4f, 360); } catch (Throwable er) { Incidents.fail(cx, "live", er); }
         float alive = m.fx() ? Math.max(0, Math.min(1, 1 - (t - woke - LIVES) / 2000f)) : 0; if (alive > 0) { float g = DayThread.glow(t, false, true); if (g >= 0) ring.light(c, P, now, g, alive); m.schedule(g >= 0 ? 33 : 150); }
         m.text(c, m.hm(d, now), mx, my + 13, 50, m.light, DayThread.ink(DayThread.hour(now)), Paint.Align.CENTER, false);
         final HomeData.Item join = MeetingGuard.imminent(day, now); final HomeData.Item next = next(day, now);

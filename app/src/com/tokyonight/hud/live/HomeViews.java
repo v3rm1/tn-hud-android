@@ -27,11 +27,11 @@ final class HomeViews {
     static ArrayList<HomeData.Item> items(final Context c, final MetroStart ms, HudRenderer.Data d, int view) {
         ArrayList<HomeData.Item> day = HomeData.day(c, ms, d);
         if (view == NOW) {                                        // a parcel's delivery window and active kitchen cues join the day
-            ArrayList<HomeData.Item> pc, ck;
+            ArrayList<HomeData.Item> pc, ck, on = new ArrayList<HomeData.Item>(); try { on = Live.items(c, ms); } catch (Throwable t) { Incidents.fail(c, "live", t); }
             try { pc = Parcels.items(c, ms); } catch (Throwable t) { pc = new ArrayList<HomeData.Item>(); }
             ck = HomeData.cookItems(c);
-            if (pc.isEmpty() && ck.isEmpty()) return day;
-            ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(day); L.addAll(pc); L.addAll(ck);
+            if (pc.isEmpty() && ck.isEmpty() && on.isEmpty()) return day;
+            ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(day); L.addAll(pc); L.addAll(ck); L.addAll(on);
             java.util.Collections.sort(L, new java.util.Comparator<HomeData.Item>() { public int compare(HomeData.Item x, HomeData.Item y) { return Long.compare(x.at, y.at); } });
             return L;
         }

@@ -349,20 +349,21 @@ final class HomeDial extends HomeView {
      *  one picture next to the day; a tap on the ring near one says what it is */
     void cookClock(Canvas c, float sweep) {
         long now = System.currentTimeMillis();
-        if (now - cooksAt > 900) {
+        if (now - cooksAt > 900) {                                                 // and what is on its way (Live), in its app's colour, thinner
             cooksAt = now;
             ArrayList<String[]> L = new ArrayList<String[]>();
             try { for (String[] f : Kitchen.cues(ms.l)) { long at = Long.parseLong(f[1]); if (at > now - 1000 && at < ringFrom() + ringSpan()) L.add(f); } } catch (Throwable ignored) { }
+            try { for (HomeData.Item e : Live.items(ms.l, ms)) if (e.at > now - 1000 && e.at < ringFrom() + ringSpan()) L.add(new String[]{"", String.valueOf(e.at), "live", e.title, String.valueOf(e.col)}); } catch (Throwable t) { Incidents.fail(ms.l, "live", t); }
             cooks = L;
         }
-        if (cooks.isEmpty()) return;
+        if (cooks.isEmpty()) return; boolean soon = false; int n = 0;
         for (String[] f : cooks) {
             long at = Long.parseLong(f[1]);
-            int col = "timer".equals(f[2]) ? HomeData.CYAN : "step".equals(f[2]) ? HomeData.GREEN : HomeData.VIOLET;
-            arcT(c, 62, 3, HomeTimeline.withA(col, 0xAA), now, at, sweep);
-            tickT(c, at, 57, 67, col, 2.5f, sweep);
+            int col = f.length > 4 ? Integer.parseInt(f[4]) : "timer".equals(f[2]) ? HomeData.CYAN : "step".equals(f[2]) ? HomeData.GREEN : HomeData.VIOLET;
+            soon |= f.length < 5; boolean way = f.length > 4; float rad = way ? 64 - 3 * Math.min(3, n++) : 62; arcT(c, rad, way ? 1 : 3, HomeTimeline.withA(col, way ? 0xFF : 0xAA), now, at, sweep);
+            tickT(c, at, way ? rad : 57, way ? 73.5f : 67, col, way ? 1.4f : 2.5f, sweep);
         }
-        postInvalidateDelayed(1000);                                              // the arcs shorten as they run down
+        postInvalidateDelayed(soon ? 1000 : 15000);                               // the arcs shorten as they run down
     }
 
     /** the cue near an angle of the day ring, as "label \u00b7 in 12 min", or null */
