@@ -66,9 +66,7 @@ final class ModeEngine {
         } else if ("NIGHTSTAND".equals(mode)) {
             sp.edit().putInt("homeSector", HomeViews.OPS).putInt("drFace", 0).apply();
             setHzAsync(60);
-            if (Priv.ready()) {
-                Bg.thread(new Runnable() { public void run() { Priv.run("cmd notification set_dnd priority"); } }, "mode-dnd").start();
-            }
+            Modes.set(c, Modes.NIGHT, true);
         }
         return "Mode: " + mode;
     }
@@ -79,11 +77,7 @@ final class ModeEngine {
         String was = sp.getString("activeMode", "");
         sp.edit().putString("activeMode", "").putBoolean("lkPrivate", false).apply();
         if ("TRAVEL".equals(was) && TravelMode.active(c)) toggleTravelAsync(c);
-        if ("NIGHTSTAND".equals(was) && Priv.ready()) {
-            Bg.thread(new Runnable() { public void run() {
-                Priv.run("cmd notification set_dnd off && settings put system peak_refresh_rate 120.0 && settings put system min_refresh_rate 24.0");
-            } }, "mode-clear").start();
-        }
+        if ("NIGHTSTAND".equals(was)) { Modes.set(c, Modes.NIGHT, false); setHzAsync(120); }
         return was.isEmpty() ? "Mode already off" : "Mode cleared (" + was + ")";
     }
 

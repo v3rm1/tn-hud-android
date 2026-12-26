@@ -2634,9 +2634,7 @@ public class AskAct extends Activity {
             case "auto_rotate": return Toggles.setAutoRotate(c, on) ? "Auto-rotate " + (on ? "on" : "off") : "Auto-rotate needs the modify-settings permission";
             case "torch": Toggles.torch(c); return "Torch switched";
             case "do_not_disturb": {
-                android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-                try { nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY : android.app.NotificationManager.INTERRUPTION_FILTER_ALL); return "Do not disturb " + (on ? "on" : "off"); }
-                catch (Throwable t) { return "Do not disturb needs TN-HUD's do-not-disturb access"; }
+                return (on ? Modes.all(c, true) : Modes.off(c)) ? "Do not disturb " + (on ? "on" : "off") : "Do not disturb needs TN-HUD's do-not-disturb access";
             }
             default: return "Not a setting TN-HUD can switch";
         }

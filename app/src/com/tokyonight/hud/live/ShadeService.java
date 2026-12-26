@@ -82,6 +82,7 @@ public class ShadeService extends AccessibilityService {
         Ask.start(this);                                          // the model loaded while the phone is in use
         Care.installCrashLog(this);                               // a crash is kept for Diagnostics
         Exits.look(getApplicationContext());                      // and why Android closed it, if it did
+        Modes.watch(this);                                        // a mode ended in Android's quick settings ends here too
         Changes.start(this);                                      // the calendar, the calls and the contacts say when they change
         Senses.startPocket(this);
         Senses.startPickup(this, new Runnable() { public void run() {   // picked up: now and the app list's guesses get ready before the unlock

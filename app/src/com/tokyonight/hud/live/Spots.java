@@ -119,7 +119,7 @@ final class Spots {
         String d = get(c, "Dnd", place);
         if (!d.isEmpty()) {
             boolean now = dndOn(c);
-            if (now != "on".equals(d)) { e.putBoolean("pfWasDnd", now); dnd(c, "on".equals(d)); } else e.remove("pfWasDnd");
+            if (now != "on".equals(d)) { e.putBoolean("pfWasDnd", now); if ("on".equals(d)) Modes.set(c, Modes.PLACE, true); else Modes.all(c, false); } else e.remove("pfWasDnd");
         } else e.remove("pfWasDnd");
         e.apply();
         final int v = java.util.Arrays.asList(VIEW).indexOf(get(c, "View", place)) - 1;
@@ -137,7 +137,7 @@ final class Spots {
             try { if (am != null) am.setRingerMode(p.getInt("pfWasRinger", 2)); } catch (Throwable ignored) { }
             e.remove("pfWasRinger");
         }
-        if (p.contains("pfWasDnd")) { dnd(c, p.getBoolean("pfWasDnd", false)); e.remove("pfWasDnd"); }
+        if (p.contains("pfWasDnd")) { if (p.getBoolean("pfWasDnd", false)) Modes.all(c, true); else Modes.set(c, Modes.PLACE, false); e.remove("pfWasDnd"); }
         e.remove("pfWasLook").remove("lkLook");                     // the lock's look is gone: only the one lock
         e.apply();
     }
@@ -153,14 +153,6 @@ final class Spots {
     static boolean dndOn(Context c) {
         try { return ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL; }
         catch (Throwable t) { return false; }
-    }
-
-    static void dnd(Context c, boolean on) {
-        try {
-            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm.isNotificationPolicyAccessGranted()) { nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY : android.app.NotificationManager.INTERRUPTION_FILTER_ALL); return; }
-        } catch (Throwable ignored) { }
-        if (Priv.ready()) Priv.runAsync("cmd notification set_dnd " + (on ? "priority" : "off"), null);
     }
 
     // ================================================================ the timeline

@@ -1,7 +1,6 @@
 package com.tokyonight.hud.live;
 
 import android.app.AlarmManager;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -47,16 +46,14 @@ final class QuietSheet {
     static void start(Context c, long endAt) {
         SharedPreferences sp = Prefs.of(c);
         AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (!active(c)) {
             int r0 = am != null ? am.getRingerMode() : AudioManager.RINGER_MODE_NORMAL;
-            int d0 = nm != null ? nm.getCurrentInterruptionFilter() : NotificationManager.INTERRUPTION_FILTER_ALL;
-            sp.edit().putInt("qtPrevRinger", r0).putInt("qtPrevDnd", d0).apply();
+            sp.edit().putInt("qtPrevRinger", r0).apply();
         }
         sp.edit().putLong("qtUntil", endAt).apply();
         QuietDigest.markStart(c);
         try { if (am != null) am.setRingerMode(AudioManager.RINGER_MODE_VIBRATE); } catch (Throwable ignored) { }
-        try { if (nm != null && nm.isNotificationPolicyAccessGranted()) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY); } catch (Throwable ignored) { }
+        Modes.set(c, Modes.QUIET, true);
         AlarmManager alm = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (alm != null) {
             try { alm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endAt, pi(c)); }
@@ -67,14 +64,10 @@ final class QuietSheet {
     static void restore(Context c) {
         SharedPreferences sp = Prefs.of(c);
         int r0 = Prefs.num(sp, "qtPrevRinger", AudioManager.RINGER_MODE_NORMAL);
-        int d0 = Prefs.num(sp, "qtPrevDnd", NotificationManager.INTERRUPTION_FILTER_ALL);
         sp.edit().remove("qtUntil").apply();
         QuietDigest.markEnd(c);
         try { ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi(c)); } catch (Throwable ignored) { }
-        try {
-            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null && nm.isNotificationPolicyAccessGranted()) nm.setInterruptionFilter(d0);
-        } catch (Throwable ignored) { }
+        Modes.set(c, Modes.QUIET, false);
         try {
             AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             if (am != null) am.setRingerMode(r0);

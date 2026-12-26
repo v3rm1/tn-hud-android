@@ -597,19 +597,10 @@ final class Moments {
     static long focusUntil(Context c) { return Prefs.of(c).getLong("fcUntil", 0); }
     static boolean focusing(Context c) { return focusUntil(c) > System.currentTimeMillis(); }
 
-    /** focus on until end, or off (end 0): Do Not Disturb through Shizuku, else the app's own policy access, else that
-     *  settings screen; false when it couldn't be set */
+    /** focus on until end, or off (end 0), as a mode of its own (Modes); false when it couldn't be set */
     static boolean focus(Context c, long end) {
         boolean on = end > System.currentTimeMillis();
-        boolean done = false;
-        if (Priv.ready()) { Priv.runAsync("cmd notification set_dnd " + (on ? "priority" : "off"), null); done = true; }
-        else {
-            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null && nm.isNotificationPolicyAccessGranted()) {
-                nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY : android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
-                done = true;
-            }
-        }
+        boolean done = Modes.set(c, Modes.FOCUS, on);
         if (done) Prefs.of(c).edit().putLong("fcUntil", on ? end : 0).apply();
         return done;
     }

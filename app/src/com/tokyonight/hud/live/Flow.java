@@ -201,7 +201,7 @@ final class Flow {
     static android.os.PowerManager.WakeLock checkLock;
 
     /**
-     * Flip to quiet (pref flFlip; flFlipMode 0 vibrate, 1 Do Not Disturb through Shizuku). The proximity sensor is a
+     * Flip to quiet (pref flFlip; flFlipMode 0 vibrate, 1 Do Not Disturb, Modes). The proximity sensor is a
      * wake-up sensor, so it is heard with the screen off: covered starts a short check (a wake lock of at most 8 s) of the
      * gravity sensor; the screen facing down and still for 3 s switches the ringer to vibrate (or Do Not Disturb on), and
      * uncovering it puts back what it was, unless you changed it meanwhile. A ringer already on vibrate or silent, or a
@@ -281,9 +281,8 @@ final class Flow {
         boolean dndAlready = nm != null && nm.getCurrentInterruptionFilter() > android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
         if (dndAlready) return;                                         // never takes over a Do Not Disturb you set
         if (sp(app).getInt("flFlipMode", 0) == 1) {
-            if (!Priv.ready()) return;
+            if (!Modes.set(app, Modes.FLIP, true)) return;
             flipped = true; sp(app).edit().putInt("flFlipDid", 1).apply();
-            Priv.runAsync("cmd notification set_dnd priority", null);
             Flip.down(app);
         } else {
             if (am == null || am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL) return;   // already quiet: yours
@@ -298,7 +297,7 @@ final class Flow {
         flipped = false;
         Flip.up(app);                                                   // the ledger: how long, and the row of what came in
         if (Moments.focusing(app)) return;
-        if (sp(app).getInt("flFlipDid", 0) == 1) { Priv.runAsync("cmd notification set_dnd off", null); return; }
+        if (sp(app).getInt("flFlipDid", 0) == 1) { Modes.set(app, Modes.FLIP, false); return; }
         if (Venue.active(app)) return;                                  // in a cinema or a church: vibrate stays until you leave
         android.media.AudioManager am = (android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         try { if (am != null && am.getRingerMode() == android.media.AudioManager.RINGER_MODE_VIBRATE) am.setRingerMode(android.media.AudioManager.RINGER_MODE_NORMAL); } catch (Throwable ignored) { }

@@ -1865,3 +1865,9 @@ What hangs off it are leaves: the line turns off, reaches each option and ends i
 643
 A changed event or a call shows within a second, and uses less battery: the calendar, the calls and the contacts now say when they change. The calendar used to be read twice every five seconds.
 If Android closes TN-HUD (memory, a freeze, a native crash), the reason now stands in the log and in Diagnostics.
+
+644
+Focus, timed silence, quiet places, face down and the nightstand are modes of their own now. When one ends, a Do Not Disturb you set yourself stays on; before, it was switched off with it.
+Ending "TN-HUD focus" in Android's quick settings ends the focus session.
+New setting "Focus turns the screen grey" (off at first).
+These need Do Not Disturb access for TN-HUD: Insights, Setup, "Do Not Disturb access".

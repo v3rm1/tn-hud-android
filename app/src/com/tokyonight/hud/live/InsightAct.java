@@ -329,7 +329,7 @@ public class InsightAct extends Activity {
                 {"Photos", "duplicate photos and screenshots", has("android.permission.READ_MEDIA_IMAGES"), app()},
                 {"Physical activity", "steps, gait", has("android.permission.ACTIVITY_RECOGNITION"), app()},
                 {"Health Connect", "sleep, steps and climbing from Samsung Health", Health.granted(this), new android.content.Intent(this, SetWallpaper.class).putExtra("group", "Ask & learning")},
-                {"Do Not Disturb access", "focus and silent without Shizuku", ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).isNotificationPolicyAccessGranted(),
+                {"Do Not Disturb access", "focus, silence and quiet places as modes of their own", ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).isNotificationPolicyAccessGranted(),
                         new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)},
                 {"Modify system settings", "auto-rotate and brightness without Shizuku", android.provider.Settings.System.canWrite(this),
                         new android.content.Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))},
