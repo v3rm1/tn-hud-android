@@ -85,8 +85,8 @@ final class Carry {
         ArrayList<String> want = list(Prefs.str(s, "crKeys", ""));
         android.app.KeyguardManager km = (android.app.KeyguardManager) s.getSystemService(Context.KEYGUARD_SERVICE);
         android.os.PowerManager pm = (android.os.PowerManager) s.getSystemService(Context.POWER_SERVICE);
-        boolean may = !(home || s.fullscreen || ShadeService.panelUp || s.win != null || s.switcher != null || km != null && km.isKeyguardLocked() || pm != null && !pm.isInteractive());
-        if (!may) want.clear(); OverThread.sync(s, may);              // the thread at the edge of the app keeps the same rules
+        boolean may = !(home || s.fullscreen || ShadeService.panelUp || s.win != null || km != null && km.isKeyguardLocked() || pm != null && !pm.isInteractive());
+        if (!may) want.clear(); OverThread.sync(s, may, !may && !home, home);              // the thread at the edge of the app keeps the same rules
         for (Iterator<Chip> i = chips.values().iterator(); i.hasNext(); ) {
             Chip x = i.next();
             if (want.contains(x.id)) continue;

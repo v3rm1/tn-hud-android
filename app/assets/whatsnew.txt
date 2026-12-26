@@ -1852,3 +1852,8 @@ The pop-up now does what Android's own did. It has the app's own buttons, and an
 It changes when its notification does and goes when you read it elsewhere. Several take turns instead of replacing each other. Swiped up, that app is quiet for a minute. Hold it for the app's notification settings.
 Timers, navigation and other running notifications pop up too, and TN-HUD's own timers and reminders. Pop-ups also come over full screen now; "Cards over fullscreen apps" in the settings switches that off.
 This needs TN-HUD Link 16.3: update both apps.
+
+641
+The thread at the right edge is now the app switcher as well, and the card switcher is gone. Below what fits the screen stand the open apps, the last one first, each with where you left it.
+Tap an app to go there. Pull it sideways to close it, with four seconds to take that back. Hold it for more: beside the app in front, in a window, close it, close the others.
+Every way to the old switcher brings it out: sideways along the status bar, swipe up and hold, the control centre's "switcher", a launcher gesture. It works over the home too.

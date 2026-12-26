@@ -82,7 +82,7 @@ final class EdgeSwipe {
         if (slot != 0) return;
         if ("ABS_MT_TRACKING_ID".equals(code)) {
             if ("ffffffff".equals(val)) {
-                if (fired) s.hh.post(new Runnable() { public void run() { Switcher w = s.switcher; if (w != null) w.release(true); } });   // lifted on the arc
+                if (fired) s.hh.post(new Runnable() { public void run() { OverThread.release(); } });   // lifted on the arc
                 id0 = -1; candidate = false;
             }
             else { id0 = (int) Macro.Rec.hex(val); fired = false; candidate = false; stillSince = 0; y0 = -1; }

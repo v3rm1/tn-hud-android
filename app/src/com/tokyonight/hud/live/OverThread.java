@@ -5,8 +5,8 @@ import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
-import android.graphics.RectF;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.text.TextPaint;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -18,29 +18,33 @@ import android.view.WindowManager;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
 
 /**
- * The thread over any app: a hair of it at the screen's right edge. Tapped or pulled, it comes out with what fits the screen above the
- * finger (Seen: a code, a time to meet, an address, a link, a number, answers to the chat) and the apps used last below it; slid along
- * without letting go, one is picked, as on the home. The line itself is still and costs nothing; the screen is read once for each pull, on
- * the phone, never by itself, and not at all in password and banking apps. Off on TN-HUD's home, the lock and in full screen. Pref otOn.
+ * The thread over any app, and the app switcher: a hair of it at the screen's right edge. Tapped or pulled, it comes out with what fits the
+ * screen above the finger (Seen: a code, a time to meet, an address, a link, a number, answers to the chat) and the open apps below it, the
+ * last one first (Recents); slid along without letting go, one is picked. The switcher's gestures bring it out by themselves (open), over
+ * the home too. Out, a tap goes to an app, a pull sideways closes it (four seconds to take that back), a hold brings what else can be done
+ * with it, a drag scrolls. The line itself is still and costs nothing; the screen is read once for each pull, on the phone, never by
+ * itself, and not at all in password and banking apps. Off on TN-HUD's home, the lock and in full screen. Pref otOn (the line).
  */
 final class OverThread {
     private OverThread() { }
     private static View strip; private static Panel panel; private static final int WIDE = 14, TALL = 190;          // dp: what takes a finger; Android leaves an app at most 200 dp of an edge against its back swipe
 
-    /** there or not, as things are now */
-    static void sync(ShadeService s, boolean may) {
-        boolean want = may && Prefs.of(s).getBoolean("otOn", true); if (!want) { drop(s, strip); strip = null; close(s); return; } if (strip != null) { strip.invalidate(); return; }
+    /** there or not, as things are now; gone: nothing may stand over the screen; home: TN-HUD's home is in front */
+    static void sync(ShadeService s, boolean may, boolean gone, boolean home) {
+        if (panel != null && (gone || home && !panel.atHome)) close(s); if (!may || !Prefs.of(s).getBoolean("otOn", true)) { drop(s, strip); strip = null; return; } if (strip != null) { strip.invalidate(); return; }
         final float dp = s.getResources().getDisplayMetrics().density; strip = new Edge(s, dp); WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(WIDE * dp), Math.round(TALL * dp), ShadeService.TYPE_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.END; lp.y = Math.round(s.getResources().getDisplayMetrics().heightPixels * 0.36f); ShadeService.coverBars(lp); try { s.wm.addView(strip, lp); } catch (Throwable t) { strip = null; Incidents.fail(s, "thread over apps", t); }
     }
     /** the service is gone, and its windows with it */
     static void gone() { strip = null; panel = null; }
     private static void drop(ShadeService s, View v) { if (v != null) try { s.wm.removeView(v); } catch (Throwable t) { Incidents.fail(s, "thread over apps", t); } }
-    private static void close(ShadeService s) { Panel p = panel; panel = null; drop(s, p); }
+    private static void close(ShadeService s) { Panel p = panel; panel = null; if (p != null) p.flush(); drop(s, p); }
+    /** the switcher */
+    static void open(ShadeService s) { pull(s, -1); }
+    /** the finger of the gesture that brought it out is up */
+    static void release() { if (panel != null) panel.deaf = SystemClock.uptimeMillis() + 300; }
 
     /** the hair at the edge */
     private static final class Edge extends View {
@@ -60,11 +64,13 @@ final class OverThread {
 
     /** out it comes: the screen is read first, before anything stands over it */
     private static void pull(final ShadeService s, float y) {
-        if (panel != null) return; if (strip != null) strip.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); final Panel p = panel = new Panel(s, y); WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, ShadeService.TYPE_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+        if (panel != null) return; if (strip != null) strip.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); final boolean home = Carry.home; final Panel p = panel = new Panel(s, y, home); WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, ShadeService.TYPE_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START; ShadeService.coverBars(lp); final WindowManager.LayoutParams lp0 = lp;
         Bg.thread(new Runnable() { public void run() {
-            String got = ShadeService.captureScreenText(); final String text = got != null && got.startsWith("App on screen: ") ? got : null, pkg = ShadeService.lastScreenPkg; final ArrayList<Row> apps = apps(s, pkg), things = text == null ? new ArrayList<Row>() : things(s, text.substring(text.indexOf('\n') + 1), pkg); final boolean shut = text == null && ShadeService.sensitivePkg(pkg);
-            Ask.Main.H.post(new Runnable() { public void run() { if (panel != p) return; p.fill(things, apps, shut); lp0.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; try { s.wm.updateViewLayout(p, lp0); } catch (Throwable t) { Incidents.fail(s, "thread over apps", t); } p.requestFocus(); } });      // focus only now: with it the app's window would no longer be the one read
+            String got = home ? null : ShadeService.captureScreenText(); final String text = got != null && got.startsWith("App on screen: ") ? got : null, pkg = home ? null : ShadeService.lastScreenPkg; final ArrayList<Row> things = text == null ? new ArrayList<Row>() : things(s, text.substring(text.indexOf('\n') + 1), pkg); final boolean shut = !home && text == null && ShadeService.sensitivePkg(pkg);
+            Ask.Main.H.post(new Runnable() { public void run() { if (panel != p) return; p.things(things, shut); lp0.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; try { s.wm.updateViewLayout(p, lp0); } catch (IllegalArgumentException t) { Incidents.fail(s, "thread over apps", t); } p.requestFocus(); } });      // focus only now: with it the app's window would no longer be the one read
+            final ArrayList<Recents.Item> apps = new ArrayList<Recents.Item>(); final boolean may = Recents.usageAllowed(s); if (may) Recents.load(s, apps); if (!home && !apps.isEmpty() && apps.get(0).task == null && apps.get(0).pkg2 == null && apps.get(0).pkg.equals(pkg)) apps.remove(0);
+            Ask.Main.H.post(new Runnable() { public void run() { if (panel == p) p.apps(apps, may); } });
         } }, "tnhud-over").start();
         try { s.wm.addView(p, lp); } catch (Throwable t) { panel = null; Incidents.fail(s, "thread over apps", t); return; } App.backOn(p, new Runnable() { public void run() { close(s); } });
     }
@@ -88,50 +94,91 @@ final class OverThread {
     /** what is on in a stretch of the day, or null (pure) */
     static String clash(ArrayList<HomeData.Item> L, long a, long b) { for (HomeData.Item e : L) if (!e.allDay && e.kind == HomeData.EVENT && e.at < b && Math.max(e.end, e.at + 60000L) > a) return e.title; return null; }
 
-    /** the apps used last, but for the one in front; blocking */
-    private static ArrayList<Row> apps(final Context c, String front) {
-        ArrayList<Row> L = new ArrayList<Row>(); final HashMap<String, long[]> m = AppUse.read(c); if (m == null) return L; ArrayList<String> P = new ArrayList<String>(m.keySet()); Collections.sort(P, new Comparator<String>() { public int compare(String a, String b) { return Long.compare(m.get(b)[1], m.get(a)[1]); } }); android.content.pm.PackageManager pm = c.getPackageManager();
-        for (String p : P) {
-            if (L.size() == 5) break; if (p.equals(front) || p.equals(c.getPackageName()) || m.get(p)[0] < 1000) continue; Intent i = pm.getLaunchIntentForPackage(p); if (i == null || i.hasCategory(Intent.CATEGORY_HOME)) continue;
-            try { L.add(new Row("", pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString(), "", MetroIcons.app(c, p), go(c, i))); } catch (android.content.pm.PackageManager.NameNotFoundException e) { continue; }
-        }
-        return L;
-    }
-
-    /** the thread, out: mirrored, at the right, its rows to the left of it */
+    /** the thread, out: mirrored, at the right, its rows to the left of it. Things go up from y0, the apps down (a hold on one: what can be done with it, in their place) */
     static final class Panel extends View {
-        private final DayThread thread = new DayThread(); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final Context s; private final float dp, sd, k, y0; private ArrayList<Row> up = new ArrayList<Row>(), down = new ArrayList<Row>(); private boolean read, shut, slid; private int pick = -1; private long at = Motion.now(), readAt; private float dx, dy;
-        Panel(Context s, float y) { super(s); this.s = s; dp = s.getResources().getDisplayMetrics().density; sd = s.getResources().getDisplayMetrics().scaledDensity; k = Math.max(1, sd / dp); MetroShade.fonts(s); float h = s.getResources().getDisplayMetrics().heightPixels; y0 = Math.max(0.42f * h, Math.min(0.56f * h, y)); setFocusableInTouchMode(true); thread.tight = 1; }
-        void fill(ArrayList<Row> up, ArrayList<Row> down, boolean shut) { this.up = up; this.down = down; this.shut = shut; read = true; readAt = Motion.now(); StringBuilder b = new StringBuilder(); for (Row r : up) b.append(r.at).append(' ').append(r.name).append(". "); for (Row r : down) b.append(r.name).append(". "); setContentDescription(b.toString()); invalidate(); }
-        private static final int THING = 52, APP = 42;
-        /** the middle of a row: things go up from the finger, apps down */
-        private float mid(int i) { return i < up.size() ? y0 - (18 + (i + 0.5f) * THING * k) * dp : y0 + (18 + (i - up.size() + 0.5f) * APP * k) * dp; }
-        private int at(float y) { for (int i = 0; i < up.size() + down.size(); i++) if (Math.abs(y - mid(i)) <= (i < up.size() ? THING : APP) / 2f * k * dp) return i; return -1; }
-        private Row row(int i) { return i < up.size() ? up.get(i) : down.get(i - up.size()); }
+        private static final int THING = 52, APP = 50; static final long UNDO = 4000;
+        private final DayThread thread = new DayThread(); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final Context s; private final float dp, sd, k; private float y0; final boolean atHome; private final boolean pulled;
+        private ArrayList<Row> up = new ArrayList<Row>(); private ArrayList<Recents.Item> apps = new ArrayList<Recents.Item>(); private Recents.Item of; private Options.Opts menu; private final java.util.HashMap<Recents.Item, Long> shutting = new java.util.HashMap<Recents.Item, Long>();
+        private boolean read, listed, may = true, shut, slid; private int pick = -1; private long at = Motion.now(), readAt, listAt; private float dy, scroll, pullX; long deaf = SystemClock.uptimeMillis() + 300;
+        Panel(Context s, float y, boolean home) {
+            super(s); this.s = s; atHome = home; pulled = y >= 0; dp = s.getResources().getDisplayMetrics().density; sd = s.getResources().getDisplayMetrics().scaledDensity; k = Math.max(1, sd / dp); MetroShade.fonts(s); float h = s.getResources().getDisplayMetrics().heightPixels; y0 = home ? h * 0.14f : pulled ? Math.max(0.40f * h, Math.min(0.54f * h, y)) : 0.42f * h; setFocusableInTouchMode(true); thread.tight = 1; if (pulled) deaf = 0;
+        }
+        void things(ArrayList<Row> up, boolean shut) { this.up = up; this.shut = shut; read = true; readAt = Motion.now(); say(); }
+        void apps(ArrayList<Recents.Item> L, boolean may) { apps = L; this.may = may; listed = true; listAt = Motion.now(); if (atHome) { float h = s.getResources().getDisplayMetrics().heightPixels; y0 = Math.max(0.14f * h, 0.95f * h - (30 + Math.max(4, L.size()) * APP * k) * dp); } say(); }      // on the home alone: within the thumb's reach
+        private void say() { StringBuilder b = new StringBuilder(); for (Row r : up) b.append(r.at).append(' ').append(r.name).append(". "); for (Recents.Item i : apps) b.append(i.label).append(". "); setContentDescription(b.toString()); invalidate(); }
+
+        private int below() { return menu != null ? menu.size() + 1 : apps.size(); }
+        private float foot() { return getHeight() * 0.95f; }
+        private float most() { return Math.max(0, y0 + (18 + below() * APP * k) * dp - foot()); }
+        /** the middle of a row: 0.. things, then what is below */
+        private float mid(int i) { return i < up.size() ? y0 - (18 + (i + 0.5f) * THING * k) * dp : y0 + (18 + (i - up.size() + 0.5f) * APP * k) * dp - scroll; }
+        private int at(float y) { for (int i = 0; i < up.size() + below(); i++) if (Math.abs(y - mid(i)) <= (i < up.size() ? THING : APP) / 2f * k * dp && (i < up.size() || y > y0 && y < foot())) return i; return -1; }
 
         @Override protected void onDraw(Canvas c) {
-            long now = Motion.now(); boolean fx = Motion.on(s); float q = fx ? Motion.out((now - at) / 220f) : 1, r = !read ? 0 : fx ? Motion.out((now - readAt) / 260f) : 1, W = getWidth(), X = W - 64 * dp, hour = DayThread.hour(System.currentTimeMillis()); c.drawColor(HomeTimeline.withA(0xFF000000, Math.round(0xEE * q)));
-            DayThread.Marks m = new DayThread.Marks(); for (int a = 0; a < 2; a++) { ArrayList<Row> L = a == 0 ? up : down; if (L.isEmpty()) continue; DayThread.Tree t = new DayThread.Tree(y0, 0, 36 * dp, 56 * dp, a == 0 ? DayThread.ink(hour) : Metro.SUB); for (int i = 0; i < L.size(); i++) t.at.add(mid(a == 0 ? up.size() - 1 - i : up.size() + i)); t.from = t.at.get(0) - 34 * dp; t.to = t.at.get(t.at.size() - 1) + 30 * dp; t.grow = Math.max(0.01f, r); m.trees.add(t); }
-            c.save(); c.scale(-1, 1, W / 2, 0); boolean more = thread.draw(c, p, 12 * dp, getHeight() * 0.06f, getHeight() * 0.94f, m, hour, Math.max(23, hour), fx, dp, now); c.restore();
-            for (int i = 0; i < up.size() + down.size(); i++) {
-                Row z = row(i); boolean on = i == pick, thing = i < up.size(); float y = mid(i); int al = Math.round(255 * r); tp.setTextAlign(Paint.Align.RIGHT); tp.setTypeface(on ? MetroShade.light : MetroShade.regular); tp.setTextSize((on ? 23 : 17) * sd); tp.setColor(HomeTimeline.withA(on ? DayThread.ink(hour) : Metro.TEXT, al)); float ny = z.says.isEmpty() ? y : y - 8 * k * dp; tp.setTextSize((on ? 21 : 17) * sd); String nm = cut(z.name, X - 84 * dp); c.drawText(nm, X, Metro.mid(tp, ny), tp); float nw = tp.measureText(nm);
-                tp.setTypeface(MetroShade.regular); if (!z.at.isEmpty()) { tp.setTextSize(14 * sd); tp.setColor(HomeTimeline.withA(z.col, al)); c.drawText(z.at, X - nw - 12 * dp, Metro.mid(tp, ny), tp); } if (!z.says.isEmpty()) { tp.setTextSize(12 * sd); tp.setColor(HomeTimeline.withA(Metro.SUB, al)); c.drawText(cut(z.says, X - 20 * dp), X, Metro.mid(tp, y + 12 * k * dp), tp); }
+            long now = Motion.now(); boolean fx = Motion.on(s), moves = false; float q = fx ? Motion.out((now - at) / 220f) : 1, r = !read ? 0 : fx ? Motion.out((now - readAt) / 260f) : 1, a2 = !listed ? 0 : fx ? Motion.out((now - listAt) / 260f) : 1, W = getWidth(), X = W - 64 * dp, hour = DayThread.hour(System.currentTimeMillis()); c.drawColor(HomeTimeline.withA(0xFF000000, Math.round(0xF2 * q)));
+            DayThread.Marks m = new DayThread.Marks(); int n = below(), ink = DayThread.ink(hour);
+            if (!up.isEmpty()) { DayThread.Tree t = new DayThread.Tree(0, 0, 36 * dp, 56 * dp, ink); for (int i = up.size() - 1; i >= 0; i--) t.at.add(mid(i)); ends(t, r); m.trees.add(t); }
+            if (n > 0) { DayThread.Tree t = new DayThread.Tree(0, 0, 36 * dp, 56 * dp, of != null ? of.col : Metro.SUB); for (int i = 0; i < n; i++) t.at.add(mid(up.size() + i)); ends(t, a2); t.top = y0; t.foot = foot(); m.trees.add(t); }
+            c.save(); c.scale(-1, 1, W / 2, 0); boolean more = thread.draw(c, p, 12 * dp, getHeight() * 0.06f, foot(), m, hour, Math.max(23, hour), fx, dp, now); c.restore();
+            for (int i = 0; i < up.size(); i++) { Row z = up.get(i); line(c, z.name, z.at, z.col, z.says, X, mid(i), i == pick, r, ink); }
+            c.save(); c.clipRect(0, y0, W, foot()); long wall = System.currentTimeMillis();
+            for (int i = 0; i < n; i++) {
+                float y = mid(up.size() + i); if (y < y0 - APP * k * dp || y > foot() + APP * k * dp) continue; boolean on = up.size() + i == pick;
+                if (menu != null) { line(c, i == 0 ? of.label : menu.word.get(i - 1), "", 0, i == 0 ? "back to all of them" : "", X, y, on || i == 0, a2, i == 0 ? of.col : ink); continue; }
+                Recents.Item it = apps.get(i); Long gone = shutting.get(it); float dx = on ? pullX : 0; c.save(); c.translate(dx, 0); boolean far = Math.abs(dx) > W * 0.3f; line(c, it.label, "", 0, gone != null ? "closed, tap to take it back" : far ? "let go: closed" : Recents.says(it, wall), X, y, on && (dx == 0 || far), a2 * (gone != null ? 0.45f : 1), far ? HomeData.RED : it.col); c.restore();
             }
-            if (read && up.isEmpty()) { tp.setTextAlign(Paint.Align.RIGHT); tp.setTypeface(MetroShade.regular); tp.setTextSize(13 * sd); tp.setColor(Metro.DIM); c.drawText(shut ? "this app's screen is never read" : "nothing here to act on", X, y0 - 40 * dp, tp); }
-            if (q < 1 || r < 1 && read) postInvalidateOnAnimation(); else if (more) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
+            c.restore(); tp.setTextAlign(Paint.Align.RIGHT); tp.setTypeface(MetroShade.regular); tp.setTextSize(13 * sd); tp.setColor(Metro.DIM);
+            if (!atHome && read && up.isEmpty()) c.drawText(shut ? "this app's screen is never read" : "nothing here to act on", X, y0 - 34 * dp, tp); if (listed && apps.isEmpty()) c.drawText(may ? "no other app is open" : "tap: usage access, to see the open apps", X, y0 + 44 * dp, tp);
+            if (q < 1 || read && r < 1 || listed && a2 < 1) postInvalidateOnAnimation(); else if (more) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
+        }
+        private void ends(DayThread.Tree t, float grow) { t.from = t.at.get(0) - 34 * dp; t.to = t.at.get(t.at.size() - 1) + 30 * dp; t.grow = Math.max(0.01f, grow); }
+        /** a name, what stands before it, a line under it, right against the thread */
+        private void line(Canvas c, String name, String at, int col, String says, float X, float y, boolean on, float show, int ink) {
+            int al = Math.round(255 * show); float ny = says.isEmpty() ? y : y - 8 * k * dp; tp.setTextAlign(Paint.Align.RIGHT); tp.setTypeface(on ? MetroShade.light : MetroShade.regular); tp.setTextSize((on ? 21 : 17) * sd); tp.setColor(HomeTimeline.withA(on ? ink : Metro.TEXT, al)); String nm = cut(name, X - 84 * dp); c.drawText(nm, X, Metro.mid(tp, ny), tp); float nw = tp.measureText(nm);
+            tp.setTypeface(MetroShade.regular); if (!at.isEmpty()) { tp.setTextSize(14 * sd); tp.setColor(HomeTimeline.withA(col, al)); c.drawText(at, X - nw - 12 * dp, Metro.mid(tp, ny), tp); } if (!says.isEmpty()) { tp.setTextSize(12 * sd); tp.setColor(HomeTimeline.withA(Metro.SUB, al)); c.drawText(cut(says, X - 20 * dp), X, Metro.mid(tp, y + 12 * k * dp), tp); }
         }
         private String cut(String t, float room) { int n = tp.breakText(t, true, room, null); return n >= t.length() ? t : t.substring(0, Math.max(0, n - 1)).trim() + "\u2026"; }
 
         /** the finger that pulled it, still down: 0 moves, 1 lets go, 2 is taken away. Not along: it stays open */
         void finger(float x, float y, int what) {
-            if (what == 0) { if (dy == 0) { dx = x; dy = y; } if (!slid && Math.abs(y - dy) > 26 * dp) slid = true; int i = slid && read ? at(y) : -1; if (i != pick) { pick = i; if (i >= 0) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); invalidate(); } return; }
+            if (what == 0) { if (dy == 0) dy = y; if (!slid && Math.abs(y - dy) > 26 * dp) slid = true; int i = slid && read ? at(y) : -1; if (i != pick) { pick = i; if (i >= 0) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); invalidate(); } return; }
             int i = pick; pick = -1; if (what == 1 && slid && i >= 0) run(i); else invalidate();
         }
-        private void run(int i) { Row r = row(i); MetroFx.both(this, MetroFx.TICK); if (s instanceof ShadeService) close((ShadeService) s); r.does.run(); }
-        @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE) { int i = at(e.getY()); if (i != pick) { pick = i; invalidate(); } return true; }
-            int i = pick; pick = -1; invalidate(); if (e.getActionMasked() == MotionEvent.ACTION_UP) { if (i >= 0) run(i); else if (s instanceof ShadeService) close((ShadeService) s); } return true;
+        private void done() { if (s instanceof ShadeService) close((ShadeService) s); }
+        private void run(int i) {
+            MetroFx.both(this, MetroFx.TICK); if (i < up.size()) { Row r = up.get(i); done(); r.does.run(); return; } i -= up.size();
+            if (menu != null) { if (i == 0) { menu = null; of = null; scroll = 0; listAt = Motion.now(); invalidate(); } else menu.does.get(i - 1).run(); return; }
+            Recents.Item it = apps.get(i); if (shutting.remove(it) != null) { invalidate(); return; } done(); Recents.go(s, it);
         }
-        @Override public boolean onKeyUp(int code, KeyEvent e) { if (code == KeyEvent.KEYCODE_BACK && s instanceof ShadeService) { close((ShadeService) s); return true; } return super.onKeyUp(code, e); }
+
+        // ---- closing one, with time to take it back
+        private final Runnable end = new Runnable() { public void run() { long now = SystemClock.uptimeMillis(), next = 0; for (Recents.Item i : new ArrayList<Recents.Item>(shutting.keySet())) { long left = shutting.get(i) + UNDO - now; if (left > 0) { next = next == 0 ? left : Math.min(next, left); continue; } shutting.remove(i); apps.remove(i); Recents.close(s, i); } if (next > 0) Ask.Main.H.postDelayed(this, next); scroll = Math.min(scroll, most()); invalidate(); } };
+        private void shut(Recents.Item i) { shutting.put(i, SystemClock.uptimeMillis()); MetroFx.pattern(s, MetroFx.HACK); Ask.Main.H.removeCallbacks(end); Ask.Main.H.postDelayed(end, UNDO); invalidate(); }
+        /** what was to be closed is closed now: the panel goes */
+        void flush() { Ask.Main.H.removeCallbacks(end); Ask.Main.H.removeCallbacks(hold); for (Recents.Item i : shutting.keySet()) Recents.close(s, i); shutting.clear(); }
+
+        /** what else can be done with one, in the place of the list */
+        private void more(final Recents.Item it) {
+            of = it; menu = new Options.Opts(); scroll = 0; listAt = Motion.now(); menu.add("open", new Runnable() { public void run() { done(); Recents.go(s, it); } });
+            if (it.pkg2 == null && it.task == null) { if (!atHome) menu.add("beside the app in front", new Runnable() { public void run() { done(); Recents.beside(s, it.pkg, 0); } }); menu.add("in a window", new Runnable() { public void run() { done(); Recents.window(s, it.pkg); } }); }
+            final Runnable back = new Runnable() { public void run() { menu = null; of = null; listAt = Motion.now(); invalidate(); } }; if (it.pkg2 == null) menu.add("close it", new Runnable() { public void run() { back.run(); shut(it); } }); int n = 0; for (Recents.Item o : apps) if (o != it && o.pkg2 == null) n++;
+            if (n > 0) menu.add("close the other " + n, new Runnable() { public void run() { back.run(); for (Recents.Item o : apps) if (o != it && o.pkg2 == null && !o.pkg.equals(it.pkg2) && !shutting.containsKey(o)) shut(o); } }); invalidate();
+        }
+
+        private float x0, yy0, s0; private int mode; private boolean held; private static final int SIDE = 1, SCROLL = 2;
+        private final Runnable hold = new Runnable() { public void run() { int i = pick - up.size(); if (menu != null || i < 0 || i >= apps.size() || shutting.containsKey(apps.get(i))) return; held = true; pick = -1; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); more(apps.get(i)); } };
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            float x = e.getX(), y = e.getY(), dx = x - x0, d = y - yy0; int act = e.getActionMasked();
+            if (act == MotionEvent.ACTION_DOWN) { x0 = x; yy0 = y; s0 = scroll; mode = 0; held = false; pick = SystemClock.uptimeMillis() < deaf ? -2 : at(y); if (pick >= 0) Ask.Main.H.postDelayed(hold, ViewConfiguration.getLongPressTimeout()); invalidate(); return true; }
+            if (pick == -2 || held) return true;
+            if (act == MotionEvent.ACTION_MOVE) {
+                if (mode == 0 && Math.hypot(dx, d) > ViewConfiguration.get(s).getScaledTouchSlop()) { Ask.Main.H.removeCallbacks(hold); boolean app = menu == null && pick >= up.size(); mode = Math.abs(dx) > Math.abs(d) && app && apps.get(pick - up.size()).pkg2 == null ? SIDE : SCROLL; if (mode == SCROLL) pick = -1; }
+                if (mode == SIDE) pullX = dx; if (mode == SCROLL) scroll = Math.max(0, Math.min(most(), s0 - d)); invalidate(); return true;
+            }
+            Ask.Main.H.removeCallbacks(hold); int i = pick; float was = pullX; pick = -1; pullX = 0; invalidate(); if (act != MotionEvent.ACTION_UP) return true;
+            if (mode == SIDE) { if (Math.abs(was) > getWidth() * 0.3f) shut(apps.get(i - up.size())); return true; } if (mode == SCROLL) { if (d > 110 * dp && s0 <= 0) done(); return true; }
+            if (i >= 0) run(i); else if (listed && !may && Math.abs(y - y0 - 40 * dp) < 40 * dp) { done(); Options.go(s, new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); } else done(); return true;
+        }
+        @Override public boolean onKeyUp(int code, KeyEvent e) { if (code != KeyEvent.KEYCODE_BACK) return super.onKeyUp(code, e); if (menu != null) run(up.size()); else done(); return true; }
     }
 }

@@ -219,7 +219,7 @@ One look, everywhere (since 622 and 623): the day as a thread. Every screen has 
 - Apps with news (Settings › Drawer › Apps with news): apps with a badge float into one "with news" section at the top of the app list; tap a badge (or the "n new" under a list row) to see that app's notifications, a tap opens one. Sys sheet taps: Memory clears memory; Storage offers clear caches (Shizuku: `pm trim-caches`; else Android's own dialog); Network offers Private DNS on or off, the internet panel and VPN settings; Battery and Power offer battery saver on or off and battery usage. Group tile (Pin a tile › Group): a dossier group's members with how long since you were in touch (calls and messages; red when overdue against your usual rhythm), tap a row for the dossier, the CALL end to call. Feed tile: filter chips ALL, CHATS, MAIL, CALLS (pref fdFilter), and a card swiped sideways is cleared. Contacts tab: sort A–Z, RECENT or OVERDUE, and NO NUMBER, with the time since in touch on each row.
 - Sigils: a contact without a photo gets an emblem made from their name: their initials inside two rings of lit and dark segments with ticks between, in a cut frame and their colour, always the same for the same name: in the dossier, the dialler's rows and on the call screen.
 - Alarms and timers are Samsung Clock's: the clock tile opens its alarms, the Timer tile starts one without opening it
-- App switcher over any app, as a stack of plate cards: the open apps from the oldest at the top to the newest, each with a line-art icon, its name, where you left it and its time today; the app in front has a yellow edge. The app you came from is a large key at the bottom: one tap hops back to it. A tap on a card opens it; pull a card sideways past 30 % of the width (or flick it) to close it, with 4 s to undo; a vertical drag scrolls; hold a card for a pop-up window, close this app, or close the other N apps. TN-HUD's own windows (settings, Ask, Dossier, the phone, Chronicle, Insights, Paths) are cards too. A touch in the first 300 ms is ignored. Open it by swiping up and holding (Shizuku) or by swiping sideways along the status bar.
+- App switcher (since 641): the thread over apps. Pull the hair at the right edge, swipe sideways along the status bar, swipe up and hold (with Shizuku), or map a launcher gesture: above, what fits the screen; below, the open apps, the last one first, each with where you left it or when and how long today. Tap goes there, a pull sideways closes it (four seconds to take that back), a hold offers beside the app in front, in a window, close it, close the others; a drag scrolls. On the home it is the open apps alone. The card switcher is gone. Data and actions: Recents.
 - HUD status bar over One UI's, in plain words: how many notifications (red when one is urgent), what the moment is about, call / DND / ringer / VPN, the network and the battery, coloured only when something is out of the ordinary; steps aside for fullscreen apps
 - Gboard theme images in `extras/gboard`
 
@@ -521,7 +521,7 @@ app/
     HoloCall.java        holo call screen
     TermuxKit.java       Termux shell tiles and scheduler
     DialerAct.java, InCall.java, CallAct.java  phone app: dialler, in-call service, call screen
-    Switcher.java        app switcher
+    Recents.java         the open apps and what can be done with them; OverThread.java shows them
     HudBar.java          HUD status bar
     NcPlate.java         cut-corner action plate (calls)
     Priv.java            Shizuku client (shell commands) and the One UI takeovers

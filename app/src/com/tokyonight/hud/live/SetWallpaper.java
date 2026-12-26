@@ -487,7 +487,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
 
     private void homeCards() {
         cm = card("Header & map", "The map behind the home, and what it shows.");
-        LinearLayout swc = card("Switcher", "The app switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture. A stack of cards, the previous app as a key at the bottom; pull a card sideways to close it (4 s to undo), hold it for more.");
+        LinearLayout swc = card("Switcher", "The thread at the right edge is the app switcher too: pull it, or swipe sideways along the status bar, swipe up and hold, or map it to a launcher gesture. The open apps, the last one first; tap one to go there, pull it sideways to close it (4 s to take that back), hold it for more.");
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(chipItem("Icon style", "Line-art: thin outlines in each icon's Tokyo Night colour. Blueprint: wireframe with drafting grid and corner crosshairs. Duotone: tinted silhouette on a cut-corner plate.", "lnIconMode", 0, new int[]{0, 1, 2}, IconStyle.NAMES));
         look.addView(button("Sync Material You accent (Shizuku)", 0, new View.OnClickListener() { public void onClick(View v) {
@@ -555,7 +555,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         now.addView(switchItem("Learn what you open", "TN-HUD counts which apps and moments you open at which time, place and with which devices, to rank the moments and fill the app list\u2019s \u201cfor now\u201d row. Kept on the phone.", "msMorph", true, null));
         now.addView(switchItem("Morning briefing", "After the first unlock of the day, when it is before noon, for 90 minutes or until tapped: the day's temperature range, the first event, when to leave and the messages that came in overnight.", "dyBrief", true, null));
         now.addView(switchItem("Evening shutdown", "At home from 20:30 until tapped: tomorrow's first event, the to-dos still open, whether an alarm is set and the battery.", "dyShut", true, null));
-        swc.addView(switchItem("Switcher pairs", "Two open apps you hop between six times a day become one card that opens them side by side.", "swPairs", true, null));
+        swc.addView(switchItem("Switcher pairs", "Two open apps you hop between six times a day become one more row that opens them side by side.", "swPairs", true, null));
         phone.addView(switchItem("TN-HUD as the phone app", "Dialler (keypad with contact suggestions, recent calls, contacts) and the full call screen in the holo look: hold to accept or reject, mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off. Spam and scam blocking stays with Samsung's Phone (it keeps the call-screening role, so calls it blocks never reach TN-HUD; set its spam protection to block rather than only label). Call recording and Bixby text call stay with Samsung's Phone. Off: Android asks which app; pick Phone to go back.", "tnDialer", false,
                 new Runnable() { public void run() {
                     if (sp.getBoolean("tnDialer", false) && !DialerAct.isDefault(SetWallpaper.this)) { try { startActivityForResult(DialerAct.roleIntent(SetWallpaper.this), 44); } catch (Throwable ignored) { } }

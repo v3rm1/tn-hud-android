@@ -215,8 +215,7 @@ public class ShadeService extends AccessibilityService {
     void barVis() { Carry.sync(); if (bar != null) bar.setVisibility(fullscreen || panelUp || win != null ? View.GONE : View.VISIBLE); }
     static void panelShown(boolean up) { panelUp = up; ShadeService s = instance; if (s != null) s.barVis(); }
 
-    // ---- app switcher (Switcher): over any app; from a sideways swipe on the pull-down strip or a launcher gesture
-    Switcher switcher;
+    // ---- app switcher (OverThread): over any app; from a sideways swipe on the pull-down strip or a launcher gesture
 
     /** an alarm, a timer or a ringtone is sounding (any app: the audio system's active players), or a call is ringing */
     static boolean ringing(Context c) {
@@ -236,19 +235,12 @@ public class ShadeService extends AccessibilityService {
 
     static volatile String fgPkg = "";                          // the last app in front
 
+    /** the open apps: the thread over apps, come out by itself (OverThread) */
     void showSwitcher() {
-        if (switcher != null) return;
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         if (km != null && km.isKeyguardLocked()) return;          // locked: no apps on show (it would bypass the lock)
         if (ringing(this)) return;                                 // an alarm or a call is ringing: its own screen keeps every gesture
-        Switcher s = new Switcher(this, new Switcher.Host() { public void close(Switcher v) { try { wm.removeView(v); } catch (Throwable ignored) { } if (switcher == v) switcher = null; } });
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, TYPE_OVERLAY,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.START;
-        coverBars(lp);
-        try { wm.addView(s, lp); switcher = s; s.requestFocus(); MetroFx.both(s, MetroFx.SHEET); } catch (Throwable ignored) { return; }
-        final Switcher sw = s;
-        App.backOn(s, new Runnable() { public void run() { if (switcher == sw) { try { wm.removeView(sw); } catch (Throwable ignored) { } switcher = null; } } });
+OverThread.open(this);
     }
 
     // ---- shards over every app, in place of the system pop-up: on while system pop-ups are off
@@ -767,7 +759,6 @@ public class ShadeService extends AccessibilityService {
         win = null; shade = null;
         if (fullDet != null) try { wm.removeView(fullDet); } catch (Throwable ignored) { }
         if (bar != null) { try { wm.removeView(bar); } catch (Throwable ignored) { } try { unregisterReceiver(barRx); } catch (Throwable ignored) { } }
-        if (switcher != null) try { wm.removeView(switcher); } catch (Throwable ignored) { }
         if (popView != null) try { wm.removeView(popView); } catch (Throwable ignored) { }
         if (volRail != null) volRail.hide();
         if (edgePulse != null) edgePulse.detach();
