@@ -23,7 +23,7 @@ final class HomeNow extends HomeView {
 
     @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), Math.round(now.height(sd))); }
 
-    @Override protected void onDraw(Canvas c) { if (now.draw(c, getWidth(), (Threaded.ROOM - Threaded.AT) * dp, dp, sd, Motion.on(ms.l), Motion.now())) postInvalidateDelayed(16); }
+    @Override protected void onDraw(Canvas c) { if (now.draw(c, getWidth(), dp, sd, Motion.on(ms.l), Motion.now())) postInvalidateDelayed(16); }
 
     @Override boolean emptyAt(float x, float y) { return now.at(x, y) == null; }
 

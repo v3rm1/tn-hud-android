@@ -789,11 +789,11 @@ final class MetroShade {
         return t;
     }
 
-    /** the track as the home draws it: its waves, bright as far as it has played; a finger on it seeks */
+    /** the track as the home draws it: one line, bright as far as it has played; a finger on it seeks */
     static final class Track extends View {
-        private final Strands line = new Strands(); private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); private final float dp;
+        private final Reach line = new Reach(); private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); private final float dp;
         Track(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setContentDescription("how far the track is"); }
-        @Override protected void onDraw(android.graphics.Canvas c) { if (line.draw(c, p, Strands.WAVE, getWidth(), getHeight(), 0, Link.mDur > 0 ? Math.max(0, Math.min(1, Stage.position() / (float) Link.mDur)) : 0, Link.mState == 3 ? 1 : 0.14f, HomeData.VIOLET, Motion.on(getContext()), dp, Motion.now())) postInvalidateDelayed(16); }
+        @Override protected void onDraw(android.graphics.Canvas c) { if (line.draw(c, p, getWidth(), getHeight() / 2f, Link.mDur > 0 ? Math.max(0, Math.min(1, Stage.position() / (float) Link.mDur)) : 0, HomeData.VIOLET, Motion.on(getContext()), dp, Motion.now())) postInvalidateDelayed(16); }
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) getParent().requestDisallowInterceptTouchEvent(true);
             if (e.getActionMasked() == MotionEvent.ACTION_UP) { MetroFx.both(this, MetroFx.TICK); Stage.seek(getContext(), e.getX() / Math.max(1, getWidth())); }

@@ -1773,3 +1773,8 @@ Gone with it: rings at rest, boxes, symbols, the swipe cards, and the mono lette
 The thread look on every screen: settings, dialogs, the app list, the dialler, Ask, calls, and all of TN-HUD's own apps. The thread runs down the left, titles are large and plain, and what you can tap is a word or has a thin line under it. No frames, capitals, symbols or filled plates. It is the only look: the switches for tile colours, tile shape, neon and glitch are gone.
 Movement: a page's thread runs down first, then its contents slide out of it and settle. A tap plucks it. An app opens with a line running under it.
 New rules: the thread parts wider the nearer the next event is. A route has the top to itself. In a meeting, a focus session or past bedtime only people you marked speak up. With an event due within a quarter of an hour, only one other thing shows above it.
+
+624
+Calmer lines. A track, a charge and a timer have one straight line under them, bright as far as they have come; the waves, the slope and the fine strands are gone. The day's thread is a single line, a little brighter beside what matters now, and rests unless you touch it.
+The charge shows on top only when it is worth it: at 30 % or less, or flat within three hours.
+Rows scrolled out of sight no longer draw over the figures at the foot of the home.

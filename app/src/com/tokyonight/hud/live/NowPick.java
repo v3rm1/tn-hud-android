@@ -13,7 +13,7 @@ final class NowPick {
     private NowPick() { }
 
     static final class Subject {
-        String key, title = "", big = "", line = ""; int form = -1, col = Metro.ACCENT; float level, weight, beat;       // form: its line (Strands), -1 none
+        String key, title = "", big = "", line = ""; boolean run, seek; int col = Metro.ACCENT; float level, weight;       // run: it has a line, bright up to level (Reach); seek: a finger along it seeks
         Runnable open; String[] words = {}; Runnable[] does = {}; final HashSet<String> rows = new HashSet<String>();      // rows: the figures it stands in for
         Subject(String key, float weight) { this.key = key; this.weight = weight; }
         void act(String w, Runnable r) { words = java.util.Arrays.copyOf(words, words.length + 1); does = java.util.Arrays.copyOf(does, does.length + 1); words[words.length - 1] = w; does[does.length - 1] = r; }
@@ -22,7 +22,7 @@ final class NowPick {
     static final long M = 60000L;
 
     /** what may speak up. A route has the top to itself, but for a charge about to go; with company or asleep (a meeting, a focus
-     *  session, past bedtime) only people you marked and what the phone itself is doing do (pure: StrandsTest) */
+     *  session, past bedtime) only people you marked and what the phone itself is doing do (pure: ThreadTest) */
     static boolean may(String key, boolean vip, boolean lowNow, boolean route, boolean hushed) {
         if (key.equals("stage" + Stage.NAV)) return true;
         if (route) return key.equals("cell") && lowNow;
@@ -47,28 +47,31 @@ final class NowPick {
     private static void stage(Context c, HudRenderer.Data d, long now, ArrayList<Subject> L) {
         final Context k = c.getApplicationContext();
         if (FocusTimer.running(c) || FocusTimer.inBreak(c)) {
-            boolean br = FocusTimer.inBreak(c); long left = FocusTimer.until(c) - now; Subject s = new Subject("focus", 80); s.form = Strands.EVEN; s.title = br ? "Break" : "Focus"; s.big = Math.max(1, (left + 30000) / M) + " min"; s.line = "until " + Day.hm(FocusTimer.until(c));
+            boolean br = FocusTimer.inBreak(c); long left = FocusTimer.until(c) - now; Subject s = new Subject("focus", 80); s.run = true; s.title = br ? "Break" : "Focus"; s.big = Math.max(1, (left + 30000) / M) + " min"; s.line = "until " + Day.hm(FocusTimer.until(c));
             s.level = 1 - Math.max(0, Math.min(1, left / (25f * M))); s.col = HomeData.VIOLET; s.rows.add("focus"); s.act("end it", new Runnable() { public void run() { FocusTimer.finish(k, false); } }); L.add(s);
         }
         Stage g = null; try { g = Stage.now(c, d); } catch (Throwable t) { Incidents.fail(c, "now", t); }
         if (g == null) return;
-        Subject s = new Subject("stage" + g.kind, g.kind == Stage.NAV ? 100 : g.kind == Stage.TIMER ? 95 : g.kind == Stage.TRANSIT ? 85 : g.kind == Stage.MOVING ? 45 : Link.mState == 3 ? 56 : 40); s.form = Strands.EVEN; s.title = g.label; s.big = g.big; s.line = g.sub; s.col = g.col; s.open = g.open; s.level = Math.max(0, g.ring);
+        Subject s = new Subject("stage" + g.kind, g.kind == Stage.NAV ? 100 : g.kind == Stage.TIMER ? 95 : g.kind == Stage.TRANSIT ? 85 : g.kind == Stage.MOVING ? 45 : Link.mState == 3 ? 56 : 40); s.run = true; s.title = g.label; s.big = g.big; s.line = g.sub; s.col = g.col; s.open = g.open; s.level = Math.max(0, g.ring);
         if (g.kind == Stage.TIMER) s.level = 1 - s.level;
         if (g.kind == Stage.TRANSIT) s.level = 1 - s.level;
         if (g.kind != Stage.MUSIC && g.kind != Stage.NAV) { s.title = s.title.substring(0, Math.min(1, s.title.length())) + s.title.substring(Math.min(1, s.title.length())).toLowerCase(java.util.Locale.getDefault()); }
         s.line = s.line.toLowerCase(java.util.Locale.getDefault()); s.rows.add("music"); s.rows.add("transit"); s.rows.add("timer");
-        if (g.kind == Stage.NAV && g.ring < 0) s.form = -1;
+        if (g.kind == Stage.NAV && g.ring < 0) s.run = false;
         if (g.kind == Stage.MUSIC) {
-            s.form = Strands.WAVE; s.line = Link.mArtist == null ? "" : Link.mArtist; s.big = Link.mDur > 0 ? Stage.mmss(Stage.position()) + " of " + Stage.mmss(Link.mDur) : ""; s.beat = Link.mState == 3 ? 1 : 0.14f;
+            s.seek = true; s.line = Link.mArtist == null ? "" : Link.mArtist; s.big = Link.mDur > 0 ? Stage.mmss(Stage.position()) + " of " + Stage.mmss(Link.mDur) : "";
             s.act(Link.mState == 3 ? "pause" : "play", Stage.media(k, "toggle")); s.act("next", Stage.media(k, "next")); s.act("back", Stage.media(k, "prev"));
         }
         L.add(s);
     }
 
+    /** a charge that runs out before bed is only worth the top of the page when that is near: the forecast goes by the draw of this very moment, which a lit screen doubles (pure) */
+    static boolean soon(int percent, long emptyIn) { return percent <= 30 || emptyIn < 180 * M; }
+
     private static void charge(final Context c, HudRenderer.Data d, long now, ArrayList<Subject> L) {
-        long e = d.charging ? -1 : HomeOne.emptyIn(c, d); boolean short0 = e > 0 && now + e < Learn.bedtime(c, HomeData.dayStart()), low = d.battery <= 15;
+        long e = d.charging ? -1 : HomeOne.emptyIn(c, d); boolean short0 = e > 0 && now + e < Learn.bedtime(c, HomeData.dayStart()) && soon(d.battery, e), low = d.battery <= 15;
         if (d.battery <= 0 || !d.charging && !short0 && !low) return;
-        Subject s = new Subject("cell", d.charging ? 46 : low ? 88 : 62); s.form = d.charging ? Strands.RISE : Strands.FALL; s.title = d.battery + (d.charging ? " %, charging" : " % left"); s.level = d.charging ? d.battery / 100f : 1 - d.battery / 100f; s.rows.add("cell"); s.rows.add("battery"); s.rows.add("charging"); s.rows.add("charging");
+        Subject s = new Subject("cell", d.charging ? 46 : low ? 88 : 62); s.run = true; s.title = d.battery + (d.charging ? " %, charging" : " % left"); s.level = d.battery / 100f; s.rows.add("cell"); s.rows.add("battery"); s.rows.add("charging"); s.rows.add("charging");
         s.col = d.charging ? HomeData.GREEN : low ? HomeData.RED : HomeData.ORANGE;
         s.big = d.charging ? d.fullInMs > 0 ? "full " + Day.hm(now + d.fullInMs) : "charging" : e > 0 ? "flat " + Day.hm(now + e) : "low";
         s.line = d.charging ? Float.isNaN(d.pwrW) ? "charging" : String.format(java.util.Locale.US, "%.1f W in", Math.abs(d.pwrW)) : short0 ? "plug in by " + Day.hm(Math.max(now, now + e - 30 * M)) : "";

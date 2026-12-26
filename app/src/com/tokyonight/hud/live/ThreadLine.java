@@ -6,7 +6,7 @@ import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 
 /**
- * The day's thread on every other TN-HUD screen: down the left edge, from the hour it is now to the night, its strands apart beside
+ * The day's thread on every other TN-HUD screen: down the left edge, from the hour it is now to the night, a little brighter beside
  * the page's title. App puts it over each screen as it starts; the home and the lock draw their own (Threaded, LockClean).
  */
 final class ThreadLine extends Drawable {

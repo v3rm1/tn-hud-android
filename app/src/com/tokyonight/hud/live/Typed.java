@@ -7,7 +7,7 @@ import java.util.Locale;
 /**
  * Commands typed to Ask, answered at once without the model: sums over the phone's figures ("cell at 22:00"), the short commands
  * (HomeOne.command), "mix <mood>", and pipes ("slots | wa Alex", DockPipe). mine() decides whether a line is one, so that
- * a sentence is still a question; it is pure (StrandsTest).
+ * a sentence is still a question; it is pure (ThreadTest).
  */
 final class Typed {
     private Typed() { }

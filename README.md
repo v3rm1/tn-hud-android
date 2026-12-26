@@ -12,12 +12,13 @@ Built for a Galaxy S24 Ultra (1440×3120) but resolution independent. Android 8.
 ## The look
 
 One look, everywhere (since 622 and 623): the day as a thread. Every screen has one fine line down its left, coloured by the hour each stretch stands for, from the morning's yellow to the night's blue. What the screen has to say hangs on it.
-- The thread's strands part beside what matters now, the wider the nearer it is: hardly for an event hours away, fully within a quarter of an hour, and there they stay restless. A tap plucks them.
-- A second line branches off where something runs its course: a track's waves (a finger on it seeks), a charge's slope, a timer.
+- The thread is one line, a little brighter beside what matters now: hardly for an event hours away, fully within a quarter of an hour. A tap plucks it.
+- What runs its course has one straight line under it, bright as far as it has come: a track (a finger along it seeks), a charge, a timer.
+- A charge that would run out before bed is said on top only at 30 % or less, or when it would be flat within three hours.
 - Everything arrives out of the thread, one after another, and goes back into it.
 - Plain words: no capitals throughout, no frames round text, no bubbles, symbols or lettered discs. What can be tapped is a word, or has a thin line under it. Colour says what kind of thing it is.
 - What speaks up on top: a route has it to itself; in a meeting, a focus session or past bedtime only people you marked do; with an event due within a quarter of an hour one thing at most, so that the event stays in sight.
-- In code: DayThread, Threaded and ThreadLine (the thread), Strands (its branches), NowPick and NowBlocks (what speaks up), Calm (the words), Motion (how things move), Metro.under and Glass.Cut (the line under something). Screenshots further up show earlier versions.
+- In code: DayThread, Threaded and ThreadLine (the thread), Reach (the line under what runs), NowPick and NowBlocks (what speaks up), Calm (the words), Motion (how things move), Metro.under and Glass.Cut (the line under something). Screenshots further up show earlier versions.
 
 ## What's in it
 

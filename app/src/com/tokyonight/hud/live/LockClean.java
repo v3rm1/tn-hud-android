@@ -49,9 +49,9 @@ final class LockClean {
         y += CLOCK;
         // what is happening
         if (blocks == null) { blocks = new NowBlocks(); thread = new DayThread(); P = new Paint(Paint.ANTI_ALIAS_FLAG); } float un = m.u(1); long t = Motion.now();
-        blocks.set(NowPick.all(cx, null, d, now, TimelinePlain.untilNext(all, now), true), t); if (MetroLock.scrubF >= 0) for (NowPick.Subject q : blocks.all) if (q.form == Strands.WAVE) { q.level = MetroLock.scrubF; q.big = Stage.mmss((long) (q.level * Link.mDur)); }
+        blocks.set(NowPick.all(cx, null, d, now, TimelinePlain.untilNext(all, now), true), t); if (MetroLock.scrubF >= 0) for (NowPick.Subject q : blocks.all) if (q.seek) { q.level = MetroLock.scrubF; q.big = Stage.mmss((long) (q.level * Link.mDur)); }
         if (!blocks.all.isEmpty()) {
-            c.save(); c.translate(m.u(x), m.u(y)); if (blocks.draw(c, m.u(wd), m.u(ROOM - 6), un, un, m.fx(), t)) m.schedule(16); c.restore(); blocks.beside(marks, m.u(y), un, DayThread.hour(now));
+            c.save(); c.translate(m.u(x), m.u(y)); if (blocks.draw(c, m.u(wd), un, un, m.fx(), t)) m.schedule(16); c.restore(); blocks.beside(marks, m.u(y), un, DayThread.hour(now));
             for (Object[] o : blocks.hits) { RectF r = new RectF((RectF) o[0]); r.offset(m.u(x), m.u(y)); T.add(r, (Runnable) o[1], (Boolean) o[2] ? MetroLock.H_OPEN : MetroLock.H_NOW); }
             if (blocks.track != null && Link.mDur > 0) { RectF r = new RectF(blocks.track); r.offset(m.u(x), m.u(y)); MetroLock.track = r; } else MetroLock.track = null;
             y += blocks.height(un) / m.k;

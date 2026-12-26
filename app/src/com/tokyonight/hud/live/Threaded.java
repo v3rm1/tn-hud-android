@@ -16,8 +16,13 @@ class Threaded extends LinearLayout {
 
     @Override protected void dispatchDraw(Canvas c) {
         DayThread.Marks m = new DayThread.Marks(); if (beside != null) beside.read(m); long now = System.currentTimeMillis();
-        if (thread.draw(c, p, AT * dp, 0, getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? 23 : last, Motion.on(getContext()), dp, Motion.now())) { if (thread.quietly) postInvalidateDelayed(40); else postInvalidateOnAnimation(); }
+        if (thread.draw(c, p, AT * dp, 0, getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? 23 : last, Motion.on(getContext()), dp, Motion.now())) postInvalidateOnAnimation();
         super.dispatchDraw(c);
+    }
+    /** a scrolling window keeps to its own height: the column itself lets its children draw past their edges */
+    @Override protected boolean drawChild(Canvas c, android.view.View v, long t) {
+        if (!(v instanceof android.widget.ScrollView)) return super.drawChild(c, v, t);
+        int s = c.save(); c.clipRect(0, v.getTop(), getWidth(), v.getBottom()); boolean more = super.drawChild(c, v, t); c.restoreToCount(s); return more;
     }
     @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) { thread.grow(); invalidate(); } }
 
