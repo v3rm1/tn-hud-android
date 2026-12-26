@@ -41,8 +41,8 @@ final class LockClean {
             xr -= w + 14;
         }
         y += 14;
-        ArrayList<HomeData.Item> all = MetroLock.itemsC; int[] done = new int[1]; boolean fold = view == HomeViews.NOW || view == HomeViews.FOCUS;
-        ArrayList<HomeData.Item> day = TimelinePlain.pick(all, now, fold, false, done);
+        ArrayList<HomeData.Item> all = MetroLock.itemsC; int[] done = new int[1]; boolean fold = view != HomeViews.WORLD;
+        ArrayList<HomeData.Item> day = TimelinePlain.pick(all, now, fold, false, view == HomeViews.OPS, done);
         m.text(c, m.hm(d, now), x, y + 46, 50, m.light, MetroLock.TEXT, Paint.Align.LEFT, false);
         final HomeData.Item join = MeetingGuard.imminent(all, now);
         if (join != null) { m.text(c, "join, quiet", x + wd, y + 44, 14, m.mono, HomeData.GREEN, Paint.Align.RIGHT, false); T.add(new RectF(m.u(x + wd - 110), m.u(y), m.u(x + wd), m.u(y + CLOCK)), new Runnable() { public void run() { MeetingGuard.joinAndQuiet(cx, join); } }, MetroLock.H_OPEN); }

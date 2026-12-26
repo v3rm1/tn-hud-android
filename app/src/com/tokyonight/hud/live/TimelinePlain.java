@@ -21,11 +21,11 @@ final class TimelinePlain {
 
     static boolean over(HomeData.Item e, long now) { return (e.end > e.at ? e.end : e.at + 15 * 60000L) <= now; }
 
-    /** the rows without what is over, unless unfolded; done[0]: how many that is */
-    static ArrayList<HomeData.Item> pick(ArrayList<HomeData.Item> L, long now, boolean fold, boolean unfolded, int[] done) {
+    /** the rows without what is over, unless unfolded; done[0]: how many that is; logs: what the phone logged counts too (the ops view), else it goes */
+    static ArrayList<HomeData.Item> pick(ArrayList<HomeData.Item> L, long now, boolean fold, boolean unfolded, boolean logs, int[] done) {
         ArrayList<HomeData.Item> R = new ArrayList<HomeData.Item>(); done[0] = 0;
         for (HomeData.Item e : L) {
-            if (fold && !e.allDay && over(e, now)) { if (!HomeData.slim(e.kind)) done[0]++; if (!unfolded || HomeData.slim(e.kind)) continue; }
+            if (fold && !e.allDay && over(e, now)) { boolean gone = HomeData.slim(e.kind) && !(logs && e.kind == HomeData.LOG); if (!gone) done[0]++; if (!unfolded || gone) continue; }
             R.add(e);
         }
         return R;
@@ -55,11 +55,11 @@ final class TimelinePlain {
     }
 
     ArrayList<HomeData.Item> items(ArrayList<HomeData.Item> L) {
-        boolean fold = t.dayOff == 0 && (t.view == HomeViews.NOW || t.view == HomeViews.FOCUS); int[] n = new int[1]; long now = System.currentTimeMillis();
+        boolean ops = t.view == HomeViews.OPS, fold = t.dayOff == 0 && t.view != HomeViews.WORLD; int[] n = new int[1]; long now = System.currentTimeMillis();
         String w = t.view + "#" + t.dayOff; if (!w.equals(where)) { where = w; unfolded = false; flow.restart(); }
-        ArrayList<HomeData.Item> R = pick(L, now, fold, unfolded, n);
+        ArrayList<HomeData.Item> R = pick(L, now, fold, unfolded, ops, n);
         if (t.ms.term != null && t.ms.term.now != null) for (NowPick.Subject q : t.ms.term.now.now.all) if (q.key.equals("chat")) for (int i = R.size() - 1; i >= 0; i--) if (R.get(i).kind == HomeData.CHAT && R.get(i).title.equals(q.title)) R.remove(i);      // said on top already
-        done = n[0]; open = fold ? opens(R, now) : -1;
+        done = n[0]; open = fold && !ops ? opens(R, now) : -1;
         return R;
     }
 

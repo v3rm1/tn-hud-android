@@ -1782,3 +1782,6 @@ Rows scrolled out of sight no longer draw over the figures at the foot of the ho
 625
 Your height on the map behind the home shows only while you hold the map up, and not on the lock, so it no longer runs into the rows. The map itself stays.
 The system's own events in the day read in plain letters: "App updated: Maps".
+
+626
+The ops view folds what is over into one line, as now and focus do: "12 done". A tap on it unfolds them. The lock leaves them out.

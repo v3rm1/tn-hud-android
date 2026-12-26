@@ -29,10 +29,12 @@ public class HomeCleanTest {
 
 
         ArrayList<HomeData.Item> D = new ArrayList<HomeData.Item>(Arrays.asList(item(HomeData.EVENT, -90, 30, "standup"), item(HomeData.TASK, -60, 0, "call"), item(HomeData.EVENT, -10, 30, "lunch"), item(HomeData.EVENT, 90, 30, "dentist")));
-        int[] n = new int[1]; ArrayList<HomeData.Item> P = TimelinePlain.pick(D, NOW, true, false, n);
+        int[] n = new int[1]; ArrayList<HomeData.Item> P = TimelinePlain.pick(D, NOW, true, false, false, n);
         is("what is over folds", P.size() + " left, " + n[0] + " done, opens " + P.get(TimelinePlain.opens(P, NOW)).title, "2 left, 2 done, opens lunch");
-        is("unfolded", TimelinePlain.pick(D, NOW, true, true, n).size() + " " + n[0], "4 2");
-        is("another day folds nothing", TimelinePlain.pick(D, NOW, false, false, n).size() + " " + n[0], "4 0");
+        is("unfolded", TimelinePlain.pick(D, NOW, true, true, false, n).size() + " " + n[0], "4 2");
+        is("another day folds nothing", TimelinePlain.pick(D, NOW, false, false, false, n).size() + " " + n[0], "4 0");
+        ArrayList<HomeData.Item> O = new ArrayList<HomeData.Item>(Arrays.asList(item(HomeData.LOG, -200, 0, "unlock"), item(HomeData.LOG, -60, 0, "charger in"), item(HomeData.LOG, -2, 0, "unlock"))); String ops = "";
+        for (boolean open : new boolean[]{false, true}) ops += TimelinePlain.pick(O, NOW, true, open, true, n).size() + "/" + n[0] + " "; is("ops: what the phone logged folds, and unfolds", ops + TimelinePlain.pick(O, NOW, true, true, false, n).size() + "/" + n[0], "1/2 3/2 1/0");
         is("how long until", TimelinePlain.when(P.get(1), NOW) + ", " + TimelinePlain.when(D.get(1), NOW), "1 h 30, done");
         HomeData.Item e = P.get(1); is("what can be done", TimelinePlain.acts(e, NOW, false), "[2]"); e.loc = "Main St 1"; is("with a place and odds", TimelinePlain.acts(e, NOW, true), "[1, 2, 3]"); e.loc = "https://meet.example/x"; is("a meeting", TimelinePlain.acts(e, NOW, false), "[0, 2]"); is("on now: not to be moved", TimelinePlain.acts(P.get(0), NOW, false), "[]");
         is("the lock keeps room for what needs you", LockClean.room(200, 25, 3, 9) + " " + LockClean.room(60, 25, 3, 9) + " " + LockClean.room(200, 25, 0, 2), "5 0 2");
