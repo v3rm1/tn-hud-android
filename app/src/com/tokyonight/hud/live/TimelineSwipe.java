@@ -21,7 +21,7 @@ final class TimelineSwipe {
     static final Pattern URL = Pattern.compile("https?://[^\\s)]+", Pattern.CASE_INSENSITIVE);
 
     static String label(HomeData.Item it, boolean deep) {
-        if (it == null || HomeData.slim(it.kind) || it.kind == HomeData.FOUND) return null;
+        if (it == null || HomeData.slim(it.kind) || it.kind == HomeData.FOUND || it.kind == HomeData.LATER) return null;
         if (it.kind == HomeData.COOK) return "+5 MIN";
         if (it.kind == HomeData.TASK || it.kind == HomeData.PLAN) return deep ? "TOMORROW" : "DEFER +1H";
         if (it.kind == HomeData.EVENT) {

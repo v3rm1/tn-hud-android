@@ -30,6 +30,7 @@ final class HomeData {
     static final int MOMENT = 19;                                 // a moment worth it now (the pivots' tiles: film recipe, photo assignment, peaks, skyline, golden hour)
 
     static final int LIVE = 23;                                   // something on its way, at the time it arrives (Live)
+    static final int LATER = 24;                                  // a notification you put off, at the time it comes back (Snoozed)
     static final int FOUND = 22;                                  // something that belongs to the thing the home is about (Gather)
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */

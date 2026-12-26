@@ -45,6 +45,7 @@ public class LinkListener extends NotificationListenerService {
     final MediaController.Callback mcb = new MediaController.Callback() {
         @Override public void onPlaybackStateChanged(PlaybackState s) { schedule(); }
         @Override public void onMetadataChanged(MediaMetadata m) { schedule(); }
+        @Override public void onQueueChanged(List<android.media.session.MediaSession.QueueItem> q) { schedule(); }
         @Override public void onSessionDestroyed() { pickSession(null); schedule(); }
     };
 
@@ -369,6 +370,7 @@ public class LinkListener extends NotificationListenerService {
         i.putExtra("nConv", cvA).putExtra("nRank", rkA).putExtra("nSub", sub.toArray(new String[0]));
         i.putExtra("nSmN", sn).putExtra("nSmT", smT.toArray(new String[0])).putExtra("nThN", tn).putExtra("nThT", thT.toArray(new String[0]));
         i.putExtra("nActN", an).putExtra("nActT", actT.toArray(new String[0])).putExtra("nActI", actI.toArray(new Parcelable[0]));
+        snoozed(i, labels); queue(i);
         i.putExtra("nWhen", w).putExtra("nClear", cl).putExtra("nReply", rp).putExtra("nIntent", intent.toArray(new Parcelable[0]));
         // media (active session + all active session packages for player switching)
         ArrayList<String> mAllPkg = new ArrayList<String>(), mAllApp = new ArrayList<String>();
@@ -438,6 +440,9 @@ public class LinkListener extends NotificationListenerService {
         if ("toggle".equals(what)) { if (s != null && s.getState() == PlaybackState.STATE_PLAYING) t.pause(); else t.play(); }
         else if ("next".equals(what)) t.skipToNext();
         else if ("prev".equals(what)) t.skipToPrevious();
+        else if (what != null && what.startsWith("queue:")) {         // one of the songs that come next
+            try { t.skipToQueueItem(Long.parseLong(what.substring(6))); } catch (NumberFormatException ignored) { }
+        }
         else if (what != null && what.startsWith("seek:")) {          // the lock screen's scrub bar: a position in ms
             try { t.seekTo(Long.parseLong(what.substring(5))); } catch (NumberFormatException ignored) { }
         }
@@ -470,11 +475,53 @@ public class LinkListener extends NotificationListenerService {
         schedule();
     }
 
-    /** snooze for minutes (API 26 snoozeNotification, by reflection: this jar is API 23) */
+    /** back in so many minutes; Android keeps the notification, Link the time (Android doesn't tell it) */
     void snooze(String key, int minutes) {
-        try { getClass().getMethod("snoozeNotification", String.class, long.class).invoke(this, key, minutes * 60000L); }
+        try { snoozeNotification(key, minutes * 60000L); }
         catch (Throwable t) { dismiss(key); return; }
+        backAt().edit().putLong(key, System.currentTimeMillis() + minutes * 60000L).apply();
         schedule();
+    }
+
+    android.content.SharedPreferences backAt() { return getSharedPreferences("snoozed", MODE_PRIVATE); }
+
+    /** what is snoozed and when it comes back (0: snoozed elsewhere, the time isn't known) */
+    private void snoozed(Intent i, Map<String, String> labels) {
+        StatusBarNotification[] all;
+        try { all = getSnoozedNotifications(); } catch (Throwable t) { return; }
+        if (all == null) return;
+        ArrayList<String> key = new ArrayList<String>(), pkg = new ArrayList<String>(), app = new ArrayList<String>(), title = new ArrayList<String>(), text = new ArrayList<String>();
+        ArrayList<PendingIntent> open = new ArrayList<PendingIntent>();
+        android.content.SharedPreferences sp = backAt(); long[] at = new long[all.length];
+        for (StatusBarNotification s : all) {
+            Notification n = s.getNotification();
+            if (n == null || n.extras == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) continue;
+            CharSequence t = n.extras.getCharSequence(Notification.EXTRA_TITLE), b = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+            at[key.size()] = sp.getLong(s.getKey(), 0);
+            key.add(s.getKey()); pkg.add(s.getPackageName()); app.add(label(s.getPackageName(), labels));
+            title.add(t == null ? "" : clip(t.toString(), 80)); text.add(b == null ? "" : clip(b.toString(), 200)); open.add(n.contentIntent);
+        }
+        android.content.SharedPreferences.Editor e = null;           // back, or gone: its time with it (a fresh one may not be listed yet)
+        for (Map.Entry<String, ?> x : sp.getAll().entrySet()) if (!key.contains(x.getKey()) && (Long) x.getValue() < System.currentTimeMillis()) { if (e == null) e = sp.edit(); e.remove(x.getKey()); }
+        if (e != null) e.apply();
+        i.putExtra("zKey", key.toArray(new String[0])).putExtra("zPkg", pkg.toArray(new String[0])).putExtra("zApp", app.toArray(new String[0])).putExtra("zTitle", title.toArray(new String[0]))
+                .putExtra("zText", text.toArray(new String[0])).putExtra("zAt", java.util.Arrays.copyOf(at, key.size())).putExtra("zIntent", open.toArray(new Parcelable[0]));
+    }
+
+    /** the next songs of the player's queue, up to three, when it shares one */
+    private void queue(Intent i) {
+        MediaController m = media;
+        if (m == null) return;
+        try {
+            List<android.media.session.MediaSession.QueueItem> q = m.getQueue();
+            if (q == null || q.isEmpty()) return;
+            PlaybackState ps = m.getPlaybackState(); MediaMetadata md = m.getMetadata();
+            long[] id = new long[q.size()]; String[] name = new String[id.length];
+            for (int k = 0; k < id.length; k++) { id[k] = q.get(k).getQueueId(); CharSequence t = q.get(k).getDescription().getTitle(); name[k] = t == null ? "" : clip(t.toString(), 60); }
+            int from = Peek.next(id, name, ps == null ? -1 : ps.getActiveQueueItemId(), md == null ? null : md.getString(MediaMetadata.METADATA_KEY_TITLE));
+            int n = from < 0 ? 0 : Math.min(3, id.length - from);
+            i.putExtra("qId", java.util.Arrays.copyOfRange(id, Math.max(0, from), Math.max(0, from) + n)).putExtra("qTitle", java.util.Arrays.copyOfRange(name, Math.max(0, from), Math.max(0, from) + n));
+        } catch (Throwable t) { android.util.Log.w("TN-HUD Link", "queue", t); }
     }
 
     void dismiss(String key) { try { if (key == null) cancelAllNotifications(); else cancelNotification(key); } catch (Throwable ignored) { } scheduleFast(); }

@@ -41,4 +41,11 @@ final class Peek {
         BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true; java.io.InputStream a = c.getContentResolver().openInputStream(u); try { BitmapFactory.decodeStream(a, null, o); } finally { if (a != null) a.close(); }
         o.inSampleSize = Math.max(1, Integer.highestOneBit(Math.max(1, Math.max(o.outWidth, o.outHeight) / 640))); o.inJustDecodeBounds = false; a = c.getContentResolver().openInputStream(u); try { return BitmapFactory.decodeStream(a, null, o); } finally { if (a != null) a.close(); }
     }
+
+    /** where the queue goes on after the song that plays: by the player's own mark, else by its title; -1 when it can't be told */
+    static int next(long[] id, String[] title, long active, String playing) {
+        for (int k = 0; k < id.length; k++) if (active >= 0 && id[k] == active) return k + 1;
+        for (int k = 0; k < id.length; k++) if (playing != null && playing.equals(title[k])) return k + 1;
+        return -1;
+    }
 }

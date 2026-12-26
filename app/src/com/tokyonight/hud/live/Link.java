@@ -47,6 +47,18 @@ final class Link {
     static String[] nPub = new String[0];                                 // a private notification's public title, when it has one
     static int[] nImp = new int[0];                                       // importance 1 min .. 4 high (TN-HUD Link 8+)
     static PendingIntent[] nIntent = new PendingIntent[0];
+    // Link 22+: what is snoozed, when it comes back (0: not known) and what opens it; the next songs of the player's queue
+    static String[] zKey = new String[0], zPkg = zKey, zApp = zKey, zTitle = zKey, zText = zKey, qTitle = zKey; static long[] zAt = new long[0], qId = new long[0]; static PendingIntent[] zIntent = new PendingIntent[0];
+
+    private static void later(Intent i) {
+        String[] k = orEmpty(i.getStringArrayExtra("zKey")), p = orEmpty(i.getStringArrayExtra("zPkg")), a = orEmpty(i.getStringArrayExtra("zApp")), t = orEmpty(i.getStringArrayExtra("zTitle")), x = orEmpty(i.getStringArrayExtra("zText"));
+        long[] w = i.getLongArrayExtra("zAt"); Parcelable[] o = i.getParcelableArrayExtra("zIntent"); int n = k.length;
+        if (w == null || o == null || p.length != n || a.length != n || t.length != n || x.length != n || w.length != n || o.length != n) { k = p = a = t = x = new String[0]; w = new long[0]; n = 0; }
+        PendingIntent[] pi = new PendingIntent[n]; for (int j = 0; j < n; j++) pi[j] = (PendingIntent) o[j];
+        zKey = k; zPkg = p; zApp = a; zTitle = t; zText = x; zAt = w; zIntent = pi;
+        String[] q = orEmpty(i.getStringArrayExtra("qTitle")); long[] id = i.getLongArrayExtra("qId"); boolean ok = id != null && id.length == q.length;
+        qTitle = ok ? q : new String[0]; qId = ok ? id : new long[0];
+    }
     static String mPkg, mApp, mTitle, mArtist, mAlbum;
     static String[] mAllPkg = new String[0], mAllApp = new String[0];
     static int mState;                       // PlaybackState constants: 3 playing, 2 paused
@@ -149,6 +161,7 @@ final class Link {
             Parcelable[] pi = i.getParcelableArrayExtra("nIntent");
             nIntent = new PendingIntent[pi == null ? 0 : pi.length];
             for (int k = 0; k < nIntent.length; k++) nIntent[k] = pi[k] instanceof PendingIntent ? (PendingIntent) pi[k] : null;
+            later(i);
             mPkg = i.getStringExtra("mPkg"); mApp = i.getStringExtra("mApp"); mTitle = i.getStringExtra("mTitle");
             mAllPkg = orEmpty(i.getStringArrayExtra("mAllPkg")); mAllApp = orEmpty(i.getStringArrayExtra("mAllApp"));
             mArtist = i.getStringExtra("mArtist"); mAlbum = i.getStringExtra("mAlbum");
@@ -168,6 +181,7 @@ final class Link {
             pruneRecentDismissed();
         } else {
             synchronized (badges) { badges.clear(); }
+            later(new Intent());
             nActT = new String[0][]; nActI = new PendingIntent[0][];
             nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nPub = nKey; nVis = new int[0]; nWhen = new long[0]; nProg = new int[0]; nUntil = new long[0]; nBrief = nKey; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
             mTitle = null; mPkg = null; mArt = null; mArtBytes = null; mArtHash = 0; mAllPkg = new String[0]; mAllApp = new String[0];

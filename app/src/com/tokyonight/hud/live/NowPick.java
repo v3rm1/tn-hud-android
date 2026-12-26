@@ -64,6 +64,7 @@ final class NowPick {
         if (g.kind == Stage.MUSIC) {
             s.seek = true; s.line = Link.mArtist == null ? "" : Link.mArtist; s.at = Link.mDur > 0 ? Stage.mmss(Stage.position()) : ""; s.big = Link.mDur > 0 ? Stage.mmss(Link.mDur) : ""; s.col = Stage.trackCol(c);
             s.act(Link.mState == 3 ? "pause" : "play", Stage.media(k, "toggle")); s.act("next", Stage.media(k, "next")); s.act("back", Stage.media(k, "prev"));
+            for (int q = 0; q < Link.qTitle.length; q++) s.act("then " + Link.qTitle[q], Stage.media(k, "queue:" + Link.qId[q]));   // what the player says comes next
         }
         L.add(s);
     }

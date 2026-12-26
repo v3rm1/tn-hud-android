@@ -1874,3 +1874,8 @@ These need Do Not Disturb access for TN-HUD: Insights, Setup, "Do Not Disturb ac
 
 645
 A number you refused three times or more, not a contact and never called or talked to, no longer rings. It still stands in the call log. Settings, "Numbers you keep refusing": label, silence (at first) or decline. Works while TN-HUD is the phone app.
+
+646
+A message you put off now stands on the thread at the hour it comes back. Open the row for "back now" (needs Shizuku) or "open".
+The song on the thread shows what comes next: "then ..." with up to three songs of the queue. Tap one to go there. Only for players that share their queue.
+Update TN-HUD Link to 16.4 for both.
