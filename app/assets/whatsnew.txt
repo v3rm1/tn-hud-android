@@ -1968,3 +1968,9 @@ Removed: the old HUD behind the home and its widget slot, which nothing could op
 667
 The volume has the look of the rest: a piece of the thread at the right edge, lit up to how loud it is. No frame and no bars.
 Slide along it to set it. Tap the words for music, ringing, alarm, call and Ask, a line each; tap a name to silence that one.
+
+668
+The call screen is a row of the thread: when, who, and on a leaf what is known of them. No plates and no capitals.
+Pull the light on the thread up to answer, or down to decline. It has to come all the way, so a touch in a pocket does neither. "in 30 min", "in 1 h" and, for strangers, "block" stand at the foot.
+In the call the thread is lit for as long as you have talked. Mute, speaker, keypad, hold and add are words; "end" is one touch.
+The escape call and "Call screen on the thread" for another phone app look the same.

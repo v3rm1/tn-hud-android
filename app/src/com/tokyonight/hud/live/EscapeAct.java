@@ -6,14 +6,9 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RectF;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 
@@ -28,7 +23,7 @@ import java.util.Locale;
  * Timed twice: a handler in TN-HUD's process (exact) and an inexact alarm in case the process was stopped; the
  * first one rings and the other finds nothing due (pref escAt).
  */
-public class EscapeAct extends Activity {
+public class EscapeAct extends Activity implements App.FullBleed {
     // ---------------------------------------------------------------- scheduling
     static android.os.Handler main;
 
@@ -90,7 +85,7 @@ public class EscapeAct extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
-        getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         Metro.loadAccent(Prefs.of(this));
         name = Prefs.of(this).getString("escName", "Home");
         v = new V(this);
@@ -127,7 +122,7 @@ public class EscapeAct extends Activity {
             ear = pm.newWakeLock(32 /* PROXIMITY_SCREEN_OFF_WAKE_LOCK */, "tnhud:escape");
             ear.acquire(30 * 60000L);
         } catch (Throwable ignored) { }
-        v.invalidate();
+        v.changed();
     }
 
     void end() { finish(); }
@@ -141,62 +136,18 @@ public class EscapeAct extends Activity {
 
     @Override public void onBackPressed() { if (!answered) end(); }
 
-    final class V extends View {
-        final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final Path path = new Path();
-        RectF left = new RectF(), right = new RectF();
-
-        V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); q.setFontFeatureSettings("tnum"); }
-
-        void text(Canvas c, String s, float x, float y, float sz, int col, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
-            q.setStyle(Paint.Style.FILL); q.setColor(col); q.setTextAlign(Paint.Align.CENTER); q.setTextSize(sz * dp);
-            q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light);
-            c.drawText(s, x, y, q);
+    /** the real call screen's look; mute and speaker only look pressed */
+    final class V extends CallView {
+        private boolean mute, loud;
+        V(Context c) { super(c); }
+        @Override Now read() {
+            Now n = new Now(); n.who = name; n.ringing = !answered; n.talking = answered; n.seconds = answered ? (SystemClock.uptimeMillis() - answeredAt) / 1000 : 0; n.when = answered ? length(n.seconds) : Day.hm(System.currentTimeMillis()); n.known.add("mobile");
+            if (!answered) return n;
+            n.words.add(new Word("mute", mute ? "on" : "", mute ? HomeData.ORANGE : Metro.TEXT, false, new Runnable() { public void run() { mute = !mute; } }));
+            n.words.add(new Word("speaker", loud ? "on" : "", loud ? HomeData.GREEN : Metro.TEXT, false, new Runnable() { public void run() { loud = !loud; } })); return n;
         }
-
-        void plate(Canvas c, RectF r, int col, String s) {
-            Metro.under(path, r.left, r.right, r.bottom);
-            q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawPath(path, q);
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, 1.5f * dp)); q.setColor(col); c.drawPath(path, q);
-            text(c, s, r.centerX(), r.centerY() + 5 * dp, 13, col, true);
-        }
-
-        @Override protected void onDraw(Canvas c) {
-            float W = getWidth(), H = getHeight(), cx = W / 2;
-            long t = SystemClock.uptimeMillis();
-            int bc = answered ? Metro.GREEN : Metro.ACCENT;
-            text(c, answered ? "TRANSMISSION OPEN" : "INCOMING TRANSMISSION", cx, H * 0.2f, 12, bc, true);
-            String n = name.toUpperCase(Locale.getDefault());
-            float sz = 44;
-            q.setTypeface(MetroShade.light); q.setTextSize(sz * dp);
-            while (sz > 22 && q.measureText(n) > W - 32 * dp) { sz -= 2; q.setTextSize(sz * dp); }
-            text(c, n, cx, H * 0.32f, sz, Metro.TEXT, false);
-            if (answered) {
-                long s = (t - answeredAt) / 1000;
-                text(c, String.format(Locale.ROOT, "%02d:%02d", s / 60, s % 60), cx, H * 0.38f, 14, Metro.SUB, true);
-                float bw = W * 0.5f;
-                right.set(cx - bw / 2, H * 0.78f, cx + bw / 2, H * 0.78f + 60 * dp); left.setEmpty();
-                plate(c, right, 0xFFF7768E, "END");
-                postInvalidateDelayed(1000 - (t - answeredAt) % 1000);
-            } else {
-                text(c, "MOBILE", cx, H * 0.38f, 12, Metro.SUB, true);
-                float ph = 1f + 0.04f * (float) Math.sin(t / 180.0);   // the ring: a slow pulse
-                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor((Metro.ACCENT & 0xFFFFFF) | 0x55000000);
-                c.drawCircle(cx, H * 0.55f, 54 * dp * ph, q); c.drawCircle(cx, H * 0.55f, 72 * dp * ph, q);
-                float bw = (W - 3 * 24 * dp) / 2;
-                left.set(24 * dp, H * 0.78f, 24 * dp + bw, H * 0.78f + 60 * dp);
-                right.set(W - 24 * dp - bw, H * 0.78f, W - 24 * dp, H * 0.78f + 60 * dp);
-                plate(c, left, 0xFFF7768E, "DECLINE");
-                plate(c, right, Metro.GREEN, "ANSWER");
-                if (!Metro.calm) postInvalidateOnAnimation();
-            }
-        }
-
-        @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getAction() != MotionEvent.ACTION_UP) return true;
-            if (answered) { if (right.contains(e.getX(), e.getY())) end(); return true; }
-            if (left.contains(e.getX(), e.getY())) end();
-            else if (right.contains(e.getX(), e.getY())) answer();
-            return true;
-        }
+        @Override void answer() { EscapeAct.this.answer(); }
+        @Override void decline() { EscapeAct.this.end(); }
+        @Override void end() { EscapeAct.this.end(); }
     }
 }

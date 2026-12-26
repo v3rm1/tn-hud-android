@@ -2,47 +2,30 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Canvas;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
 import android.graphics.PixelFormat;
-import android.graphics.Shader;
 import android.os.SystemClock;
 import android.telephony.TelephonyManager;
 import android.view.Gravity;
-import android.view.MotionEvent;
-import android.view.View;
 import android.view.WindowManager;
 
 /**
- * Holo call: an incoming call drawn full screen in the Metro look over Android's own call screen (pref hcOn, off by default).
- * The pull-down service (an accessibility overlay, above everything) shows it while the phone rings: the caller's name or
- * number big and light, a slow scan band in the caller colour, and two wide answer / decline bars. Answering hands over
- * to Android's call screen; declining ends the call. Needs READ_PHONE_STATE and ANSWER_PHONE_CALLS, asked for in Settings
- * when it's switched on. Who is calling comes from two places, whichever answers first: the phone-state broadcast's number
- * (only with READ_CALL_LOG, which Android may refuse to sideloaded apps) looked up in the contacts, and the dialer's own
- * incoming-call notification, passed on by TN-HUD Link (name and number as the dialer shows them).
+ * An incoming call of another phone app as a row of the thread (CallView), full screen over Android's own call screen (pref hcOn, off
+ * by default). The pull-down service (an accessibility overlay, above everything) shows it while the phone rings. Answering hands over
+ * to Android's call screen; declining ends the call. Needs READ_PHONE_STATE and ANSWER_PHONE_CALLS, asked for in Settings when it's
+ * switched on. Who is calling comes from two places, whichever answers first: the phone-state broadcast's number (only with
+ * READ_CALL_LOG, which Android may refuse to sideloaded apps) looked up in the contacts, and the dialer's own incoming-call
+ * notification, passed on by TN-HUD Link (name and number as the dialer shows them).
  */
-final class HoloCall extends View {
+final class HoloCall extends CallView {
     static HoloCall shown;
 
-    final ShadeService s;
-    String who, number;
-    int col;
-    String noteName;
+    final ShadeService s; private String who, number, noteName;
 
     // the dialer notification's caller, kept for a few seconds in case it comes in before the ringing broadcast
     static String pendName, pendNum; static long pendAt;
-    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    final float dp;
-    final long t0 = SystemClock.uptimeMillis();
 
     HoloCall(ShadeService s, String number) {
-        super(s);
-        this.s = s; this.number = number == null ? "" : number;
-        dp = s.getResources().getDisplayMetrics().density;
-        MetroShade.fonts(s);
-        np = new NcPlate(s);
+        super(s); this.s = s; this.number = number == null ? "" : number;
         if (SystemClock.uptimeMillis() - pendAt < 15000) { noteName = pendName; if (this.number.isEmpty() && pendNum != null) this.number = pendNum; }
         resolve();
     }
@@ -52,9 +35,7 @@ final class HoloCall extends View {
         String name = lookup(s, number);
         if (name == null && noteName != null && !noteName.equals(number)) name = noteName;
         who = name != null ? name : number.isEmpty() ? "unknown caller" : number;
-        int[] cols = Metro.ACCENTS;
-        col = cols[Math.abs(who.hashCode()) % cols.length];
-        invalidate();
+        changed();
     }
 
     /** from TN-HUD Link: the incoming-call notification's caller */
@@ -98,91 +79,13 @@ final class HoloCall extends View {
         if (v != null) try { v.s.wm.removeView(v); } catch (Throwable ignored) { }
     }
 
-    // ---- layout: header, caller (chromatic split, decoded in), signal; two Night City action plates at the bottom.
-    //      Plates act on a hold (an upload bar fills in 450 ms), so a pocket brush can't answer or end a call.
-    static final long HOLD_MS = 450;
-    static final int GREEN = 0xFF9ECE6A, RED = 0xFFF7768E;
-    int holdBar = -1; long holdAt; boolean fired;
-    final NcPlate np;
-    final android.graphics.RectF[] plates = {new android.graphics.RectF(), new android.graphics.RectF()};
-
-    void layoutPlates(float W, float H) {
-        float x = 20 * dp, ph = 92 * dp, gap = 14 * dp, bottom = H - 64 * dp;
-        plates[1].set(x, bottom - ph, W - x, bottom);
-        plates[0].set(x, bottom - 2 * ph - gap, W - x, bottom - ph - gap);
+    @Override Now read() {
+        Now n = new Now(); n.ringing = true; n.who = who; n.when = Day.hm(System.currentTimeMillis()); if (!number.isEmpty() && !number.equals(who)) n.known.add(number);
+        String[] cx = Prefs.of(s).getBoolean("clContext", true) ? Caller.context(s, number, who) : new String[3]; n.col = "spam".equals(cx[2]) ? HomeData.RED : HomeData.GREEN;
+        for (int i = 0; i < 2; i++) if (cx[i] != null) n.known.add(Calm.say(cx[i])); return n;
     }
-
-    @Override protected void onDraw(Canvas c) {
-        float W = getWidth(), H = getHeight();
-        long t = SystemClock.uptimeMillis() - t0;
-        p.setShader(null); p.setStyle(Paint.Style.FILL);
-        p.setColor(0xF5000000); c.drawRect(0, 0, W, H, p);
-        float by = (t % 3200) / 3200f * H;                        // the scan band, slow, in the caller colour
-        p.setShader(new LinearGradient(0, by - 120 * dp, 0, by, 0, (0x30 << 24) | (col & 0xFFFFFF), Shader.TileMode.CLAMP));
-        c.drawRect(0, by - 120 * dp, W, by, p);
-        p.setShader(null);
-        float x = 24 * dp;
-        text(c, "incoming", x - 6 * dp, 150 * dp, 72, MetroShade.light, 0xFF2A2C38);
-        text(c, "INCOMING TRANSMISSION", x, 196 * dp, 12, MetroShade.semi, col);
-        text(c, (number.isEmpty() ? "PRIVATE NUMBER" : number) + "   ID " + String.format(java.util.Locale.US, "%04X", who.hashCode() & 0xFFFF), x, 214 * dp, 11, null, Metro.DIM);
-        String[] parts = who.toLowerCase(java.util.Locale.getDefault()).split(" ", 2);
-        float off = (float) (2.2 * dp * (0.5 + 0.5 * Math.sin(t / 260.0)));   // chromatic split, breathing
-        for (int i = 0; i < parts.length; i++) {
-            float y = (276 + i * 56) * dp;
-            text(c, parts[i], x - off, y, 56, MetroShade.light, 0x9900E5FF);
-            text(c, parts[i], x + off, y, 56, MetroShade.light, 0x99FF2A6D);
-            text(c, parts[i], x, y, 56, MetroShade.light, Metro.TEXT);
-        }
-        float sy = (parts.length > 1 ? 360 : 304) * dp;           // signal: five bars filling in turn, and a ring pulse
-        for (int i = 0; i < 5; i++) {
-            boolean on = i <= (t / 220) % 6;
-            p.setColor(on ? col : 0xFF2A2C38);
-            c.drawRect(x + i * 9 * dp, sy - (6 + i * 4) * dp, x + i * 9 * dp + 6 * dp, sy, p);
-        }
-        text(c, "SIGNAL \u00b7 ENCRYPTED", x + 54 * dp, sy, 11, null, Metro.DIM);
-        float ph = (t % 1200) / 1200f;
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * dp); p.setColor(((int) (255 * (1 - ph)) << 24) | (col & 0xFFFFFF));
-        c.drawCircle(W - 60 * dp, 250 * dp, 18 * dp + 30 * dp * ph, p);
-        p.setStyle(Paint.Style.FILL);
-        layoutPlates(W, H);
-        float prog = holdBar < 0 ? 0 : Math.min(1, (SystemClock.uptimeMillis() - holdAt) / (float) HOLD_MS);
-        np.draw(c, plates[0], GREEN, "ACCEPT", "HOLD \u00b7 ESTABLISH LINK", holdBar == 0 ? prog : 0, t, 0);
-        np.draw(c, plates[1], RED, "REJECT", "HOLD \u00b7 SEVER CONNECTION", holdBar == 1 ? prog : 0, t, 1);
-        text(c, "HOLD A PLATE TO EXECUTE", x, H - 36 * dp, 10, null, Metro.DIM);
-        if (prog >= 1 && !fired) { fired = true; act(holdBar); }
-        postInvalidateDelayed(holdBar >= 0 ? 16 : 33);
-    }
-
-    void act(int bar) {
-        MetroFx.pattern(s, bar == 0 ? MetroFx.HACK : MetroFx.BREACH);
-        Object tm = s.getSystemService(Context.TELECOM_SERVICE);
-        try { tm.getClass().getMethod(bar == 0 ? "acceptRingingCall" : "endCall").invoke(tm); } catch (Throwable ignored) { }   // no permission: Android's call screen is underneath
-        hide();
-    }
-
-    void text(Canvas c, String s0, float x, float y, float sp, android.graphics.Typeface tf, int colour) { s0 = Calm.say(s0); sp = Math.max(12, sp);
-        p.setShader(null); p.setStyle(Paint.Style.FILL);
-        p.setTypeface(tf != null ? tf : MetroShade.mono(s));
-        p.setTextSize(sp * getResources().getDisplayMetrics().scaledDensity);
-        p.setColor(colour);
-        c.drawText(s0, x, y, p);
-    }
-
-    @Override public boolean onTouchEvent(MotionEvent e) {
-        float x = e.getX(), y = e.getY();
-        switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                holdBar = plates[0].contains(x, y) ? 0 : plates[1].contains(x, y) ? 1 : -1;
-                if (holdBar >= 0) { holdAt = SystemClock.uptimeMillis(); fired = false; performHapticFeedback(1); invalidate(); }
-                return true;
-            case MotionEvent.ACTION_MOVE:
-                if (holdBar >= 0 && !plates[holdBar].contains(x, y)) { holdBar = -1; invalidate(); }   // slid off: cancelled
-                return true;
-            case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL:
-                if (!fired) holdBar = -1;                            // let go early: nothing happens
-                invalidate();
-                return true;
-        }
-        return true;
-    }
+    /** without the permission nothing happens here, and Android's call screen is underneath */
+    @Override void answer() { android.telecom.TelecomManager t = (android.telecom.TelecomManager) s.getSystemService(Context.TELECOM_SERVICE); if (s.checkSelfPermission("android.permission.ANSWER_PHONE_CALLS") == 0) t.acceptRingingCall(); hide(); }
+    @Override void decline() { android.telecom.TelecomManager t = (android.telecom.TelecomManager) s.getSystemService(Context.TELECOM_SERVICE); if (s.checkSelfPermission("android.permission.ANSWER_PHONE_CALLS") == 0) t.endCall(); hide(); }
+    @Override void end() { decline(); }
 }
