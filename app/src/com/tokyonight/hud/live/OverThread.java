@@ -117,8 +117,8 @@ final class OverThread {
         @Override protected void onDraw(Canvas c) {
             long now = Motion.now(); boolean fx = Motion.on(s), moves = false; float q = fx ? Motion.out((now - at) / 220f) : 1, r = !read ? 0 : fx ? Motion.out((now - readAt) / 260f) : 1, a2 = !listed ? 0 : fx ? Motion.out((now - listAt) / 260f) : 1, W = getWidth(), X = W - 64 * dp, hour = DayThread.hour(System.currentTimeMillis()); c.drawColor(HomeTimeline.withA(0xFF000000, Math.round(0xF2 * q)));
             DayThread.Marks m = new DayThread.Marks(); int n = below(), ink = DayThread.ink(hour);
-            if (!up.isEmpty()) { DayThread.Tree t = new DayThread.Tree(0, 0, 36 * dp, 56 * dp, ink); for (int i = up.size() - 1; i >= 0; i--) t.at.add(mid(i)); ends(t, r); m.trees.add(t); }
-            if (n > 0) { DayThread.Tree t = new DayThread.Tree(0, 0, 36 * dp, 56 * dp, of != null ? of.col : Metro.SUB); for (int i = 0; i < n; i++) t.at.add(mid(up.size() + i)); ends(t, a2); t.top = y0; t.foot = foot(); m.trees.add(t); }
+            if (!up.isEmpty()) { DayThread.Tree t = new DayThread.Tree(0, 36 * dp, 56 * dp, ink); for (int i = up.size() - 1; i >= 0; i--) t.at.add(mid(i)); ends(t, r); m.trees.add(t); }
+            if (n > 0) { DayThread.Tree t = new DayThread.Tree(0, 36 * dp, 56 * dp, of != null ? of.col : Metro.SUB); for (int i = 0; i < n; i++) t.at.add(mid(up.size() + i)); ends(t, a2); t.top = y0; t.foot = foot(); m.trees.add(t); }
             c.save(); c.scale(-1, 1, W / 2, 0); boolean more = thread.draw(c, p, 12 * dp, getHeight() * 0.06f, foot(), m, hour, Math.max(23, hour), fx, dp, now); c.restore();
             for (int i = 0; i < up.size(); i++) { Row z = up.get(i); line(c, z.name, z.at, z.col, z.says, X, mid(i), i == pick, r, ink); }
             c.save(); c.clipRect(0, y0, W, foot()); long wall = System.currentTimeMillis();
@@ -131,7 +131,7 @@ final class OverThread {
             if (!atHome && read && up.isEmpty()) c.drawText(shut ? "this app's screen is never read" : "nothing here to act on", X, y0 - 34 * dp, tp); if (listed && apps.isEmpty()) c.drawText(may ? "no other app is open" : "tap: usage access, to see the open apps", X, y0 + 44 * dp, tp);
             if (q < 1 || read && r < 1 || listed && a2 < 1) postInvalidateOnAnimation(); else if (more) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
         }
-        private void ends(DayThread.Tree t, float grow) { t.from = t.at.get(0) - 34 * dp; t.to = t.at.get(t.at.size() - 1) + 30 * dp; t.grow = Math.max(0.01f, grow); }
+        private void ends(DayThread.Tree t, float grow) { t.from = t.at.get(0) - 26 * dp; t.grow = Math.max(0.01f, grow); }
         /** a name, what stands before it, a line under it, right against the thread */
         private void line(Canvas c, String name, String at, int col, String says, float X, float y, boolean on, float show, int ink) {
             int al = Math.round(255 * show); float ny = says.isEmpty() ? y : y - 8 * k * dp; tp.setTextAlign(Paint.Align.RIGHT); tp.setTypeface(on ? MetroShade.light : MetroShade.regular); tp.setTextSize((on ? 21 : 17) * sd); tp.setColor(HomeTimeline.withA(on ? ink : Metro.TEXT, al)); String nm = cut(name, X - 84 * dp); c.drawText(nm, X, Metro.mid(tp, ny), tp); float nw = tp.measureText(nm);

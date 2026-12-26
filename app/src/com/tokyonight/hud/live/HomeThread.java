@@ -11,7 +11,7 @@ import android.view.ViewConfiguration;
  * new line comes out of it, and let go past a point something new starts at that time. A tap shows the time for a moment, a hold plans the free
  * time there or opens the event. Let go, it springs back. Two fingers pull it apart: that part of the day in five-minute steps (Apart),
  * slid along with one finger, closed by a tap. What comes runs down it in its app's colour, what is done with runs off its foot, the
- * charge climbs it, and a playing track's beats go down it. It hangs loose on a free day and tight as the next event nears.
+ * charge climbs it, and a playing track's beats go down it. It breathes slowly on a free day and shines steadily as the next event nears.
  */
 final class HomeThread extends Threaded {
     private static final int NONE = 0, ALONG = 1, ASIDE = 2;

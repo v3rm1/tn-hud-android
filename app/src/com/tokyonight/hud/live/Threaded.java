@@ -18,7 +18,7 @@ class Threaded extends LinearLayout {
     void marks(DayThread.Marks m) { if (beside != null) beside.read(m); }
 
     /** a tree beside a column of this: k, how much bigger the letters are */
-    static DayThread.Tree tree(float from, float to, int col, float dp, float k) { return new DayThread.Tree(from, to, (ROOM + LANE * k) * dp, (ROOM + (TIME - 8) * k) * dp, col); }
+    static DayThread.Tree tree(float from, int col, float dp, float k) { return new DayThread.Tree(from, (ROOM + LANE * k) * dp, (ROOM + (TIME - 8) * k) * dp, col); }
 
     @Override protected void dispatchDraw(Canvas c) {
         if (bare && !shows) { super.dispatchDraw(c); return; }

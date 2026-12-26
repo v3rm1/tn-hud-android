@@ -1857,3 +1857,7 @@ This needs TN-HUD Link 16.3: update both apps.
 The thread at the right edge is now the app switcher as well, and the card switcher is gone. Below what fits the screen stand the open apps, the last one first, each with where you left it.
 Tap an app to go there. Pull it sideways to close it, with four seconds to take that back. Hold it for more: beside the app in front, in a window, close it, close the others.
 Every way to the old switcher brings it out: sideways along the status bar, swipe up and hold, the control centre's "switcher", a launcher gesture. It works over the home too.
+
+642
+The thread is straight now and never bends. It lives by light instead: a glow beside what matters, slow breathing on a free day, a light that starts where you touch it and runs to both ends and back.
+What hangs off it are leaves: the line turns off, reaches each option and ends in the last one. It no longer runs back into the thread. This is the same on the home, in the control centre, in pop-ups and in the switcher.

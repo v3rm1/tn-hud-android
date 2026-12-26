@@ -113,12 +113,12 @@ final class HomeClean {
         /** what hangs off the thread: the open one's lines and what can be done */
         void beside(DayThread.Marks m, float top) {
             for (int i = 0; i < rows.size(); i++) {
-                HomeData.Row r = rows.get(i); if (!r.key.equals(chosen) || opts == null) continue; float k = row() / 38, y = top + topOf(i), at = y + row(); DayThread.Tree b = Threaded.tree(y + 26 * k, y + high(r) - 3 * k, colour(r) == Metro.TEXT ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : colour(r), dp, Math.max(1f, sd / dp));
+                HomeData.Row r = rows.get(i); if (!r.key.equals(chosen) || opts == null) continue; float k = row() / 38, y = top + topOf(i), at = y + row(); DayThread.Tree b = Threaded.tree(y + 31 * k, colour(r) == Metro.TEXT ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : colour(r), dp, Math.max(1f, sd / dp));
                 for (int q = 0; q < lines(r); q++, at += 26 * k) b.at.add(at + 13 * k); for (int q = 0; q < Options.rows(opts, every); q++, at += Options.STEP * k) b.at.add(at + Options.STEP / 2f * k); b.grow = out(); m.trees.add(b);
             }
         }
         private int lines(HomeData.Row r) { return Math.min(r.key.equals("lasts") ? 5 : LINES, r.detail.size()); }
-        private float high(HomeData.Row r) { return row() + (r.key.equals(chosen) ? (lines(r) * 26 + (opts == null ? 0 : Options.rows(opts, every)) * Options.STEP + 16) * row() / 38 : 0); }
+        private float high(HomeData.Row r) { return row() + (r.key.equals(chosen) ? (lines(r) * 26 + (opts == null ? 0 : Options.rows(opts, every)) * Options.STEP + 8) * row() / 38 : 0); }
         private float topOf(int i) { float y = 6 * dp; for (int k = 0; k < i; k++) y += high(rows.get(k)); return y; }
         private void choose(HomeData.Row r) { chosen = r == null || r.key.equals(chosen) ? null : r.key; every = false; outAt = Motion.now(); opts = chosen == null ? null : Options.row(ms, term, r); requestLayout(); invalidate(); }
 

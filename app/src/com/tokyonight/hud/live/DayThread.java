@@ -8,18 +8,19 @@ import android.graphics.Shader;
 import java.util.ArrayList;
 
 /**
- * The day as a thread: one vertical line down the left, coloured by the hour each stretch of it stands for, from the morning's
- * yellow to the night's blue. Beside what matters now it is brighter. It sways a little, a light runs down it now and then, a touch or a scroll sets it swinging, and
- * left alone for a while it rests. What belongs to a thing beside it hangs off it as in a version tree (Tree). Drawn on the home, the lock and beside the panel's
- * notifications. hue(), part(), hourAt(), glow() and sway() are pure (ThreadTest).
+ * The day as a thread: one straight vertical line down the left, coloured by the hour each stretch of it stands for, from the morning's
+ * yellow to the night's blue. It never bends: what lives in it is light. Beside what matters now it is brighter; it breathes a little; a
+ * light runs down it now and then; where it is touched a light starts and runs to both ends and back, a scroll sends one along, a beat
+ * flashes; left alone for a while it rests. What belongs to a thing beside it hangs off it as the leaves of a tree (Tree). Drawn on the
+ * home, beside the panel's notifications, in pop-ups and on every other screen. hue(), part(), hourAt(), glow() and sway() are pure (ThreadTest).
  */
 final class DayThread {
     static final int N = 72;
     /** what stands beside it: from, to (px), how bright the thread is there (0..1), the hour it stands for (-1: none), and how much of it is over (0..1; -1: it isn't running) */
     static final class Marks { final ArrayList<float[]> at = new ArrayList<float[]>(); final ArrayList<Tree> trees = new ArrayList<Tree>(); void add(float from, float to, float part, float hour) { add(from, to, part, hour, -1); } void add(float from, float to, float part, float hour, float gone) { if (to > from) at.add(new float[]{from, to, part, hour, gone}); } }
 
-    /** what belongs to a thing beside it: a line leaves the thread at from, runs down lane beside its nodes and is back in the thread at to. grow: how much of it is out; top, foot: the window it shows in; side: it comes from there (a letter beside the thread) at from, and does not go back */
-    static final class Tree { float from, to, lane, stub, grow = 1, top = -1e6f, foot = 1e6f, side = -1; int col; final ArrayList<Float> at = new ArrayList<Float>(); Tree(float from, float to, float lane, float stub, int col) { this.from = from; this.to = to; this.lane = lane; this.stub = stub; this.col = col; } }
+    /** what belongs to a thing beside it: a line turns off the thread at from and runs down lane, a leaf to each thing, and ends in the last one. grow: how much of it is out; top, foot: the window it shows in; side: it comes from there instead (a letter beside the thread) */
+    static final class Tree { float from, lane, stub, grow = 1, top = -1e6f, foot = 1e6f, side = -1; int col; final ArrayList<Float> at = new ArrayList<Float>(); Tree(float from, float lane, float stub, int col) { this.from = from; this.lane = lane; this.stub = stub; this.col = col; } }
     private static final float[] HOUR = {0, 5, 8, 12, 16, 19, 22, 24}; private static final int[] COL = {0xFF3D59A1, 0xFF7AA2F7, 0xFFE0AF68, 0xFFFF9E64, 0xFFF7768E, 0xFFBB9AF7, 0xFF7AA2F7, 0xFF3D59A1};
     private final float[] off = new float[N], v = new float[N], lit = new float[N]; private long at = -1; private boolean made; private LinearGradient shade; private String shadeOf = "";
 
@@ -38,15 +39,17 @@ final class DayThread {
     void send(float from, float to, int col, long dur, Runnable then) { Light l = new Light(); l.from = from; l.to = to; l.col = col; l.dur = Math.max(1, dur); l.then = then; lights.add(l); woke = -1; }
     /** as send, but not a reason to stay awake */
     void climb(float from, float to, int col, long dur) { long w = woke; send(from, to, col, dur, null); woke = w; }
-    /** a small push without waking it: a beat */
+    /** a small light without waking it: a beat */
     void nudge(float y, float by, float dp) { if (made) for (int i = 1; i < N - 1; i++) { float d = (yOf(i) - y) / (30 * dp); v[i] += by * dp * (float) Math.exp(-d * d); } }
 
-    /** how tight it hangs, 0 (a free day) to 1 (something is due) */
+    // its light moves as a string would (off: how bright, v: how that changes): what is lit in one place runs along it to both ends and comes back
+    /** how near something is, 0 (a free day) to 1 (it is due) */
     float tight = 0.42f;
-    /** the pull of a string so tight, and how far it hangs through and sways, in dp (pure) */
+    /** how fast light runs along it, the nearer the faster; and how deep it breathes, the freer the deeper, 0..1 (pure) */
     static float pullOf(float tight) { return 1200 + 7800 * tight * tight; }
-    static float slack(float tight) { return 7 * (1 - tight) * (1 - tight); }
-    static float swing(float tight) { return 0.4f + 6.5f * (float) Math.pow(1 - tight, 1.5); }
+    static float breath(float tight) { return 0.08f + 0.5f * (float) Math.pow(1 - tight, 1.5); }
+    /** a light so strong, 0..1, whichever way it swings (pure) */
+    static float bright(float off, float dp) { return Math.min(1, Math.abs(off) / (9 * dp)); }
 
     /** how bright it is at a height, 0..1 */
     static float part(ArrayList<float[]> marks, float y) { float g = 0; for (float[] m : marks) { float u = (y - m[0]) / (m[1] - m[0]); if (u > 0 && u < 1) { float s = (float) Math.sin(Math.PI * u); g = Math.max(g, m[2] * Math.min(1, 1.5f * s * s)); } } return g; }
@@ -56,40 +59,39 @@ final class DayThread {
     /** it runs down from the top, as when a page opens or the home comes back */
     void grow() { from = -1; growing = true; woke = -1; }
 
-    /** a finger beside it: plucked there, the swing runs along it to both ends and comes back */
+    /** a finger beside it: a light starts there, runs to both ends and comes back */
     void pluck(float y, float dp) { if (!made) return; woke = -1; for (int i = 1; i < N - 1; i++) { float d = (yOf(i) - y) / (40 * dp); v[i] += 260 * dp * (float) Math.exp(-d * d); } }
 
-    /** the rows beside it scrolled by so many pixels: it bows with them */
-    void tug(float by, float dp) { if (!made) return; woke = -1; by *= 1 - 0.8f * still; by = Math.max(-30 * dp, Math.min(30 * dp, by)); for (int i = 1; i < N - 1; i++) v[i] += 2.2f * by * (float) Math.sin(Math.PI * i / (N - 1)); }
+    /** the rows beside it scrolled by so many pixels: a light goes with them */
+    void tug(float by, float dp) { if (!made) return; woke = -1; by = Math.max(-30 * dp, Math.min(30 * dp, by)); for (int i = 1; i < N - 1; i++) v[i] += 2.2f * by * (float) Math.sin(Math.PI * i / (N - 1)); }
 
     private boolean growing; private long from, woke = -1; private float top, foot;
     static final long LIVES = 45000;                              // ms it stays lively after the last touch
     boolean near, quiet;                                          // near: something is due now; quiet: only swaying, a slower beat will do
     private float yOf(int i) { return top + (foot - top) * i / (N - 1); }
 
-    /** held by a finger at a height, pulled so many pixels aside; let go (y below 0) it springs back */
+    /** a finger on it at a height, so bright; let go (y below 0) the light runs off */
     void hold(float y, float aside) { holdY = y; holdX = aside; arm = 0; woke = -1; }
     /** a finger draws a new line out of it at a height, so many pixels long */
     void arm(float y, float out) { hold(y, 0); arm = Math.max(0, out); }
-    private float holdY = -1, holdX, arm, still; private final float[] xs = new float[N]; private final android.graphics.Path way = new android.graphics.Path();
-    private float xAt(float y) { float q = (y - top) / Math.max(1, foot - top) * (N - 1); int i = Math.max(0, Math.min(N - 2, (int) q)); q = Math.max(0, Math.min(1, q - i)); return xs[i] + (xs[i + 1] - xs[i]) * q; }
+    private float holdY = -1, holdX, arm, at0; private final android.graphics.Path way = new android.graphics.Path();
 
     /** the lines that hang off it */
     private void trees(Canvas c, Paint p, Marks m, float down, float dp) {
         p.setShader(null); p.setStrokeWidth(1.6f * dp); p.setStrokeJoin(Paint.Join.ROUND);
         for (Tree t : m.trees) {
-            if (t.at.isEmpty() || t.grow <= 0) continue; float n0 = t.at.get(0), n1 = t.at.get(t.at.size() - 1), r = 7 * dp, x0 = xAt(t.from), x1 = xAt(t.to), a = n0 - r, b = n1 + 2 * dp;
+            if (t.at.isEmpty() || t.grow <= 0) continue; float n0 = t.at.get(0), n1 = t.at.get(t.at.size() - 1), r = 7 * dp;
             if (t.side >= 0) {
                 float a0 = Math.min(t.from, n0 < t.from - 1 ? n0 + r : t.from), b0 = Math.max(t.from, n1 > t.from + 1 ? n1 - r : t.from), mid = t.from; p.setColor(t.col); way.reset(); way.moveTo(t.side, mid); way.lineTo(t.lane, mid); way.moveTo(t.lane, mid - (mid - a0) * t.grow); way.lineTo(t.lane, mid + (b0 - mid) * t.grow);
                 for (float y : t.at) { if (Math.abs(y - mid) > Math.max(mid - n0, n1 - mid) * t.grow + dp) continue; if (Math.abs(y - mid) <= 1) way.moveTo(t.lane, y); else { way.moveTo(t.lane, y < mid ? y + r : y - r); way.quadTo(t.lane, y, t.lane + r, y); } way.lineTo(t.stub, y); }
                 c.drawPath(way, p); continue;
             }
-            c.save(); c.clipRect(0, Math.max(t.top, top), 4000 * dp, Math.min(Math.min(t.foot, down), t.from + (t.to - t.from) * t.grow + dp)); p.setColor(t.col);
-            way.reset(); way.moveTo(x0, t.from); way.cubicTo(x0, (t.from + a) / 2, t.lane, (t.from + a) / 2, t.lane, a); way.lineTo(t.lane, b); way.cubicTo(t.lane, (b + t.to) / 2, x1, (b + t.to) / 2, x1, t.to);
+            float q = Math.max(2 * dp, Math.min(r, (n0 - t.from) / 2)); c.save(); c.clipRect(0, Math.max(t.top, top), 4000 * dp, Math.min(Math.min(t.foot, down), t.from + (n1 + 4 * dp - t.from) * t.grow + dp)); p.setColor(t.col);
+            way.reset(); way.moveTo(at0, t.from); way.lineTo(t.lane - q, t.from); way.quadTo(t.lane, t.from, t.lane, t.from + q); way.lineTo(t.lane, Math.max(t.from + q, n1 - r));
             for (float y : t.at) { way.moveTo(t.lane, y - r); way.quadTo(t.lane, y, t.lane + r, y); way.lineTo(t.stub, y); }
             c.drawPath(way, p); c.restore();
         }
-        if (arm > 0 && holdY >= 0) { float y = holdY - 34 * dp, x0 = xAt(y); p.setColor(ink(hourAt(holdY))); way.reset(); way.moveTo(x0, y); way.cubicTo(x0, holdY, x0 + Math.min(arm, 30 * dp) * 0.5f, holdY, x0 + Math.min(arm, 30 * dp), holdY); way.lineTo(x0 + arm, holdY); c.drawPath(way, p); }
+        if (arm > 0 && holdY >= 0) { p.setColor(ink(hourAt(holdY))); way.reset(); way.moveTo(at0, holdY); way.lineTo(at0 + arm, holdY); c.drawPath(way, p); }
     }
 
     /** the hour it stands for at a height (as last drawn), between the marks beside it (pure: hourAt) */
@@ -117,28 +119,28 @@ final class DayThread {
     /** at x from y0 to y1; first, last: the hours its ends stand for. True while it moves. */
     boolean draw(Canvas c, Paint p, float x, float y0, float y1, Marks m, float first, float last, boolean fx, float dp, long now) {
         if (y1 - y0 < 4 * dp) return false;
-        top = y0; foot = y1; float dt = at < 0 ? 0.016f : Math.min(0.034f, Math.max(0, now - at) / 1000f), move = 0, px = 0, py = 0; at = now;
+        top = y0; foot = y1; float dt = at < 0 ? 0.016f : Math.min(0.034f, Math.max(0, now - at) / 1000f), move = 0, py = 0; at = now;
         if (growing) { if (from < 0) from = now; } float down = !fx || !growing ? 1 : Motion.out((now - from) / 640f); if (down >= 1) growing = false; c.save(); c.clipRect(x - 40 * dp, y0 - 4 * dp, x + 400 * dp, y0 + (y1 - y0) * down + 2 * dp);
         colour(m, y0, y1, first, last); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT); p.setStrokeWidth(2 * dp); p.setColor(0xFFFFFFFF); p.setShader(shade);
         near = false; for (float[] k : m.at) near |= k[2] > 0.97f; if (woke < 0) woke = now; float live = fx ? alive(now) : 0, light = live > 0 ? glow(now, near, false) : -1, ly = y0 + (y1 - y0) * light, la = 190 * live * (float) Math.sin(Math.PI * Math.max(0, light));
-        float pull = pullOf(tight), wear = holdY >= 0 ? 22 : 1.4f + 5 * tight, lag, sw; still = !fx ? 1 : still + ((m.trees.isEmpty() ? 0 : 1) - still) * 0.12f; lag = fx ? slack(tight) * (1 - still) : 0; sw = swing(tight) * (1 - 0.85f * still);   // with something hanging off it, it keeps straight
-        ArrayList<Runnable> done = new ArrayList<Runnable>();
+        at0 = x; float pull = pullOf(tight), wear = holdY >= 0 ? 22 : 1.4f + 5 * tight, deep = breath(tight); ArrayList<Runnable> done = new ArrayList<Runnable>();
         for (int k = lights.size() - 1; k >= 0; k--) { Light l = lights.get(k); if (l.at < 0) l.at = now; if (!fx || now - l.at >= l.dur) { lights.remove(k); if (l.then != null) done.add(l.then); } }
-        if (fx) for (int s = 0; s < 4; s++) {                                      // a string held at both ends: what moves in one place runs along it
+        if (fx) for (int s = 0; s < 4; s++) {                                      // as on a string held at both ends
             for (int i = 1; i < N - 1; i++) v[i] += (pull * (off[i - 1] - 2 * off[i] + off[i + 1]) - 26 * off[i] - wear * v[i]) * dt / 4;
             for (int i = 1; i < N - 1; i++) off[i] += v[i] * dt / 4;
             if (holdY >= 0) { int i = Math.max(1, Math.min(N - 2, Math.round((holdY - top) / (foot - top) * (N - 1)))); off[i] = holdX; v[i] = 0; }
         } else { java.util.Arrays.fill(off, 0); java.util.Arrays.fill(v, 0); }
         for (int i = 0; i < N; i++) {
             float y = yOf(i), g = part(m.at, y); if (holdY >= 0) { float q = (y - holdY) / (40 * dp); g = Math.max(g, (float) Math.exp(-q * q)); } if (fx && made) { lit[i] += (g - lit[i]) * (1 - (float) Math.exp(-dt * 9)); move = Math.max(move, 6 * dp * Math.abs(g - lit[i])); } else lit[i] = g;
-            move = Math.max(move, Math.abs(v[i])); float u = i / (float) (N - 1), nx = x + off[i] + lag * dp * (float) Math.sin(Math.PI * u) + (live > 0 ? sw * dp * live * sway(u, now) : 0);
+            move = Math.max(move, Math.abs(v[i])); float u = i / (float) (N - 1), b = bright(off[i], dp);
             if (i > 0) {
-                float my = (py + y) / 2; int al = 140 + Math.round(115 * lit[i]); for (float[] k : m.at) if (k[4] >= 0 && my >= k[0] && my <= k[1]) al = (my - k[0]) / (k[1] - k[0]) < k[4] ? 46 : 255;
-                p.setAlpha(al); c.drawLine(px, py, nx, y, p);
-                for (Light l : lights) { float at = l.from + (l.to - l.from) * (now - l.at) / l.dur, q = (my - at) / (26 * dp), core = (my - at) / (8 * dp); over(c, p, px, py, nx, y, l.col, Math.round(255 * (float) Math.exp(-q * q))); over(c, p, px, py, nx, y, 0xFFFFFFFF, Math.round(220 * (float) Math.exp(-core * core))); }
-                if (light >= 0) { float q = (my - ly) / (34 * dp); over(c, p, px, py, nx, y, 0xFFFFFFFF, Math.round(la * (float) Math.exp(-q * q))); }
+                float my = (py + y) / 2; int al = Math.max(70, Math.min(255, Math.round(140 + 115 * lit[i] + (live > 0 ? 110 * deep * live * sway(u, now) * (1 - lit[i]) : 0)))); for (float[] k : m.at) if (k[4] >= 0 && my >= k[0] && my <= k[1]) al = (my - k[0]) / (k[1] - k[0]) < k[4] ? 46 : 255;
+                float halo = Math.max(b, 0.45f * lit[i]); if (halo > 0.12f) { p.setStrokeWidth(7 * dp); p.setAlpha(Math.round(46 * halo)); c.drawLine(x, py, x, y, p); p.setStrokeWidth(2 * dp); }      // a glow round what is bright
+                p.setAlpha(al); c.drawLine(x, py, x, y, p); if (b > 0.03f) over(c, p, x, py, x, y, 0xFFFFFFFF, Math.round(215 * b));
+                for (Light l : lights) { float at = l.from + (l.to - l.from) * (now - l.at) / l.dur, q = (my - at) / (26 * dp), core = (my - at) / (8 * dp); over(c, p, x, py, x, y, l.col, Math.round(255 * (float) Math.exp(-q * q))); over(c, p, x, py, x, y, 0xFFFFFFFF, Math.round(220 * (float) Math.exp(-core * core))); }
+                if (light >= 0) { float q = (my - ly) / (34 * dp); over(c, p, x, py, x, y, 0xFFFFFFFF, Math.round(la * (float) Math.exp(-q * q))); }
             }
-            px = nx; py = y; xs[i] = nx;
+            py = y;
         }
         trees(c, p, m, y0 + (y1 - y0) * down + 2 * dp, dp); p.setStrokeWidth(2 * dp);
         made = true; c.restore(); p.setShader(null); p.setAlpha(255); quiet = !growing && holdY < 0 && lights.isEmpty() && move < 6 * dp; for (Runnable r : done) r.run();

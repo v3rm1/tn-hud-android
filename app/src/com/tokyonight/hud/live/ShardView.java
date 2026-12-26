@@ -37,7 +37,7 @@ final class ShardView extends View {
     /** {word, colour, what it does, whether it is done with after that} */
     final ArrayList<Object[]> words = new ArrayList<Object[]>(); private final CanvasA11y.Hits hits = new CanvasA11y.Hits(); private ArrayList<String> lines; private float x0, y0; private boolean moved, gone; private long shownAt = -1;
     private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper()); private final Runnable auto = new Runnable() { public void run() { leave(0, -1); } };
-    private static final int HEAD = 40, LINE = 20, WORDS = 44, FOOT = 26, SIDE = 6;
+    private static final int HEAD = 40, LINE = 20, WORDS = 44, FOOT = 20, SIDE = 6;
 
     ShardView(Context c, Host host, String key, String app, String title, String body, long at) {
         super(c); this.host = host; this.key = key; this.app = app == null ? "" : app; this.title = title == null || title.isEmpty() ? this.app : title; this.body = body == null ? "" : body.replace('\n', ' ').trim(); full = this.body; this.at = at;
@@ -104,9 +104,9 @@ final class ShardView extends View {
         float w = getWidth(), h = getHeight(), u = k * dp, solid = h - 14 * u, X = textX(), left = (SIDE + Threaded.ROOM) * dp; hits.clear(); boolean fx = Motion.on(getContext()); long now = Motion.now(); float out = !fx || shownAt < 0 ? 1 : Motion.out((now - shownAt - 90) / 320f);
         p.setStyle(Paint.Style.FILL); p.setShader(null); p.setColor(0xFF000000); c.drawRect(0, 0, w, solid, p); if (fade == null) fade = new LinearGradient(0, solid, 0, h, 0xFF000000, 0, Shader.TileMode.CLAMP); p.setShader(fade); c.drawRect(0, solid, w, h, p); p.setShader(null);
         // the thread, and what hangs off it
-        float mid = 22 * u, y = HEAD * u, step = Options.STEP * u; ArrayList<String> L = lines(); int n = before.size() + L.size(); DayThread.Marks m = new DayThread.Marks(); DayThread.Tree t = Threaded.tree(mid + 10 * u, 0, col, dp, k); if (n > 0) t.at.add(y + LINE / 2f * u); if (before.size() > 0) t.at.add(y + (before.size() + 0.5f) * LINE * u);
+        float mid = 22 * u, y = HEAD * u, step = Options.STEP * u; ArrayList<String> L = lines(); int n = before.size() + L.size(); DayThread.Marks m = new DayThread.Marks(); DayThread.Tree t = Threaded.tree(mid + 11 * u, col, dp, k); if (n > 0) t.at.add(y + LINE / 2f * u); if (before.size() > 0) t.at.add(y + (before.size() + 0.5f) * LINE * u);
         float wy = y + n * LINE * u + (picH() > 0 ? picH() + 10 * dp : 0); if (big) for (int i = 0; i < words.size(); i++) t.at.add(wy + 8 * u + (i + 0.5f) * step); else if (!words.isEmpty()) t.at.add(wy + WORDS / 2f * u);
-        if (!t.at.isEmpty()) { t.to = t.at.get(t.at.size() - 1) + 22 * u; t.grow = Math.max(0.01f, out); m.trees.add(t); } m.add(0, h, rings ? 1 : 0.6f, DayThread.hour(at)); float hour = DayThread.hour(at); c.save(); c.translate(SIDE * dp, 0); boolean more = thread.draw(c, p, Threaded.AT * dp, 0, solid, m, hour, hour, fx, dp, now); c.restore();
+        if (!t.at.isEmpty()) { t.grow = Math.max(0.01f, out); m.trees.add(t); } m.add(0, h, rings ? 1 : 0.6f, DayThread.hour(at)); float hour = DayThread.hour(at); c.save(); c.translate(SIDE * dp, 0); boolean more = thread.draw(c, p, Threaded.AT * dp, 0, solid, m, hour, hour, fx, dp, now); c.restore();
         // the row
         int save = c.save(); c.translate(-(1 - out) * 24 * dp, 0); q.setTypeface(MetroShade.regular); q.setTextSize(13 * sd); String a = Metro.shrink(q, app.toLowerCase(java.util.Locale.getDefault()), w * 0.34f); float aw = a.equalsIgnoreCase(title) ? 0 : q.measureText(a); if (aw > 0) say(c, a, w - 16 * dp, mid, q.getTextSize(), col, false, true);
         say(c, Day.hm(at), left, mid, 14 * sd, col, false, false); q.setTypeface(MetroShade.light); q.setTextSize(23 * sd); String name = Metro.shrink(q, title, w - 16 * dp - X - aw - 12 * dp); say(c, name, X, mid, q.getTextSize(), Metro.TEXT, true, false);

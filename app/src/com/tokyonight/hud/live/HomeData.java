@@ -597,7 +597,7 @@ final class HomeData {
         java.util.Collections.sort(got, new java.util.Comparator<Object[]>() { public int compare(Object[] a, Object[] b) { return Float.compare((Float) b[0], (Float) a[0]); } });
         ArrayList<Row> L = new ArrayList<Row>();
         for (Object[] o : got) L.add((Row) o[1]);
-        topMoment = L.isEmpty() ? null : (L.get(0).label() + " " + L.get(0).value).toUpperCase(Locale.getDefault());
+        topMoment = L.isEmpty() ? null : (L.get(0).value.trim().split("\\s+").length > 3 ? L.get(0).value : L.get(0).label() + " " + L.get(0).value)      /* a whole sentence needs no heading */.toUpperCase(Locale.getDefault());
         momRowsC = L;
         return L;
     }

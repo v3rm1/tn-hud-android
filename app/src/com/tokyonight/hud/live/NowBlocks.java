@@ -44,8 +44,8 @@ final class NowBlocks {
     /** where they stand, for the thread: from y, the first parts it fully */
     void beside(DayThread.Marks m, float y, float sd, float hour) { for (int i = 0; i < all.size(); i++) { float h = tall(all.get(i), i == 0) * sd; m.add(y, y + h - 12 * sd, Math.max(0.3f, Math.min(1, all.get(i).weight / 90f)) * (i == 0 ? 1 : 0.7f), hour);
         NowPick.Subject s = all.get(i); int n = ways(s); if ((n > 0 || !s.line.isEmpty()) && s != gone) {
-            float at = y + (i == 0 ? 32 : 28) * sd, q = Math.max(0, Math.min(1, (Motion.now() - since.get(s.id())) / 340f)); DayThread.Tree b = Threaded.tree(y + (i == 0 ? 30 : 26) * sd, 0, s.col, sd, 1); if (!s.line.isEmpty()) { b.at.add(at + 12 * sd); at += (s.run ? 20 : 40) * sd; }
-            for (int k = 0; k < n; k++) b.at.add(at + (4 + (k + 0.5f) * Options.STEP) * sd); b.to = b.at.get(b.at.size() - 1) + 24 * sd; b.grow = s.id().equals(wide) ? Math.min(q, out()) : q; m.trees.add(b);
+            float at = y + (i == 0 ? 32 : 28) * sd, q = Math.max(0, Math.min(1, (Motion.now() - since.get(s.id())) / 340f)); DayThread.Tree b = Threaded.tree(y + (i == 0 ? 33 : 29) * sd, s.col, sd, 1); if (!s.line.isEmpty()) { b.at.add(at + 12 * sd); at += (s.run ? 20 : 40) * sd; }
+            for (int k = 0; k < n; k++) b.at.add(at + (4 + (k + 0.5f) * Options.STEP) * sd); b.grow = s.id().equals(wide) ? Math.min(q, out()) : q; m.trees.add(b);
         } y += h; } }
 
     private float say(Canvas c, String s, float x, float y, float size, android.graphics.Typeface f, int col, int a, float room, boolean right) {

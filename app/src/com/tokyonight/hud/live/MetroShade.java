@@ -845,9 +845,9 @@ final class MetroShade {
     /** what an open notification says further down and what can be done about it hangs off the thread, from under its app and time (DayThread.Tree) */
     private void hang(DayThread.Marks m, ViewGroup r, float hour) {
         if (r.getChildCount() < 2 || !(r.getChildAt(1) instanceof ViewGroup)) return; ViewGroup body = (ViewGroup) r.getChildAt(1); float from = r.getTop() + r.getChildAt(0).getTop() + ((ViewGroup) r.getChildAt(0)).getChildAt(((ViewGroup) r.getChildAt(0)).getChildCount() - 1).getBottom();
-        DayThread.Tree t = new DayThread.Tree(from, r.getBottom() + 6 * dp, (Threaded.ROOM + Threaded.LANE) * dp, notes.getPaddingLeft() + body.getLeft() - 8 * dp, hour < 0 ? Stage.trackCol(c) : DayThread.ink(hour));
+        DayThread.Tree t = new DayThread.Tree(from, (Threaded.ROOM + Threaded.LANE) * dp, notes.getPaddingLeft() + body.getLeft() - 8 * dp, hour < 0 ? Stage.trackCol(c) : DayThread.ink(hour));
         for (int q = 0; q < body.getChildCount(); q++) if (body.getChildAt(q) instanceof ViewGroup) { ViewGroup it = (ViewGroup) body.getChildAt(q); for (int k = 1; k < it.getChildCount(); k++) { View x = it.getChildAt(k); float y = r.getTop() + body.getTop() + it.getTop() + (x.getTop() + x.getBottom()) / 2f; if (x.getHeight() > 0 && y > from + 16 * dp) t.at.add(y); } }
-        if (!t.at.isEmpty()) { t.from = Math.max(from, t.at.get(0) - 32 * dp); t.to = t.at.get(t.at.size() - 1) + 25 * dp; m.trees.add(t); }
+        if (!t.at.isEmpty()) { t.from = Math.max(from + 3 * dp, t.at.get(0) - 20 * dp); m.trees.add(t); }
     }
 
     /** one notification: its title, a line of its text; open, all of it and what can be done about it. A tap opens

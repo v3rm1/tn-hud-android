@@ -63,9 +63,9 @@ final class HomeApps {
     void marks(DayThread.Marks m, float v) {
         if (y1 <= y0) return; int col = open != null ? MetroIcons.app(ms.l, open.cn.getPackageName()) : DayThread.ink(DayThread.hour(System.currentTimeMillis())); float step = Options.STEP * k * dp; DayThread.Tree t;
         if (open != null) {
-            float y = y0 + 34 * k * dp; t = Threaded.tree(y0 + 16 * k * dp, 0, col, dp, k); for (int i = 0; i < says.size(); i++, y += 26 * k * dp) t.at.add(y + 13 * k * dp); for (int i = 0; i < Options.rows(opts, every); i++, y += step) t.at.add(y + step / 2);
-        } else { float y = top(); t = Threaded.tree(letter == null ? y + step / 2 : hang(), 0, col, dp, k); t.side = letter == null ? t.lane : 42 * dp; for (int i = 0; i < lines(); i++) t.at.add(y + (i + 0.5f) * step); }
-        if (t.at.isEmpty()) return; t.to = t.at.get(t.at.size() - 1) + 24 * dp; t.grow = Math.min(out(), Math.max(0.01f, v)); m.trees.add(t);
+            float y = y0 + 34 * k * dp; t = Threaded.tree(y0 + 16 * k * dp, col, dp, k); for (int i = 0; i < says.size(); i++, y += 26 * k * dp) t.at.add(y + 13 * k * dp); for (int i = 0; i < Options.rows(opts, every); i++, y += step) t.at.add(y + step / 2);
+        } else { float y = top(); t = Threaded.tree(letter == null ? y + step / 2 : hang(), col, dp, k); t.side = letter == null ? t.lane : 42 * dp; for (int i = 0; i < lines(); i++) t.at.add(y + (i + 0.5f) * step); }
+        if (t.at.isEmpty()) return; t.grow = Math.min(out(), Math.max(0.01f, v)); m.trees.add(t);
     }
 
     /** between two heights, v of it out */

@@ -29,7 +29,7 @@ final class TimelinePlain {
     }
     // the open one hangs off the thread (Tree): by itself what it says and one line of words; tapped (full) each thing that can be done on a line of its own
     private boolean full, every; private long outAt = -1; private float openTop = -1;
-    private static final int HEAD = 36, SAYS = 26, TAIL = 16;
+    private static final int HEAD = 36, SAYS = 26, TAIL = 8;
     private float out() { float g = outAt < 0 || !Motion.on(t.getContext()) ? 1 : Motion.out((Motion.now() - outAt) / 300f); if (g >= 1) outAt = -1; return g; }
     private int ways() { return opts.size() == 0 ? 0 : full ? Options.rows(opts, every) : 1; }
     private void unfold(HomeData.Item e) { chosen = HomeSeen.key(e); full = true; every = false; outAt = Motion.now(); t.refresh(true); reveal(); }
@@ -89,7 +89,7 @@ final class TimelinePlain {
         return R;
     }
 
-    private boolean under(HomeData.Item e) { return e.kind == HomeData.FOUND && !e.sub.isEmpty() || t.about != null && e.note0 != null || e.note != null || e.due && e.kind == HomeData.EVENT; }   // it can't be made, or a delay reaches it: said in full
+    private boolean under(HomeData.Item e) { return e.kind == HomeData.FOUND && !e.sub.isEmpty() || t.about != null && e.note0 != null || !e.line().isEmpty() && (e.note != null || e.due && e.kind == HomeData.EVENT); }   // it can't be made, or a delay reaches it: said in full
 
     float layout() {
         int n = t.items.size(); t.tops = new float[n]; t.hs = new float[n]; float dp = t.dp, k = t.k(), y = t.stripH() + 34 * dp * k;
@@ -170,7 +170,7 @@ final class TimelinePlain {
     void beside(DayThread.Marks m, float top) {
         for (int i = 0; i < t.items.size() && i < t.tops.length; i++) { HomeData.Item e = t.items.get(i); float y = top + t.tops[i]; m.add(y, y + t.hs[i] - 6 * t.dp, Math.max(e.id != 0 && e.id == lit ? litQ : 0, i == open ? chosen != null ? 0.9f : DayThread.pull(untilNext()) : 0), e.allDay || t.dayOff != 0 || t.about != null && e.kind != HomeData.EVENT ? -1 : DayThread.hour(e.at), gone(e, System.currentTimeMillis())); }
         if (open < 0 || open >= t.items.size() || open >= t.tops.length || t.push.busy()) return; HomeData.Item e = t.items.get(open); int n = ways(); boolean says = !e.line().isEmpty(); if (n == 0 && !says) return;
-        float k = t.k() * t.dp, y = top + (openTop < 0 ? t.tops[open] : openTop), at = y + HEAD * k; DayThread.Tree b = Threaded.tree(y + 28 * k, y + t.hs[open] - 3 * k, e.note0 != null ? HomeThread.colourOf(t.ms.l, e) : DayThread.ink(e.allDay ? DayThread.hour(System.currentTimeMillis()) : DayThread.hour(e.at)), t.dp, t.k());
+        float k = t.k() * t.dp, y = top + (openTop < 0 ? t.tops[open] : openTop), at = y + HEAD * k; DayThread.Tree b = Threaded.tree(y + 33 * k, e.note0 != null ? HomeThread.colourOf(t.ms.l, e) : DayThread.ink(e.allDay ? DayThread.hour(System.currentTimeMillis()) : DayThread.hour(e.at)), t.dp, t.k());
         if (says) { b.at.add(at + SAYS / 2f * k); at += SAYS * k; } for (int i = 0; i < n; i++) b.at.add(at + (i + 0.5f) * Options.STEP * k); b.grow = out(); m.trees.add(b);
     }
 
