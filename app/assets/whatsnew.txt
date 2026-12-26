@@ -1839,3 +1839,8 @@ The row "lasts" shows what rests; tap a part to keep it awake. Notifications, ca
 637
 A hair of the thread now stands at the right edge of every app. Tap or pull it for what fits the screen: a time to meet and whether you are free, an address, a code, a link, a number, an answer to the chat; and your last apps below. Slide along and let go to pick one.
 The screen is read once for each pull, on the phone, never by itself, and not in password or banking apps. "Thread over apps" in the settings switches it off.
+
+638
+WhatsApp calls, and alarms of other apps, now open their screen while you are using the phone. Android shows them only as a pop-up then, and with pop-ups taken over by TN-HUD there was nothing to answer on. If the screen doesn't come, a card does.
+This needs TN-HUD Link 16.1: update both apps.
+Colours are Tokyo Night's throughout: dim text is its own shade, and apps go by the palette colour nearest to their icon's.

@@ -41,7 +41,7 @@ final class TimelineZoom {
                 int di = ZoomData.daysBetween(gs, day);
                 ZoomData.Day x = di >= 0 && di < D.length ? D[di] : new ZoomData.Day();
                 boolean isToday = ZoomData.daysBetween(today, day) == 0;
-                p.setStyle(Paint.Style.FILL); p.setColor(isToday ? HomeTimeline.withA(Metro.ACCENT, 0x22) : 0x00000000); c.drawRect(0, top, w, top + 52 * dp, p);
+                p.setStyle(Paint.Style.FILL);
                 if (isToday) { p.setColor(Metro.ACCENT); c.drawRect(0, top, 3 * dp, top + 52 * dp, p); }
                 tp.setTextSize(12 * sd); tp.setColor(isToday ? Metro.ACCENT : Metro.TEXT);
                 c.drawText(dn.format(new Date(day)).toUpperCase(Locale.UK), 10 * dp, top + 20 * dp, tp);
@@ -76,7 +76,7 @@ final class TimelineZoom {
                 RectF q = new RectF(cx0 + 2 * dp, cy0 + 2 * dp, cx0 + cw - 2 * dp, cy0 + ch - 2 * dp);
                 p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(HomeData.ORANGE, Math.round((inMonth ? 0.10f + 0.7f * f : 0.04f + 0.3f * f) * 255))); if (f > 0 || inMonth) c.drawRect(q, p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, isToday ? 2 * dp : dp)); p.setColor(isToday ? Metro.ACCENT : Metro.RULE); c.drawRect(q, p);
-                tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(12 * sd); tp.setColor(inMonth ? (f > 0.5f ? 0xFF000000 : Metro.TEXT) : Metro.DIM);
+                tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(12 * sd); tp.setColor(inMonth ? (f > 0.5f ? 0xFF000000 : Metro.TEXT) : Metro.SUB);
                 c.drawText(Calm.say(String.valueOf(mk.get(Calendar.DAY_OF_MONTH))), cx0 + cw / 2, cy0 + 22 * dp, tp);
                 if (D[i].events > 0) { tp.setTextSize(10 * sd); tp.setColor(f > 0.5f ? 0xFF000000 : Metro.SUB); c.drawText(Calm.say(D[i].events + " ev"), cx0 + cw / 2, cy0 + 38 * dp, tp); }
                 if (tl.zoomHits < 42) { tl.zoomHit[tl.zoomHits] = new RectF(cx0, cy0, cx0 + cw, cy0 + ch); tl.zoomHitDay[tl.zoomHits++] = i; }

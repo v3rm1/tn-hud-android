@@ -41,7 +41,7 @@ public class LegibilityTest {
         for (int i = 0; i < text.length; i++) {
             check(names[i] + " on black", ratio(text[i], 0xFF000000) >= 4.5, String.format("%.2f", ratio(text[i], 0xFF000000)));
             check(names[i] + " on the answer box", ratio(text[i], 0xFF07080C) >= 4.5, String.format("%.2f", ratio(text[i], 0xFF07080C)));
-            for (int t : tints) {                                   // a picked tile or chip: its edge colour at 0x22 over black
+            if (text[i] != Metro.DIM) for (int t : tints) {          // (nothing dim is written on a tint: the week's "today" was the last)                                   // a picked tile or chip: its edge colour at 0x22 over black
                 int bg = over(HomeTimeline.withA(t, 0x22), 0xFF000000);
                 check(names[i] + " on a tile tinted " + Integer.toHexString(t), ratio(text[i], bg) >= 4.5, String.format("%.2f", ratio(text[i], bg)));
                 pairs++;

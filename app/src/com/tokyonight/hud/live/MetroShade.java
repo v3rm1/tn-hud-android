@@ -714,7 +714,6 @@ final class MetroShade {
                     : first < Link.nApp.length && Link.nApp[first].length() > 0 ? Link.nApp[first] : pkg;
             java.util.LinkedHashSet<String> via = new java.util.LinkedHashSet<String>();      // which apps the person wrote in
             if (thread) for (int i : idx) via.add(i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : Link.nPkg[i]);
-            int col = MetroIcons.colour(c, thread ? Link.nPkg[first] : pkg);
             boolean isVip = Vip.is(c, Moments.str(Link.nTitle, first));
             String name = app.toLowerCase(Locale.getDefault());
             int hue = isVip ? HomeData.ORANGE : MetroIcons.app(c, thread ? Link.nPkg[first] : pkg); LinearLayout body = null;

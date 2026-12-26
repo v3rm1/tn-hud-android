@@ -84,8 +84,13 @@ final class MetroIcons {
         return 0xFF000000 | (Math.round(sum[best][0] / t) << 16) | (Math.round(sum[best][1] / t) << 8) | Math.round(sum[best][2] / t);
     }
 
-    /** an app's colour as on its icon, for a line or a word on black: a dark one lifted until it can be read, a grey one light grey */
-    static int app(Context c, String pkg) { int k = colour(c, pkg); return k == Metro.TILE_BG ? 0xFFC8CCDC : bright(k); }
+    /** an app's colour for a line or a word on black: its icon's, as the Tokyo Night colour of that hue */
+    static int app(Context c, String pkg) { int k = colour(c, pkg); return k == Metro.TILE_BG ? Metro.SUB : tokyo(k); }
+    /** the Tokyo Night colour nearest in hue, whatever its shade, so that it can be read on black; a grey is the text's grey (pure) */
+    static int tokyo(int k) {
+        int hi = Math.max(k >> 16 & 255, Math.max(k >> 8 & 255, k & 255)); if (hi < 24) return Metro.SUB; float q = 255f / hi; int full = 0xFF000000; for (int s = 0; s <= 16; s += 8) full |= Math.min(255, Math.round((k >> s & 255) * q)) << s;
+        int n = Palette.nearest(full); return n == Palette.PALE ? Metro.SUB : n;
+    }
     /** (pure) */
     static int bright(int k) { for (int i = 0; i < 12 && lum(k) < 0.36f; i++) k = lift(k); return k; }
     private static int lift(int k) { int o = 0xFF000000; for (int s = 0; s <= 16; s += 8) { int v = k >> s & 255; o |= Math.round(v + (255 - v) * 0.12f) << s; } return o; }

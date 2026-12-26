@@ -641,7 +641,7 @@ public class TnKeyboard extends InputMethodService {
         try {
             ViewStyle chip = new ViewStyle.Builder().setBackgroundColor(0xFF000000).build();
             TextViewStyle title = new TextViewStyle.Builder().setTextColor(0xFFC0CAF5).setTextSize(14).build();
-            TextViewStyle sub = new TextViewStyle.Builder().setTextColor(0xFF7A82AA).setTextSize(12).build();
+            TextViewStyle sub = new TextViewStyle.Builder().setTextColor(0xFF737AA2).setTextSize(12).build();
             Bundle style = UiVersions.newStylesBuilder().addStyle(InlineSuggestionUi.newStyleBuilder().setChipStyle(chip).setTitleStyle(title).setSubtitleStyle(sub).build()).build();
             InlinePresentationSpec spec = new InlinePresentationSpec.Builder(new Size(Math.round(80 * dp), Math.round(36 * dp)), new Size(Math.round(360 * dp), Math.round(44 * dp))).setStyle(style).build();
             ArrayList<InlinePresentationSpec> specs = new ArrayList<InlinePresentationSpec>();

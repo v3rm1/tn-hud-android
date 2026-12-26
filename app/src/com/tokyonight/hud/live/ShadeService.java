@@ -290,17 +290,19 @@ public class ShadeService extends AccessibilityService {
     HudToast hudToast;
     final java.util.HashMap<String, Object[]> popData = new java.util.HashMap<String, Object[]>();   // key -> {PendingIntent, clearable}
 
-    void pop(Intent i) {
-        if (!popsActive(this)) return;
+    void pop(Intent i) { pop(i, false); }
+    /** must: a call or an alarm, which nothing holds back (Ring) */
+    void pop(Intent i, boolean must) {
+        if (!must && !popsActive(this)) return;
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
-        if ((km != null && km.isKeyguardLocked()) || (pm != null && !pm.isInteractive())) return;   // the lock screen has its own shard
-        if (fullscreen && !sp.getBoolean("popFull", false)) return;
+        if (!must && (km != null && km.isKeyguardLocked() || pm != null && !pm.isInteractive())) return;   // the lock screen has its own shard
+        if (!must && fullscreen && !sp.getBoolean("popFull", false)) return;
         String key = i.getStringExtra("key");
         if (key == null) return;
-        if (Learn.quietSender(this, i.getStringExtra("pkg"))) return;   // you nearly always swipe these away: no pop-up
-        if (Flow.hold(this, i)) return;                           // busy: it waits for the next break
-        if (!i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && Prefs.of(this).getBoolean("lnNoteLearn", true)
+        if (!must && Learn.quietSender(this, i.getStringExtra("pkg"))) return;   // you nearly always swipe these away: no pop-up
+        if (!must && Flow.hold(this, i)) return;                           // busy: it waits for the next break
+        if (!must && !i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && Prefs.of(this).getBoolean("lnNoteLearn", true)
                 && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
         popData.clear();
         popData.put(key, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true), i.getStringExtra("pkg")});
@@ -320,7 +322,7 @@ public class ShadeService extends AccessibilityService {
         try { wm.addView(s, lp); popView = s; s.drop(); Feel.pop(this, i.getStringExtra("pkg")); } catch (Throwable ignored) { }
         if (Prefs.bool(sp, "tkEdgePulse", false)) {
             if (edgePulse == null) edgePulse = new EdgePulse(this, wm);
-            int c0 = MetroIcons.colour(this, i.getStringExtra("pkg"));
+            int c0 = MetroIcons.app(this, i.getStringExtra("pkg"));
             edgePulse.fire(c0 != 0 ? c0 : Metro.ACCENT);
         }
     }
@@ -704,7 +706,7 @@ public class ShadeService extends AccessibilityService {
         for (CharSequence cs : txt) if (cs != null && cs.length() > 0) { if (b.length() > 0) b.append(' '); b.append(cs); }
         if (b.length() == 0) return;
         if (hudToast == null) hudToast = new HudToast(this, wm);
-        int col = e.getPackageName() == null ? Metro.ACCENT : MetroIcons.colour(this, e.getPackageName().toString());
+        int col = e.getPackageName() == null ? Metro.ACCENT : MetroIcons.app(this, e.getPackageName().toString());
         hudToast.show(b.toString(), col != 0 ? col : Metro.ACCENT);
     }
     @Override public void onInterrupt() { }

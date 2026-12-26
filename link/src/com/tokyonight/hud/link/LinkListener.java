@@ -72,7 +72,23 @@ public class LinkListener extends NotificationListenerService {
         send(i);
     }
 
-    @Override public void onNotificationPosted(StatusBarNotification sbn, RankingMap rm) { schedule(); pop(sbn, rm); call(sbn); }
+    @Override public void onNotificationPosted(StatusBarNotification sbn, RankingMap rm) { schedule(); pop(sbn, rm); call(sbn); ring(sbn, rm); }
+
+    // ---- ring: an incoming call or an alarm. Android opens its screen by itself only on the lock; in use it would be a pop-up, and
+    //      TN-HUD can have those switched off: it opens the screen then (Ring). Once for each time it rings.
+    static final String RING = "com.tokyonight.hud.LINK_RING"; static final int FSI_DENIED = 0x4000;      // Notification.FLAG_FSI_REQUESTED_BUT_DENIED, API 34
+    final java.util.HashSet<String> rung = new java.util.HashSet<String>();
+
+    void ring(StatusBarNotification sbn, RankingMap rm) {
+        Notification n = sbn.getNotification(); String key = sbn.getKey(), pk = sbn.getPackageName(); boolean call = Notification.CATEGORY_CALL.equals(n.category);
+        if (!call && !Notification.CATEGORY_ALARM.equals(n.category) || HUD.equals(pk) || getPackageName().equals(pk) || rung.contains(key)) return;
+        Bundle x = n.extras; int type = x == null ? 0 : x.getInt("android.callType", 0); if (type == 2) return;                      // CallStyle: 1 incoming, 2 going on, 3 screened
+        boolean denied = (n.flags & FSI_DENIED) != 0; PendingIntent pi = n.fullScreenIntent != null ? n.fullScreenIntent : denied || type == 1 ? n.contentIntent : null; if (pi == null) return;
+        Ranking r = new Ranking(); if (rm != null && rm.getRanking(key, r)) { int imp = importance(r); if (!r.matchesInterruptionFilter() || imp >= 0 && imp < 4) return; }
+        rung.add(key); CharSequence t = x == null ? null : x.getCharSequence(Notification.EXTRA_TITLE), b = x == null ? null : x.getCharSequence(Notification.EXTRA_TEXT);
+        send(new Intent(RING).setComponent(new ComponentName(HUD, HUD + ".LinkRx")).putExtra("v", 1).putExtra("key", key).putExtra("pkg", pk).putExtra("app", label(pk, new HashMap<String, String>())).putExtra("title", t == null ? "" : clip(t.toString(), 120)).putExtra("text", b == null ? "" : clip(b.toString(), 300))
+                .putExtra("when", sbn.getPostTime()).putExtra("clear", false).putExtra("intent", pi).putExtra("denied", denied));
+    }
 
     // ---- caller: the dialer's incoming-call notification names the caller the way the dialer does (contact name or
     //      number), whatever TN-HUD's own phone permissions are; sent to the holo call screen as LINK_CALL
@@ -155,7 +171,7 @@ public class LinkListener extends NotificationListenerService {
             send(i);
         } catch (Throwable ignored) { }
     }
-    @Override public void onNotificationRemoved(StatusBarNotification sbn) { schedule(); }
+    @Override public void onNotificationRemoved(StatusBarNotification sbn) { rung.remove(sbn.getKey()); schedule(); }
     @Override public void onInterruptionFilterChanged(int f) { schedule(); }
 
     /** prefer pinned session, else the playing session, else the first one */
