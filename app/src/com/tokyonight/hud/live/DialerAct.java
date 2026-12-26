@@ -239,7 +239,7 @@ public class DialerAct extends Activity {
     void show(int pg) {
         page = pg;
         openedAt = android.os.SystemClock.uptimeMillis(); decN = 0;
-        if (title != null && !NAMES[pg].contentEquals(title.getText())) Metro.decode(title, NAMES[pg], 0);
+        if (title != null && !NAMES[pg].contentEquals(title.getText())) title.setText(NAMES[pg]);
         if (tabSlot != null) {
             tabSlot.removeAllViews();
             tabSlot.addView(SubAppChrome.tabStrip(this, TAB_LABELS, pg, HomeData.GREEN, new SubAppChrome.TabPick() {
@@ -288,7 +288,7 @@ public class DialerAct extends Activity {
                 LinearLayout key = new LinearLayout(this);
                 key.setOrientation(LinearLayout.VERTICAL);
                 key.setGravity(Gravity.CENTER);
-                key.setBackground(new Metro.Cut(Metro.TILE_BG, px(10), 0));
+                key.setBackground(new Metro.Cut(Metro.TILE_BG, 0));
                 TextView dg = tv(k[0], 30, Metro.TEXT, MetroShade.light);
                 dg.setGravity(Gravity.CENTER);
                 key.addView(dg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -307,11 +307,11 @@ public class DialerAct extends Activity {
         }
         LinearLayout act = new LinearLayout(this);
         act.setGravity(Gravity.CENTER_VERTICAL);
-        TextView callB = tv("CALL", 24, 0xFF000000, MetroShade.semi);
+        TextView callB = tv("Call", 28, Metro.GREEN, MetroShade.light);
         callB.setGravity(Gravity.CENTER);
-        callB.setBackground(new Metro.Cut(Metro.GREEN, px(14), 0));
+        callB.setBackground(new Metro.Chamfer(Metro.GREEN, Math.max(2, px(1.6f))));
         callB.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { call(number.getText().toString()); } });
-        TextView del = tv("⌫", 26, Metro.TEXT, MetroShade.light);
+        TextView del = tv("delete", 15, Metro.SUB, MetroShade.regular);
         del.setGravity(Gravity.CENTER);
         del.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { CharSequence s = number.getText(); if (s.length() > 0) number.setText(s.subSequence(0, s.length() - 1)); } });
         del.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { number.setText(""); return true; } });
@@ -374,8 +374,7 @@ public class DialerAct extends Activity {
         sq.setGravity(Gravity.CENTER);
         int col = Metro.colourFor(name);
         if (Sigil.named(name)) { sq.setText(""); sq.setBackground(new Sigil.D(name, col, dp)); }   // a person: their sigil
-        else if (Metro.outline(this)) { sq.setBackground(new Metro.Cut(col, px(9), Math.max(1, px(1.5f)))); sq.setTextColor(col); }
-        else { sq.setBackground(new Metro.Cut(col, px(9), 0)); sq.setTextColor(MetroIcons.on(col)); }
+        else { sq.setBackground(new Metro.Cut(col, Math.max(1, px(1.5f)))); sq.setTextColor(col); }
         r.addView(sq, new LinearLayout.LayoutParams(px(44), px(44)));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
@@ -383,7 +382,7 @@ public class DialerAct extends Activity {
         TextView nm = tv("", 22, Metro.TEXT, MetroShade.light);
         nm.setSingleLine(true); Metro.shrinkable(nm); nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
         String low = name.toLowerCase(Locale.getDefault());
-        if (android.os.SystemClock.uptimeMillis() - openedAt < 600 && decN < 14) Metro.decode(nm, low, decN++ * 30L); else nm.setText(low);
+        if (android.os.SystemClock.uptimeMillis() - openedAt < 600 && decN < 14) nm.setText(low); else nm.setText(low);
         tx.addView(nm);
         TextView s = tv(sub, 10, subCol, MetroShade.mono(this));
         s.setPadding(0, px(4), 0, 0);
@@ -469,7 +468,7 @@ public class DialerAct extends Activity {
         r.setPadding(0, px(7), 0, px(7));
         TextView sq = tv(glyph, 20, Metro.ACCENT, MetroShade.semi);
         sq.setGravity(Gravity.CENTER);
-        sq.setBackground(new Metro.Cut(Metro.LINE, px(9), Math.max(1, px(1))));
+        sq.setBackground(new Metro.Cut(Metro.LINE, Math.max(1, px(1))));
         r.addView(sq, new LinearLayout.LayoutParams(px(44), px(44)));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
@@ -490,7 +489,6 @@ public class DialerAct extends Activity {
         r.setPadding(0, px(14), 0, px(4));
         TextView t = tv(letter.toLowerCase(Locale.getDefault()), 20, Metro.ACCENT, MetroShade.condM);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(new Metro.Hex(Metro.accent(0x1A), Metro.ACCENT, px(2), 0.5f));
         r.addView(t, new LinearLayout.LayoutParams(px(44), px(32)));
         View rule = new View(this); rule.setBackgroundColor(Metro.RULE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.max(1, px(1)), 1f); lp.leftMargin = px(10);
@@ -585,7 +583,7 @@ public class DialerAct extends Activity {
     void chip(LinearLayout bar, String label, boolean sel, final Runnable tap) {
         TextView t = tv(label, 11, sel ? Metro.ACCENT : Metro.DIM, MetroShade.mono(this));
         t.setGravity(Gravity.CENTER);
-        t.setBackground(new Metro.Cut(sel ? Metro.ACCENT : Metro.LINE, px(9), Math.max(1, px(1))));
+        t.setBackground(new Metro.Cut(sel ? Metro.ACCENT : Metro.LINE, Math.max(1, px(1))));
         t.setPadding(px(12), px(4), px(12), px(4));
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tap.run(); } });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32)); lp.rightMargin = px(8); lp.topMargin = px(8);
@@ -598,7 +596,7 @@ public class DialerAct extends Activity {
         LinearLayout fWrap = new LinearLayout(this);
         fWrap.setOrientation(LinearLayout.HORIZONTAL);
         fWrap.setGravity(Gravity.CENTER_VERTICAL);
-        boolean ol = Metro.outline(this);                           // outline look: black box with a line edge, like the app list
+        boolean ol = true;                           // outline look: black box with a line edge, like the app list
         GradientDrawable bg = new GradientDrawable(); bg.setColor(ol ? 0xFF000000 : Metro.TEXT); if (ol) bg.setStroke(Math.max(1, px(1)), Metro.LINE);
         fWrap.setBackground(bg);
         final EditText f = new EditText(this);
@@ -741,7 +739,7 @@ public class DialerAct extends Activity {
         if (has) {
             TextView cb = tv("CALL", 10f, Metro.ACCENT, MetroShade.mono(this));   // text, not a ☎ that One UI draws as an emoji
             cb.setGravity(Gravity.CENTER);
-            cb.setBackground(new Metro.Cut(Metro.LINE, px(9), Math.max(1, px(1))));
+            cb.setBackground(new Metro.Cut(Metro.LINE, Math.max(1, px(1))));
             cb.setContentDescription("Call " + nm);
             cb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); if (L.size() == 1) call(L.get(0)[1]); else pick(nm, L); } });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(52), px(40)); lp.leftMargin = px(8);

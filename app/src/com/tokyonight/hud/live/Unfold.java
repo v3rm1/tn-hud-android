@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
 import android.os.Build;
 import android.os.Bundle;
@@ -108,7 +107,7 @@ final class Unfold {
 
     static final class Sheet extends View {
         final From f; final boolean grow; final long at = Motion.now();
-        final android.text.TextPaint p = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG); final Path path = new Path();
+        final android.text.TextPaint p = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
         final float dp, sd;
 
         Sheet(Context c, From f, boolean grow) {
@@ -126,16 +125,15 @@ final class Unfold {
                 return;
             }
             RectF r = between(f.at, getWidth(), getHeight(), q);
-            Metro.cutRect(path, r, 9 * dp * (1 - q));
-            p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
-            if (q < 1) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(f.col); c.drawPath(path, p); Metro.lit(c, path, f.col, dp, p); }
+            p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(r, p);
+            if (q < 1) { p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(1.8f * dp); p.setColor(f.col); c.drawLine(r.left, r.top, r.right, r.top, p); c.drawLine(r.left, r.bottom, r.right, r.bottom, p); }      // two lines part, the page between them
             // the name goes to where a page has its title, the value under it and out
             float lx = f.at.left + 16 * dp + 4 * dp * q, ly = f.at.top + 24 * dp + (96 * dp - f.at.top - 24 * dp) * q;
-            c.save(); c.clipPath(path);
-            p.setStyle(Paint.Style.FILL); p.setTextSize(13 * sd); p.setColor(f.col); c.drawText(f.label, lx, ly, p);
+            c.save(); c.clipRect(r);
+            p.setStyle(Paint.Style.FILL); p.setTextSize(13 * sd); p.setColor(f.col); c.drawText(Calm.say(f.label), lx, ly, p);
             float vx = f.at.left + 110 * dp * (1 - q) + 20 * dp * q;
             p.setColor((Metro.TEXT & 0x00FFFFFF) | (Math.round(255 * (grow ? 1 - 0.6f * q : 1 - q)) << 24));
-            c.drawText(Metro.shrink(p, f.value, getWidth() - vx - 16 * dp), vx, ly + 24 * dp * q, p);
+            c.drawText(Calm.say(Metro.shrink(p, f.value, getWidth() - vx - 16 * dp)), vx, ly + 24 * dp * q, p);
             c.restore();
             if (!grow || t < GROW) postInvalidateOnAnimation(); else postInvalidateDelayed(1500 - t + 20);
         }

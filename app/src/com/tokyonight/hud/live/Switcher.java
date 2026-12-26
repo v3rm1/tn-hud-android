@@ -348,7 +348,7 @@ final class Switcher extends View {
         boolean mo = Motion.on(getContext());
         if (mo && (loading || t < 900)) postInvalidateOnAnimation();
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(0, 0, W, H, p);
-        text(c, mo ? NcPlate.decode("switch", t) : "SWITCH", x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
+        text(c, mo ? "switch" : "SWITCH", x - 2 * dp, 74 * dp, 52, MetroShade.light, Metro.TEXT, false);
         text(c, !allowed ? "NEEDS USAGE ACCESS" : loading ? "SCANNING…" : "ACTIVE LINKS · " + live(), W - x, 54 * dp, 11, MetroShade.semi, Metro.ACCENT, true);
         if (!allowed) {
             text(c, "Settings › Apps › Special access › Usage data access › TN-HUD", x, 126 * dp, 14, MetroShade.regular, Metro.SUB, false);
@@ -451,7 +451,7 @@ final class Switcher extends View {
     /** the gesture's finger lifted: the grid stays for a tap */
     void release(boolean fromGesture) { openedAt = SystemClock.uptimeMillis(); }
 
-    void text(Canvas c, String s, float x, float y, float sp, android.graphics.Typeface tf, int col, boolean right) {
+    void text(Canvas c, String s, float x, float y, float sp, android.graphics.Typeface tf, int col, boolean right) { s = Calm.say(s); sp = Math.max(12, sp);
         p.setStyle(Paint.Style.FILL); p.setTypeface(tf == null ? MetroShade.mono(getContext()) : tf); p.setTextSize(sp * sd); p.setColor(col);
         Paint.Align was = p.getTextAlign();
         if (right) p.setTextAlign(Paint.Align.RIGHT);

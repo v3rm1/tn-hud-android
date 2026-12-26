@@ -193,7 +193,7 @@ final class Cyber {
 
     static TextView text(Context c, String s, float sp, int col, android.graphics.Typeface tf) {
         TextView t = new TextView(c);
-        t.setText(s); t.setTextColor(col); t.setTypeface(tf); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setText(Calm.say(s)); t.setTextColor(col); t.setTypeface(tf); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         return t;
     }
 
@@ -333,11 +333,11 @@ final class Cyber {
                     String s = "-" + (ago / 60) + "h " + (ago % 60) + "m · " + Math.round(best[1]) + "% · "
                             + (Float.isNaN(best[2]) ? "--" : String.format(Locale.US, "%.1f°C", best[2])) + " · " + Math.round(best[3]) + " kB/s";
                     p.setTextSize(12 * dp); p.setColor(Metro.ACCENT); p.setTextAlign(Paint.Align.CENTER);
-                    c.drawText(s, Math.max(p.measureText(s) / 2, Math.min(W - p.measureText(s) / 2, x)), getHeight() - 8 * dp, p);
+                    c.drawText(Calm.say(s), Math.max(p.measureText(s) / 2, Math.min(W - p.measureText(s) / 2, x)), getHeight() - 8 * dp, p);
                 }
             } else {
                 p.setTextSize(10 * dp); p.setColor(DIM); p.setTextAlign(Paint.Align.LEFT); c.drawText("-24h", 0, getHeight() - 8 * dp, p);
-                p.setTextAlign(Paint.Align.RIGHT); c.drawText("now", W, getHeight() - 8 * dp, p);
+                p.setTextAlign(Paint.Align.RIGHT); c.drawText(Calm.say("now"), W, getHeight() - 8 * dp, p);
             }
         }
     }

@@ -56,21 +56,21 @@ public class WatchAct extends Activity {
             pos = Prefs.of(c).getInt("wtPos", 0);
         }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) {
+        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
             q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
             c.drawText(s, x, y, q);
         }
 
         /** a boxed chip; returns its right edge */
-        float chip(Canvas c, String s, float x, float y, boolean on, String act) {
+        float chip(Canvas c, String s, float x, float y, boolean on, String act) { s = Calm.say(s);
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             float w = q.measureText(s) + 20 * dp, h = 30 * dp;
             RectF r = new RectF(x, y, x + w, y + h);
             int acc = Metro.ACCENT;
-            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 5 * dp, 0, 0);
+            Metro.under(path, r.left, r.right, r.bottom);
             q.setStyle(Paint.Style.FILL); q.setColor(on ? acc : 0xFF000000); c.drawPath(path, q);
             if (!on) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(0xFF242B42); c.drawPath(path, q); }
-            text(c, s, x + 10 * dp, y + 20 * dp, 12, on ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
+            text(c, s, x + 10 * dp, y + 20 * dp, 12, on ? Metro.ACCENT : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 8 * dp;
         }

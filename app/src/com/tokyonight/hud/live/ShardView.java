@@ -88,12 +88,12 @@ final class ShardView extends View {
         c.drawRect(0, 12 * dp, 3 * dp, h - 18 * dp, q);              // edge strip
         float x = 16 * dp, tw = w - 32 * dp;
         q.setTypeface(MetroShade.semi); q.setTextSize(11 * sd); q.setColor(col);
-        c.drawText(clip("breach".equals(key) ? app : app.toUpperCase(Locale.getDefault()), tw * 0.6f), x, 20 * dp, q);
+        c.drawText(Calm.say(clip("breach".equals(key) ? app : app.toUpperCase(Locale.getDefault()), tw * 0.6f)), x, 20 * dp, q);
         q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(10 * sd); q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(String.format(Locale.US, "0x%04X", key.hashCode() & 0xFFFF) + " · " + Days.hm(at), w - cut - 4 * dp, 20 * dp, q);
+        c.drawText(Calm.say(String.format(Locale.US, "0x%04X", key.hashCode() & 0xFFFF) + " · " + Days.hm(at)), w - cut - 4 * dp, 20 * dp, q);
         q.setTextAlign(Paint.Align.LEFT);
         q.setTypeface(MetroShade.semi); q.setTextSize(16 * sd); q.setColor(Metro.TEXT);
-        c.drawText(clip(title, tw), x, 42 * dp, q);
+        c.drawText(Calm.say(clip(title, tw)), x, 42 * dp, q);
         long age = SystemClock.uptimeMillis() - shownAt;             // typewriter: 22 ms a character
         int n = (int) Math.min(body.length(), Math.max(0, (age - 200) / 22));
         q.setTypeface(MetroShade.regular); q.setTextSize(14 * sd); q.setColor(Metro.SUB);
@@ -101,23 +101,23 @@ final class ShardView extends View {
         float y = 62 * dp;
         for (int lines = 0; typed.length() > 0 && lines < 2; lines++) {
             int k = q.breakText(typed, true, tw, null);
-            if (lines == 1 && k < typed.length()) { c.drawText(clip(typed, tw), x, y, q); break; }
+            if (lines == 1 && k < typed.length()) { c.drawText(Calm.say(clip(typed, tw)), x, y, q); break; }
             int cutAt = k < typed.length() && typed.lastIndexOf(' ', k) > 0 ? typed.lastIndexOf(' ', k) : k;
-            c.drawText(typed.substring(0, cutAt), x, y, q);
+            c.drawText(Calm.say(typed.substring(0, cutAt)), x, y, q);
             typed = typed.substring(Math.min(typed.length(), cutAt)).trim();
             y += 17 * sd;
         }
         if (n < body.length()) { q.setColor(col); c.drawRect(x + tw - 6 * dp, 54 * dp, x + tw, 64 * dp, q); postInvalidateOnAnimation(); }
         if (reply) chipsRow(c, x, h - 40 * dp, tw);
         q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(10 * sd); q.setColor(Metro.LINE); q.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(reply ? "↑ collect · ↔ clear" : "tap open · ↑ collect · ↔ clear", w - 10 * dp, h - 10 * dp, q);
+        c.drawText(Calm.say(reply ? "↑ collect · ↔ clear" : "tap open · ↑ collect · ↔ clear"), w - 10 * dp, h - 10 * dp, q);
         q.setTextAlign(Paint.Align.LEFT);
     }
 
     void chipsRow(Canvas c, float x, float top, float tw) {
         if (sentAt > 0) {
             q.setTypeface(MetroShade.semi); q.setTextSize(13 * sd); q.setColor(col);
-            c.drawText("↩ SENT", x, top + 15 * dp, q);
+            c.drawText(Calm.say("↩ SENT"), x, top + 15 * dp, q);
             return;
         }
         q.setTypeface(MetroShade.regular); q.setTextSize(13 * sd);
@@ -130,7 +130,7 @@ final class ShardView extends View {
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(col);
             c.drawRect(cx, top, cx + cw, top + 22 * dp, q);
             q.setStyle(Paint.Style.FILL); q.setColor(Metro.TEXT);
-            c.drawText(chips[i], cx + 9 * dp, top + 15.5f * dp, q);
+            c.drawText(Calm.say(chips[i]), cx + 9 * dp, top + 15.5f * dp, q);
             R[i] = new RectF(cx, top - 6 * dp, cx + cw, top + 28 * dp);
             cx += cw + 8 * dp; shown++;
         }

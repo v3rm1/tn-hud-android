@@ -196,12 +196,12 @@ public class PostcardAct extends Activity {
             setMeasuredDimension(MeasureSpec.getSize(ws), (int) Math.max(getResources().getDisplayMetrics().heightPixels, drawnH + 24 * dp));
         }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, boolean mono) {
+        void text(Canvas c, String s, float x, float y, float sz, int col, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
             q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(Paint.Align.LEFT);
             c.drawText(s, x, y, q);
         }
 
-        float chip(Canvas c, String s, float x, float y, boolean primary, String act) {
+        float chip(Canvas c, String s, float x, float y, boolean primary, String act) { s = Calm.say(s);
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             float w = q.measureText(s) + 24 * dp;
             if (x + w > getWidth() - 16 * dp && x > 16 * dp + 1) return -1;           // no room: the caller starts a new row

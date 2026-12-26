@@ -47,84 +47,29 @@ final class SubAppChrome {
         v.requestApplyInsets();
     }
 
-    /** unified cockpit header: tappable ‹ back arrow, 2dp accent tick, tracked uppercase mono title (tap for Hub Switcher), active mode pip, optional right action, and notched accent hairline */
+    /** the head of every page: its name, large and light (a tap goes to another of TN-HUD's screens), the active mode, the page's own action, and back */
     static LinearLayout header(final Activity a, String title, final int accentCol, View rightAction) {
-        final float dp = a.getResources().getDisplayMetrics().density;
-        final int acc = nightTint(a, accentCol);
-        MetroShade.fonts(a);
-        LinearLayout wrap = new LinearLayout(a);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-
-        LinearLayout row = new LinearLayout(a);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView back = new TextView(a);
-        back.setText("\u2039");
-        back.setTextColor(acc);
-        back.setTypeface(MetroShade.mono(a));
-        back.setTextSize(18);
-        back.setPadding(0, 0, Math.round(8 * dp), 0);
-        back.setMinWidth(Math.round(36 * dp)); back.setMinHeight(Math.round(44 * dp)); back.setGravity(Gravity.CENTER_VERTICAL);
-        back.setContentDescription("Back");
-        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); a.onBackPressed(); } });
-        row.addView(back);
-
-        View tick = new View(a);
-        tick.setBackgroundColor(acc);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(Math.max(2, Math.round(2 * dp)), Math.round(13 * dp));
-        tlp.rightMargin = Math.round(8 * dp);
-        row.addView(tick, tlp);
-
+        final float dp = a.getResources().getDisplayMetrics().density; MetroShade.fonts(a);
+        LinearLayout wrap = new LinearLayout(a), row = new LinearLayout(a); wrap.setOrientation(LinearLayout.VERTICAL); row.setGravity(Gravity.CENTER_VERTICAL);
         TextView ttl = new TextView(a);
-        ttl.setText(title + " \u25be");
-        ttl.setTextColor(acc);
-        ttl.setTypeface(MetroShade.mono(a));
-        ttl.setLetterSpacing(0.14f);
-        ttl.setTextSize(12);
-        ttl.setMaxLines(1); ttl.setEllipsize(android.text.TextUtils.TruncateAt.END); Metro.shrinkable(ttl);            // a long title shrinks to one line, never wraps under the chips
-        ttl.setMinHeight(Math.round(44 * dp)); ttl.setGravity(Gravity.CENTER_VERTICAL);
-        ttl.setContentDescription(title + ", switch hub");
+        ttl.setText(Calm.say(title)); ttl.setTextColor(Metro.TEXT); ttl.setTypeface(MetroShade.light); ttl.setTextSize(28);
+        ttl.setMaxLines(1); ttl.setEllipsize(android.text.TextUtils.TruncateAt.END); Metro.shrinkable(ttl);            // a long title shrinks to one line, never wraps
+        ttl.setMinHeight(Math.round(52 * dp)); ttl.setGravity(Gravity.CENTER_VERTICAL); ttl.setContentDescription(Calm.say(title) + ", go to another screen");
         ttl.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); showHubSwitcher(a); } });
         row.addView(ttl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
         String am = ModeEngine.active(a);
-        if (am != null && !am.isEmpty()) {
-            int mc = nightTint(a, ModeEngine.colorOf(am));
-            TextView mp = new TextView(a);
-            mp.setText("\u25cf " + (am.length() > 8 ? am.substring(0, 8) : am));
-            mp.setTextColor(mc);
-            mp.setTypeface(MetroShade.mono(a));
-            mp.setTextSize(10f);
-            mp.setLetterSpacing(0.10f);
-            mp.setPadding(Math.round(6 * dp), Math.round(2 * dp), Math.round(6 * dp), Math.round(2 * dp));
-            mp.setBackground(Glass.tactileCut(mc, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
-            mp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); ModeEngine.showSheet(a); } });
-            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            mlp.rightMargin = rightAction != null ? Math.round(6 * dp) : 0;
-            row.addView(mp, mlp);
-        }
-
+        if (am != null && !am.isEmpty()) row.addView(word(a, am, nightTint(a, ModeEngine.colorOf(am)), new Runnable() { public void run() { ModeEngine.showSheet(a); } }));
         if (rightAction != null) row.addView(rightAction);
+        row.addView(word(a, "back", Metro.DIM, new Runnable() { public void run() { a.onBackPressed(); } }));
         wrap.addView(row);
-
-        // accent-weighted header divider: 28% left accent segment transitioning into #1C2233
-        View rule = new View(a) {
-            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override protected void onDraw(Canvas c) {
-                float w = getWidth(), h = getHeight();
-                p.setColor(0xFF1C2233);
-                c.drawRect(0, h - Math.max(1f, dp), w, h, p);
-                p.setColor(acc);
-                c.drawRect(0, h - Math.max(2f, 2f * dp), w * 0.28f, h, p);
-            }
-        };
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(6 * dp));
-        rlp.topMargin = Math.round(4 * dp);
-        rlp.bottomMargin = Math.round(4 * dp);
-        wrap.addView(rule, rlp);
         wrap.setTag(ttl);                                        // deckFrame's owner can retitle it (a page with several views)
         return wrap;
+    }
+
+    /** a word in the head that does something */
+    private static TextView word(final Activity a, String s, int col, final Runnable r) {
+        float dp = a.getResources().getDisplayMetrics().density; TextView t = Deck.tv(a, s, 14, col); t.setPadding(Math.round(14 * dp), 0, 0, 0); t.setMinHeight(Math.round(44 * dp)); t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); r.run(); } }); return t;
     }
 
     /** the deck frame every screen shares: the cockpit header (back, title, hub switcher, mode pip, an optional action) over the content,
@@ -168,14 +113,11 @@ final class SubAppChrome {
 
     private static void shutSet(Activity a, String key, boolean v) { Prefs.of(a).edit().putBoolean("fold|" + a.getClass().getSimpleName() + "|" + key, v).apply(); }
 
-    private static void mark(TextView head, String base, boolean shut) {
-        if (head instanceof Deck.Head) { ((Deck.Head) head).chev = shut ? "\u25b8" : "\u25be"; head.invalidate(); }      // the deck heading draws its chevron at the right
-        else head.setText(base + (shut ? "  \u25b8" : "  \u25be"));
-    }
+    private static void mark(TextView head, String base, boolean shut) { head.setText(shut ? base + ", folded" : base); }
 
     /** adds a folding section heading to body */
     static void section(android.app.Activity a, android.widget.LinearLayout body, String name) {
-        android.widget.TextView t = Deck.head(a, name.toUpperCase(java.util.Locale.getDefault()));
+        android.widget.TextView t = Deck.head(a, name);
         body.addView(t);
         foldHead(a, t, name);
     }
@@ -263,30 +205,20 @@ final class SubAppChrome {
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
             final boolean sel = i == activeIdx;
-            TextView tv = new TextView(c) {
-                final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                @Override protected void onDraw(Canvas cv) {
-                    super.onDraw(cv);
-                    if (sel) {
-                        p.setColor(acc);
-                        cv.drawRect(0, getHeight() - Math.max(2f, 2f * dp), getWidth(), getHeight(), p);
-                    }
-                }
-            };
-            tv.setText(labels[i]);
+            TextView tv = new TextView(c);
+            tv.setText(Calm.say(labels[i]));
             tv.setSingleLine(true);
             tv.setFontFeatureSettings("tnum");
             tv.setTypeface(MetroShade.mono(c));
-            tv.setTextSize(labels.length > 5 ? 9f : 10f);
-            tv.setLetterSpacing(labels.length > 5 ? 0.04f : 0.12f);                    // six tabs: tighter, so PRIVACY and PHONE are not cut
+            tv.setTextSize(13);
             tv.setGravity(Gravity.CENTER);
-            tv.setTextColor(sel ? 0xFFE2E8FF : Metro.DIM);
+            tv.setTextColor(sel ? Metro.TEXT : Metro.DIM);
             tv.setMinHeight(Math.round(44 * dp));
             tv.setContentDescription(labels[i] + (sel ? ", selected" : ""));
             int hp = Math.round((labels.length > 5 ? 2 : 6) * dp);
             tv.setPadding(hp, Math.round(7 * dp), hp, Math.round(8 * dp));
             Metro.shrinkable(tv);
-            tv.setBackground(Glass.tactileCut(sel ? acc : 0xFF1C2233, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
+            tv.setBackground(Glass.tactileCut(sel ? acc : Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
             tv.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); if (onPick != null) onPick.on(idx); }
             });
@@ -337,8 +269,7 @@ final class SubAppChrome {
                 final int idx = i + j;
                 boolean cur = c.getClass().equals(cls[idx]);
                 int col = nightTint(c, cols[idx]);
-                TextView btn = g.text((cur ? "\u25cf " : "") + names[idx], 10.5f, col);
-                btn.setLetterSpacing(0.10f);
+                TextView btn = g.text(names[idx], 15, cur ? Metro.ACCENT : Metro.TEXT);
                 btn.setGravity(Gravity.CENTER);
                 btn.setPadding(g.px(8), g.px(11), g.px(8), g.px(11));
                 btn.setBackground(Glass.tactileCut(col, g.px(Glass.CUT), Math.max(1, g.px(cur ? 1.8f : 1.1f))));
@@ -355,7 +286,7 @@ final class SubAppChrome {
             rlp.bottomMargin = g.px(8);
             body.addView(r, rlp);
         }
-        ref[0] = g.sheet("Switch Hub", "TN-HUD // JUMP", body, new String[]{"Settings", "Close"}, new Glass.Pick() {
+        ref[0] = g.sheet("Go to", null, body, new String[]{"Settings", "Close"}, new Glass.Pick() {
             public void on(int w) {
                 if (w == 0) try { c.startActivity(new android.content.Intent(c, SetWallpaper.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
             }
@@ -370,21 +301,20 @@ final class SubAppChrome {
         int ac = nightTint(c, col);
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(brackets(ac, 9 * dp, Math.max(1.2f, 1.2f * dp)));
         box.setPadding(Math.round(14 * dp), Math.round(14 * dp), Math.round(14 * dp), Math.round(14 * dp));
         TextView t1 = new TextView(c);
-        t1.setText(title.toUpperCase(java.util.Locale.ROOT));
-        t1.setTextColor(ac); t1.setTypeface(MetroShade.mono(c)); t1.setTextSize(10f); t1.setLetterSpacing(0.14f);
+        t1.setText(Calm.say(title));
+        t1.setTextColor(ac); t1.setTypeface(MetroShade.mono(c)); t1.setTextSize(16);
         box.addView(t1);
         TextView t2 = new TextView(c);
         t2.setText(sub);
-        t2.setTextColor(Metro.SUB); t2.setTypeface(MetroShade.mono(c)); t2.setTextSize(12f);
+        t2.setTextColor(Metro.SUB); t2.setTypeface(MetroShade.mono(c)); t2.setTextSize(14);
         t2.setPadding(0, Math.round(6 * dp), 0, action != null ? Math.round(12 * dp) : 0);
         box.addView(t2);
         if (action != null && actionLabel != null) {
             TextView btn = new TextView(c);
-            btn.setText(actionLabel.toUpperCase(java.util.Locale.ROOT));
-            btn.setTextColor(ac); btn.setTypeface(MetroShade.mono(c)); btn.setTextSize(10); btn.setLetterSpacing(0.12f);
+            btn.setText(Calm.say(actionLabel));
+            btn.setTextColor(ac); btn.setTypeface(MetroShade.mono(c)); btn.setTextSize(14);
             btn.setPadding(Math.round(12 * dp), Math.round(8 * dp), Math.round(12 * dp), Math.round(8 * dp));
             btn.setBackground(Glass.tactileCut(ac, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
             btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); action.run(); } });
@@ -410,7 +340,7 @@ final class SubAppChrome {
         });
     }
 
-    /** Wraps a ScrollView in a FrameLayout with a floating chamfered ▲ TOP (or ▼ LATEST) jump pill */
+    /** a ScrollView with a word that jumps to its top (or its latest) */
     static android.widget.FrameLayout withScrollJump(final Context c, final android.widget.ScrollView sv, final boolean toBottom) {
         final float dp = c.getResources().getDisplayMetrics().density;
         MetroShade.fonts(c);
@@ -422,7 +352,6 @@ final class SubAppChrome {
         pill.setTextColor(acc);
         pill.setTypeface(MetroShade.mono(c));
         pill.setTextSize(10f);
-        pill.setLetterSpacing(0.12f);
         pill.setPadding(Math.round(10 * dp), Math.round(7 * dp), Math.round(10 * dp), Math.round(7 * dp));
         pill.setBackground(Glass.tactileCut(acc, Math.round(Glass.CUT * dp), Math.max(1, Math.round(1.2f * dp))));
         pill.setVisibility(View.GONE);
@@ -452,44 +381,17 @@ final class SubAppChrome {
         return fl;
     }
 
-    /** crisp tactical L-shaped corner brackets on pure #000000 */
-    static Drawable brackets(final int col, final float armPx, final float strokePx) {
-        return new Drawable() {
-            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override public void draw(Canvas c) {
-                Rect b = getBounds();
-                float l = b.left + strokePx / 2f, t = b.top + strokePx / 2f;
-                float r = b.right - strokePx / 2f, bt = b.bottom - strokePx / 2f;
-                p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000);
-                c.drawRect(b, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(strokePx); p.setColor(col);
-                // top-left
-                c.drawLine(l, t, l + armPx, t, p); c.drawLine(l, t, l, t + armPx, p);
-                // top-right
-                c.drawLine(r - armPx, t, r, t, p); c.drawLine(r, t, r, t + armPx, p);
-                // bottom-left
-                c.drawLine(l, bt - armPx, l, bt, p); c.drawLine(l, bt, l + armPx, bt, p);
-                // bottom-right
-                c.drawLine(r - armPx, bt, r, bt, p); c.drawLine(r, bt - armPx, r, bt, p);
-            }
-            @Override public void setAlpha(int a) { }
-            @Override public void setColorFilter(ColorFilter f) { }
-            @Override public int getOpacity() { return PixelFormat.OPAQUE; }
-        };
-    }
 
-    /** segmented LED-style notched horizontal progress bar on pure #000000 */
+    /** how far something is, as a line */
     static final class SegBar extends View {
         final float dp;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final int segments;
         float frac;
         int col;
 
-        SegBar(Context c, int segments, int col) {
+        SegBar(Context c, int col) {
             super(c);
             this.dp = c.getResources().getDisplayMetrics().density;
-            this.segments = Math.max(4, segments);
             this.col = col;
         }
 
@@ -504,16 +406,8 @@ final class SubAppChrome {
         }
 
         @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), gap = 2 * dp;
-            if (w <= 0 || h <= 0) return;
-            float segW = (w - gap * (segments - 1)) / segments;
-            int lit = Math.round(frac * segments);
-            p.setStyle(Paint.Style.FILL);
-            for (int i = 0; i < segments; i++) {
-                float x0 = i * (segW + gap);
-                p.setColor(i < lit ? col : Metro.RULE);
-                c.drawRect(x0, 0, x0 + segW, h, p);
-            }
+            float w = getWidth(), y = getHeight() / 2f; p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(2.2f * dp); p.setColor(Metro.LINE); c.drawLine(dp, y, w - dp, y, p);
+            if (frac > 0) { p.setColor(col); c.drawLine(dp, y, dp + (w - 2 * dp) * frac, y, p); }
         }
     }
 }

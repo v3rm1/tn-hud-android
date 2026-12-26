@@ -98,7 +98,7 @@ public class TracksAct extends Activity {
             } }).show();
         }
 
-        void text(Canvas c, String s, float x, float y, float sz, android.graphics.Typeface tf, int col, Paint.Align al) {
+        void text(Canvas c, String s, float x, float y, float sz, android.graphics.Typeface tf, int col, Paint.Align al) { s = Calm.say(s); sz = Math.max(12, sz);
             q.setXfermode(null); q.setStyle(Paint.Style.FILL); q.setTypeface(tf); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
             q.setFontFeatureSettings("tnum");
             c.drawText(s, x, y, q);
@@ -232,7 +232,7 @@ public class TracksAct extends Activity {
             for (int i = 0; i < TOOL_LAB.length; i++) {
                 RectF r = new RectF(m + i * (cellW + gap), barY, m + i * (cellW + gap) + cellW, barY + barH);
                 boolean down = i == pressedTool;
-                Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 5 * dp, 1.5f * dp, r.width() * 0.25f);
+                Metro.under(path, r.left, r.right, r.bottom);
                 if (down) { q.setStyle(Paint.Style.FILL); q.setColor((acc & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.5f : 1f) * dp)); q.setColor(down ? acc : Metro.LINE);
                 c.drawPath(path, q);

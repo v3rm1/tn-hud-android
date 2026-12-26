@@ -73,7 +73,6 @@ public class InboxAct extends Activity implements App.FullBleed {
         root.addView(SubAppChrome.header(this, "UNIFIED INBOX", HomeData.CYAN, hdrR));
 
         countTv = tv("", 10f, Metro.DIM);
-        countTv.setLetterSpacing(0.14f);
         countTv.setPadding(0, Math.round(2 * dp), 0, Math.round(8 * dp));
         root.addView(countTv);
 
@@ -278,7 +277,7 @@ public class InboxAct extends Activity implements App.FullBleed {
         }
 
         rebuildTabs(chCounts);
-        countTv.setText(grouped.size() + (grouped.size() == 1 ? " ACTIVE THREAD" : " ACTIVE THREADS") + "  \u00b7  " + filter);
+        countTv.setText(Calm.say(grouped.size() + (grouped.size() == 1 ? " ACTIVE THREAD" : " ACTIVE THREADS") + "  \u00b7  " + filter));
         if (grouped.isEmpty()) {
             list.addView(SubAppChrome.emptyCard(this, "INBOX CLEAR · " + filter,
                     "No unread comms matching this filter. Check the 7-day notification log or triage with GHOST.",

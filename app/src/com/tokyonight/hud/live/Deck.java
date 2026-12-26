@@ -17,7 +17,7 @@ final class Deck {
     private Deck() { }
 
     /** the type scale in sp: label, body, lead, title */
-    static final float T_LABEL = 10f, T_BODY = 12f, T_LEAD = 14f, T_TITLE = 18f;
+    static final float T_LABEL = 13f, T_BODY = 14f, T_LEAD = 16f, T_TITLE = 22f;
     /** the smallest a thing to tap may be, in dp */
     static final int TARGET_DP = 44;
 
@@ -25,54 +25,32 @@ final class Deck {
 
     static TextView tv(Context c, String s, float sp, int col) {
         TextView t = new TextView(c);
-        t.setText(s); t.setTextSize(sp); t.setTextColor(col); t.setTypeface(MetroShade.mono(c));
+        t.setText(Calm.say(s)); t.setTextSize(sp); t.setTextColor(col); t.setTypeface(MetroShade.mono(c));
         return t;
     }
 
-    /** the cut-corner chip: mono label on a tinted tactile plate, 44 dp tall to tap */
+    /** a word to tap, a thin line under it, 44 dp tall */
     static TextView chip(Context c, String label, int col, final Runnable tap) {
         TextView t = tv(c, label, T_LABEL, col);
-        t.setPadding(px(c, 10), px(c, 6), px(c, 10), px(c, 6));
+        t.setPadding(0, px(c, 6), px(c, 4), px(c, 6));
         t.setMinHeight(px(c, TARGET_DP)); t.setGravity(android.view.Gravity.CENTER_VERTICAL);
         t.setBackground(Glass.tactileCut(HomeTimeline.withA(col, 0xBB), px(c, Glass.CUT), Math.max(1, px(c, 1))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = px(c, 6);
+        lp.rightMargin = px(c, 18);
         t.setLayoutParams(lp);
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); tap.run(); } });
         return t;
     }
 
-    /** the section heading every screen uses: a hairline with a 28 dp accent notch above, the title in 10 sp mono accent, a chevron at the right
-     *  when the section folds (SubAppChrome.foldHead sets it) */
-    static final class Head extends TextView {
-        String chev = "";
-        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        Head(Context c, String s) {
-            super(c);
-            setText(s); setTextColor(SubAppChrome.nightTint(c, Metro.ACCENT)); setTypeface(MetroShade.mono(c)); setTextSize(T_LABEL); setLetterSpacing(0.12f);
-            setPadding(0, px(c, 22), px(c, 28), px(c, 8));
-        }
-        @Override protected void onDraw(android.graphics.Canvas c) {
-            float dp = getResources().getDisplayMetrics().density, w = getWidth(), y = 10 * dp;
-            p.setStyle(android.graphics.Paint.Style.FILL);
-            p.setColor(Metro.LINE); c.drawRect(0, y, w, y + Math.max(1f, dp), p);
-            p.setColor(SubAppChrome.nightTint(getContext(), Metro.ACCENT)); c.drawRect(0, y, 28 * dp, y + Math.max(2f, 1.8f * dp), p);
-            super.onDraw(c);
-            if (!chev.isEmpty()) {
-                p.setTypeface(getTypeface()); p.setTextSize(12 * dp); p.setColor(Metro.DIM); p.setTextAlign(android.graphics.Paint.Align.RIGHT);
-                c.drawText(chev, w, getBaseline(), p);
-            }
-        }
-    }
+    /** the section heading every screen uses: a quiet line of its own, room above it */
+    static TextView head(Context c, String s) { TextView t = tv(c, s, T_LABEL, SubAppChrome.nightTint(c, Metro.ACCENT)); t.setPadding(0, px(c, 24), 0, px(c, 6)); return t; }
 
-    static TextView head(Context c, String s) { return new Head(c, s); }
-
-    /** the card: black, a 1 dp cut-corner outline in edge, 12 by 10 dp inside */
+    /** a part of a page: a line under it in edge */
     static LinearLayout card(Context c, int edge) {
         LinearLayout k = new LinearLayout(c);
         k.setOrientation(LinearLayout.VERTICAL);
         k.setBackground(new Glass.Cut(0xFF000000, edge, px(c, 7), Math.max(1, px(c, 1)), 0, 0, 0));
-        k.setPadding(px(c, 12), px(c, 10), px(c, 12), px(c, 10));
+        k.setPadding(0, px(c, 12), 0, px(c, 14));
         return k;
     }
 

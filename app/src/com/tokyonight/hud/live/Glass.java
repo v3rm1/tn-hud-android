@@ -69,7 +69,7 @@ final class Glass {
 
     TextView text(CharSequence s, float sp, int col) {
         TextView t = new TextView(c);
-        t.setText(s); t.setTextColor(col);
+        t.setText(s instanceof String ? Calm.say((String) s) : s); t.setTextColor(col);
         t.setTypeface(tf);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         return t;
@@ -78,7 +78,6 @@ final class Glass {
     TextView monoText(CharSequence s, float sp, int col) {
         TextView t = text(s, sp, col);
         t.setTypeface(mono);
-        t.setLetterSpacing(0.1f);
         return t;
     }
 
@@ -99,7 +98,7 @@ final class Glass {
         return ld;
     }
 
-    /** a plate with its top-right corner cut: fill (0 for none), edge (0 for none), cut in px; tick: an accent bar on the left edge */
+    /** what is under something to tap: a line in edge (0 for none) at its foot, a fill (0 for none) while it is pressed; tick: the thread down its left */
     static final class Cut extends Drawable {
         final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path p = new Path();
@@ -108,22 +107,10 @@ final class Glass {
             this.fillC = fillC; this.edge = edge; this.cut = cut; this.sw = sw; this.tickC = tickC; this.tickY = tickY; this.tickH = tickH;
         }
         @Override public void draw(Canvas cv) {
-            android.graphics.Rect r = getBounds();
-            float h = sw / 2, l = r.left + h, t = r.top + h, rr = r.right - h, b = r.bottom - h;
-            p.reset();
-            p.moveTo(l, t); p.lineTo(rr - cut, t); p.lineTo(rr, t + cut); p.lineTo(rr, b); p.lineTo(l, b); p.close();
-            if (fillC != 0) { q.setStyle(Paint.Style.FILL); q.setColor(fillC); cv.drawPath(p, q); }
-            if (edge != 0) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(sw); q.setColor(edge); cv.drawPath(p, q); }
-            if (tickC != 0) {
-                q.setStyle(Paint.Style.FILL); q.setColor(tickC);
-                // 2 dp top accent bar across the chamfered top edge + left accent tick
-                cv.drawRect(l, r.top, Math.max(l, rr - cut), r.top + Math.max(2f, 2f * sw), q);
-                cv.drawRect(r.left, r.top + tickY, r.left + 2.5f * sw, r.top + tickY + tickH, q);
-                float arm = Math.min(cut * 0.65f, 14f);
-                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, sw * 1.4f)); q.setColor(tickC);
-                cv.drawLine(l, b - arm, l, b, q); cv.drawLine(l, b, l + arm, b, q);
-                cv.drawLine(rr - arm, b, rr, b, q); cv.drawLine(rr, b - arm, rr, b, q);
-            }
+            android.graphics.Rect r = getBounds(); q.setStyle(Paint.Style.FILL);
+            if ((fillC >>> 24) != 0) { q.setColor(fillC); cv.drawRect(r, q); }
+            if (edge != 0) { q.setColor(edge); cv.drawRect(r.left, r.bottom - sw, r.right, r.bottom, q); }
+            if (tickC != 0) { q.setColor(tickC); cv.drawRect(r.left, r.top, r.left + 1.5f * sw, r.bottom, q); }
         }
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(android.graphics.ColorFilter f) { }
@@ -132,35 +119,10 @@ final class Glass {
 
     Cut plate(int fillC, int edge, float cutDp) { return new Cut(fillC, edge, px(cutDp), Math.max(1, px(1)), 0, 0, 0); }
 
-    /** the title's rule: accent for a third, a notch down, then a hairline */
-    Drawable rule() {
-        return new Drawable() {
-            final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override public void draw(Canvas cv) {
-                android.graphics.Rect r = getBounds();
-                float w = r.width() / 3f, y0 = r.top + 2 * dp, y1 = r.bottom - 2 * dp;
-                q.setStrokeWidth(2 * dp); q.setColor(accent);
-                cv.drawLine(r.left, y0, r.left + w, y0, q);
-                cv.drawLine(r.left + w, y0, r.left + w + 4 * dp, y1, q);
-                q.setStrokeWidth(Math.max(1, dp)); q.setColor(rule);
-                cv.drawLine(r.left + w + 4 * dp, y1, r.right, y1, q);
-            }
-            @Override public void setAlpha(int a) { }
-            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
-            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-        };
-    }
-
-    /** a button: mono upper case on a cut-corner plate; primary = accent fill */
+    /** a button: a word, the main one bright */
     TextView button(String label, boolean primary) {
-        TextView b = monoText(label.toUpperCase(java.util.Locale.getDefault()), 12, primary ? onAccent : fg);
-        b.setGravity(Gravity.CENTER);
-        b.setMinHeight(px(44));
-        b.setPadding(px(16), px(8), px(18), px(8));
-        StateListDrawable sl = new StateListDrawable();
-        sl.addState(new int[]{android.R.attr.state_pressed}, plate(primary ? (accent & 0x00FFFFFF) | 0xB3000000 : press, accent, 8));
-        sl.addState(new int[0], plate(primary ? accent : 0, primary ? 0 : rule, 8));
-        b.setBackground(sl);
+        TextView b = text(label, 16, primary ? accent : fg);
+        b.setGravity(Gravity.CENTER); b.setMinHeight(px(48)); b.setPadding(px(12), px(8), px(12), px(8)); b.setBackground(pressBg(0));
         return b;
     }
 
@@ -189,9 +151,9 @@ final class Glass {
         hd.setPadding(px(18), 0, px(10), px(6));
         LinearLayout top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        String cr = crumb != null ? crumb : buttons != null && buttons.length > 0 ? "CONFIRM" : "MENU";
-        top.addView(monoText("TN-HUD // " + cr.toUpperCase(java.util.Locale.getDefault()), 10, accent), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView x = monoText("ESC ✕", 10, dim);
+        String cr = crumb == null ? "" : crumb;
+        top.addView(monoText(Calm.say(cr), 13, accent), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView x = monoText("close", 14, dim);
         x.setGravity(Gravity.CENTER);
         x.setPadding(px(10), 0, px(8), 0);
         x.setContentDescription("Close");
@@ -199,17 +161,13 @@ final class Glass {
         top.addView(x, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32)));
         hd.addView(top);
         if (head != null) {
-            TextView h = text(head.toUpperCase(java.util.Locale.getDefault()), 22, fg);
-            h.setTypeface(title);
-            h.setLetterSpacing(0.04f);
+            TextView h = text(Calm.say(head), 24, fg);
+            h.setTypeface(MetroShade.light);
             h.setIncludeFontPadding(false);
             h.setMaxLines(2); h.setEllipsize(android.text.TextUtils.TruncateAt.END);
             h.setPadding(0, px(2), px(8), px(8));
             hd.addView(h);
         }
-        View rl = new View(c);
-        rl.setBackground(rule());
-        hd.addView(rl, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(8)));
         box.addView(hd);
 
         ScrollView sv = new ScrollView(c);
@@ -238,11 +196,11 @@ final class Glass {
         }
 
         d.setContentView(box);
-        box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {   // crisp 140 ms slide-up + fade-in
+        box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {   // it fades in, its parts slide out from the left
             public void onViewAttachedToWindow(View v) {
                 if (Motion.on(c)) {
-                    v.setTranslationY(20 * dp); v.setAlpha(0f);
-                    v.animate().translationY(0f).alpha(1f).setDuration(140).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                    v.setAlpha(0f);
+                    v.animate().alpha(1f).setDuration(140).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
                 }
                 Motion.frameIn(v, 40);
             }
@@ -259,7 +217,7 @@ final class Glass {
             } else if (!(base instanceof android.app.Activity)) {
                 win.setType(Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE);
             }
-            win.setBackgroundDrawable(new Cut(fill, rim, px(18), Math.max(1, px(1)), accent, px(16), px(22)));
+            win.setBackgroundDrawable(new Cut(0xFF000000, 0, 0, Math.max(1, px(1.4f)), DayThread.hue(DayThread.hour(System.currentTimeMillis())), 0, 0));
             DisplayMetrics m = c.getResources().getDisplayMetrics();
             WindowManager.LayoutParams lp = win.getAttributes();
             lp.width = Math.min(m.widthPixels - px(24), px(440));
@@ -273,18 +231,16 @@ final class Glass {
         return d;
     }
 
-    /** a numbered row: mono index, the label, a mark on the right; hairline under it */
+    /** a row: the label, a word at the right (or null); hairline under it */
     LinearLayout row(int i, String label, String mark, boolean on) {
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(px(48));
         r.setPadding(px(18), px(4), px(16), px(4));
-        TextView ix = monoText(String.format(java.util.Locale.US, "%02d", i + 1), 11, on ? accent : dim);
-        r.addView(ix, new LinearLayout.LayoutParams(px(34), ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView t = text(label, 17, on ? accent : fg);
         t.setPadding(0, px(8), 0, px(8));
         r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (mark != null) { TextView mk = monoText(mark, 12, on ? accent : dim); mk.setPadding(px(8), 0, 0, 0); r.addView(mk); }
+        if (mark != null) { TextView mk = monoText(mark, 13, on ? accent : dim); mk.setPadding(px(8), 0, 0, 0); r.addView(mk); }
         r.setBackground(new android.graphics.drawable.LayerDrawable(new Drawable[]{on ? selBg() : pressBg(0), hairline()}));
         r.setContentDescription(label);
         return r;
@@ -311,14 +267,14 @@ final class Glass {
         for (int i = 0; i < items.length; i++) {
             final int w = i;
             boolean on = i == checked;
-            LinearLayout r = row(i, items[i], checked >= 0 ? (on ? "■" : "□") : "›", on);
+            LinearLayout r = row(i, items[i], on ? "chosen" : null, on);
             r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 if (ref[0] != null) ref[0].dismiss();
                 if (pick != null) pick.on(w);
             } });
             col.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        ref[0] = sheet(head, crumb != null ? crumb : checked >= 0 ? "SELECT" : "MENU", col, null, null);
+        ref[0] = sheet(head, crumb, col, null, null);
         return ref[0];
     }
 
@@ -330,10 +286,10 @@ final class Glass {
             final int w = i;
             final LinearLayout[] r = new LinearLayout[1];
             final String label = items[i];
-            r[0] = row(i, label, on[i] ? "[■]" : "[ ]", on[i]);
+            r[0] = row(i, label, on[i] ? "on" : "off", on[i]);
             r[0].setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 on[w] = !on[w];
-                LinearLayout nr = row(w, label, on[w] ? "[■]" : "[ ]", on[w]);
+                LinearLayout nr = row(w, label, on[w] ? "on" : "off", on[w]);
                 r[0].setBackground(nr.getBackground());
                 for (int k = 0; k < r[0].getChildCount() && k < nr.getChildCount(); k++) {
                     TextView a = (TextView) r[0].getChildAt(k), b = (TextView) nr.getChildAt(k);

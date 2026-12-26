@@ -70,18 +70,18 @@ public class MeterAct extends Activity implements SensorEventListener {
 
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); q.setFontFeatureSettings("tnum"); }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) {
+        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
             q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
             c.drawText(s, x, y, q);
         }
 
-        float chip(Canvas c, String s, float x, float y, boolean on, Object act) {
+        float chip(Canvas c, String s, float x, float y, boolean on, Object act) { s = Calm.say(s);
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 20 * dp, y + 34 * dp);
-            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 6 * dp, 0, 0);
+            Metro.under(path, r.left, r.right, r.bottom);
             q.setStyle(Paint.Style.FILL); q.setColor(on ? Metro.ACCENT : 0xFF000000); c.drawPath(path, q);
             if (!on) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(0xFF242B42); c.drawPath(path, q); }
-            text(c, s, x + 10 * dp, y + 22 * dp, 12, on ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
+            text(c, s, x + 10 * dp, y + 22 * dp, 12, on ? Metro.ACCENT : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             return r.right + 6 * dp;
         }

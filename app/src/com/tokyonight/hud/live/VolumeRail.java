@@ -180,7 +180,7 @@ final class VolumeRail extends View {
             // label + active stream underline tick
             p.setStyle(Paint.Style.FILL); p.setTypeface(MetroShade.mono(getContext())); p.setTextAlign(Paint.Align.CENTER);
             p.setTextSize(10 * sd); p.setColor(st == activeStream ? Metro.ACCENT : Metro.DIM);
-            c.drawText(lbl, cx, 22 * dp, p);
+            c.drawText(Calm.say(lbl), cx, 22 * dp, p);
             if (st == activeStream) {
                 p.setColor(Metro.ACCENT);
                 c.drawRect(cx - bw * 0.45f, 26 * dp, cx + bw * 0.45f, 27.5f * dp, p);
@@ -200,12 +200,12 @@ final class VolumeRail extends View {
             }
             // percentage / mute (clean multiples of 5, tabular figures)
             p.setTextSize(10 * sd); p.setColor(cur == 0 ? HomeData.RED : Metro.TEXT);
-            c.drawText(cur == 0 ? "MUTE" : String.valueOf(displayPct5(cur, max)), cx, H - 14 * dp, p);
+            c.drawText(Calm.say(cur == 0 ? "MUTE" : String.valueOf(displayPct5(cur, max))), cx, H - 14 * dp, p);
         }
         // top-left expand/collapse dot hint
         p.setTextSize(10 * sd); p.setColor(Metro.DIM); p.setTextAlign(Paint.Align.CENTER);
         String bt = btName();
-        if (!expanded && !bt.isEmpty()) c.drawText(Metro.shrink(p, bt, W - 8 * dp), W / 2f, H - 4 * dp, p);
+        if (!expanded && !bt.isEmpty()) c.drawText(Calm.say(Metro.shrink(p, bt, W - 8 * dp)), W / 2f, H - 4 * dp, p);
     }
 
     static String labelOf(int st) {

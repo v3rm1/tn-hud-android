@@ -125,7 +125,7 @@ final class HoloCall extends View {
         text(c, "incoming", x - 6 * dp, 150 * dp, 72, MetroShade.light, 0xFF2A2C38);
         text(c, "INCOMING TRANSMISSION", x, 196 * dp, 12, MetroShade.semi, col);
         text(c, (number.isEmpty() ? "PRIVATE NUMBER" : number) + "   ID " + String.format(java.util.Locale.US, "%04X", who.hashCode() & 0xFFFF), x, 214 * dp, 11, null, Metro.DIM);
-        String[] parts = NcPlate.decode(who.toLowerCase(java.util.Locale.getDefault()), t).split(" ", 2);
+        String[] parts = who.toLowerCase(java.util.Locale.getDefault()).split(" ", 2);
         float off = (float) (2.2 * dp * (0.5 + 0.5 * Math.sin(t / 260.0)));   // chromatic split, breathing
         for (int i = 0; i < parts.length; i++) {
             float y = (276 + i * 56) * dp;
@@ -160,7 +160,7 @@ final class HoloCall extends View {
         hide();
     }
 
-    void text(Canvas c, String s0, float x, float y, float sp, android.graphics.Typeface tf, int colour) {
+    void text(Canvas c, String s0, float x, float y, float sp, android.graphics.Typeface tf, int colour) { s0 = Calm.say(s0); sp = Math.max(12, sp);
         p.setShader(null); p.setStyle(Paint.Style.FILL);
         p.setTypeface(tf != null ? tf : MetroShade.mono(s));
         p.setTextSize(sp * getResources().getDisplayMetrics().scaledDensity);

@@ -39,7 +39,7 @@ public class App extends Application {
         Bg.thread(new Runnable() { public void run() { IconShortcuts.update(app); } }, "tnhud-shortcuts").start();
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             public void onActivityCreated(Activity a, Bundle b) { back(a); Unfold.page(a); }
-            public void onActivityStarted(Activity a) { edge(a); }
+            public void onActivityStarted(Activity a) { edge(a); ThreadLine.over(a); }
             public void onActivityResumed(Activity a) { }
             public void onActivityPaused(Activity a) { Unfold.paused(a); }
             public void onActivityStopped(Activity a) { }
@@ -133,7 +133,7 @@ public class App extends Application {
     static android.widget.TextView barText(Activity a, String s, int col, String desc, View.OnClickListener l) {
         float dp = a.getResources().getDisplayMetrics().density;
         android.widget.TextView t = new android.widget.TextView(a);
-        t.setText(s); t.setTextColor(col); t.setTypeface(MetroShade.mono(a)); t.setTextSize(14); t.setLetterSpacing(0.06f);
+        t.setText(s); t.setTextColor(col); t.setTypeface(MetroShade.mono(a)); t.setTextSize(14);
         t.setGravity(android.view.Gravity.CENTER_VERTICAL);
         t.setPadding(Math.round(16 * dp), 0, Math.round(16 * dp), 0);
         t.setMinWidth(Math.round(48 * dp));

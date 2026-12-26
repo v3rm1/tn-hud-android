@@ -148,7 +148,6 @@ public class AskAct extends Activity {
         lensChip.setTextColor(SubAppChrome.nightTint(this, HomeData.ORANGE));
         lensChip.setTypeface(MetroShade.mono(this));
         lensChip.setTextSize(10f);
-        lensChip.setLetterSpacing(0.10f);
         lensChip.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
         lensChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.ORANGE), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         final android.widget.TextView fLens = lensChip;
@@ -165,11 +164,10 @@ public class AskAct extends Activity {
         hdrRight.addView(lensChip, lclp);
 
         android.widget.TextView sessChip = new android.widget.TextView(this);
-        sessChip.setText("THREADS");
+        sessChip.setText(Calm.say("THREADS"));
         sessChip.setTextColor(SubAppChrome.nightTint(this, HomeData.VIOLET));
         sessChip.setTypeface(MetroShade.mono(this));
         sessChip.setTextSize(10f);
-        sessChip.setLetterSpacing(0.10f);
         sessChip.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
         sessChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.VIOLET), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         sessChip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
@@ -181,11 +179,10 @@ public class AskAct extends Activity {
         hdrRight.addView(sessChip, sclp);
 
         android.widget.TextView voiceChip = new android.widget.TextView(this);
-        voiceChip.setText("VOICE");
+        voiceChip.setText(Calm.say("VOICE"));
         voiceChip.setTextColor(SubAppChrome.nightTint(this, HomeData.CYAN));
         voiceChip.setTypeface(MetroShade.mono(this));
         voiceChip.setTextSize(10f);
-        voiceChip.setLetterSpacing(0.10f);
         voiceChip.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));
         voiceChip.setBackground(Glass.tactileCut(SubAppChrome.nightTint(this, HomeData.CYAN), Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         voiceChip.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View x) {
@@ -197,7 +194,7 @@ public class AskAct extends Activity {
         int headAcc = Metro.ACCENT;
         String am0 = ModeEngine.active(this);
         if (am0 != null && !am0.isEmpty()) headAcc = ModeEngine.colorOf(am0);
-        root.addView(SubAppChrome.header(this, "GHOST // " + Ask.model(this)[0].toUpperCase(Locale.ROOT), headAcc, hdrRight));
+        root.addView(SubAppChrome.header(this, "Ask", headAcc, hdrRight));
 
         // Sticky 4-pill interactive telemetry strip: MODE · PRIVACY · AD SHIELD · VAULT
         LinearLayout telRow = new LinearLayout(this);
@@ -214,7 +211,6 @@ public class AskAct extends Activity {
             android.widget.TextView tp = new android.widget.TextView(this);
             tp.setTypeface(MetroShade.mono(this));
             tp.setTextSize(10f);
-            tp.setLetterSpacing(0.08f);
             tp.setGravity(android.view.Gravity.CENTER);
             tp.setSingleLine(true);
             tp.setPadding(Math.round(4 * dp), Math.round(5 * dp), Math.round(4 * dp), Math.round(5 * dp));
@@ -250,14 +246,13 @@ public class AskAct extends Activity {
         LinearLayout ctxRow = new LinearLayout(this);
         ctxRow.setOrientation(LinearLayout.HORIZONTAL);
         ctxRow.setPadding(0, Math.round(4 * dp), 0, Math.round(4 * dp));
-        String[] ctxLbl = {"+ SCR", "+ CLIP", "+ VLT", "THINK", "LIVE"};
+        String[] ctxLbl = {"SCREEN", "CLIPBOARD", "VAULT", "THINK", "LIVE"};
         for (int i = 0; i < 5; i++) {
             final int idx = i;
             android.widget.TextView cp = new android.widget.TextView(this);
             cp.setText(ctxLbl[i]);
             cp.setTypeface(MetroShade.mono(this));
             cp.setTextSize(10f);
-            cp.setLetterSpacing(0.06f);
             cp.setGravity(android.view.Gravity.CENTER);
             cp.setSingleLine(true);
             cp.setPadding(Math.round(4 * dp), Math.round(4 * dp), Math.round(4 * dp), Math.round(4 * dp));
@@ -370,10 +365,10 @@ public class AskAct extends Activity {
         boolean thOn = Ask.think(this);
         boolean[] on = {attScreen, attClip, attVault, thOn, liveVoice};
         int[] cols = {HomeData.CYAN, HomeData.ORANGE, HomeData.GREEN, Metro.ACCENT, HomeData.VIOLET};
-        String[] lbl = {"+ SCR", "+ CLIP", "+ VLT", thOn ? "\u25cf THINK" : "THINK", liveVoice ? "\u25cf LIVE" : "LIVE"};
+        String[] lbl = {"SCREEN", "CLIPBOARD", "VAULT", thOn ? "\u25cf THINK" : "THINK", liveVoice ? "\u25cf LIVE" : "LIVE"};
         for (int i = 0; i < 5; i++) {
             int col = on[i] ? SubAppChrome.nightTint(this, cols[i]) : Metro.DIM;
-            ctxPills[i].setText(lbl[i]);
+            ctxPills[i].setText(Calm.say(lbl[i]));
             ctxPills[i].setTextColor(col);
             ctxPills[i].setBackground(Glass.tactileCut(on[i] ? col : Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(on[i] ? 1.3f * dp : dp))));
         }
@@ -539,7 +534,7 @@ public class AskAct extends Activity {
                 vOn ? SubAppChrome.nightTint(this, HomeData.CYAN) : Metro.DIM
         };
         for (int i = 0; i < 4; i++) {
-            telPills[i].setText(txt[i]);
+            telPills[i].setText(Calm.say(txt[i]));
             telPills[i].setTextColor(col[i]);
             telPills[i].setBackground(Glass.tactileCut(col[i] == Metro.DIM ? Metro.LINE : col[i], Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         }
@@ -705,13 +700,13 @@ public class AskAct extends Activity {
     void listen() {
         if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) { micFor = 0; requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 1); return; }
         Voice.hush();
-        state = "LISTENING · " + Voice.lang(this).toUpperCase(Locale.ROOT); mic.setText("STOP"); redraw();
+        state = "LISTENING · " + Voice.lang(this).toUpperCase(Locale.ROOT); mic.setText(Calm.say("STOP")); redraw();
         rec = Voice.listen(this, new Voice.Heard() {
             public void partial(String s) { field.setText(s); field.setSelection(s.length()); }
-            public void done(String s) { rec = null; if (isDestroyed()) return; mic.setText("MIC"); state = null; field.setText(""); ask(s, true); }
-            public void failed(String why) { rec = null; mic.setText("MIC"); state = why; redraw(); }
+            public void done(String s) { rec = null; if (isDestroyed()) return; mic.setText(Calm.say("MIC")); state = null; field.setText(""); ask(s, true); }
+            public void failed(String why) { rec = null; mic.setText(Calm.say("MIC")); state = why; redraw(); }
         });
-        if (rec == null) mic.setText("MIC");
+        if (rec == null) mic.setText(Calm.say("MIC"));
     }
 
     void stopListening() { if (rec != null) { try { rec.stopListening(); } catch (Throwable ignored) { } } }
@@ -806,7 +801,7 @@ public class AskAct extends Activity {
         if (checkSelfPermission("android.permission.RECORD_AUDIO") != 0) { micFor = 1; requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 1); return; }
         Voice.hush();
         dumping = true; dumpBuf.setLength(0);
-        mic.setText("DONE");
+        mic.setText(Calm.say("DONE"));
         dumpListen();
     }
 
@@ -815,13 +810,13 @@ public class AskAct extends Activity {
         rec = Voice.listen(this, new Voice.Heard() {
             public void partial(String s) { field.setText(dumpBuf + s); field.setSelection(field.getText().length()); }
             public void done(String s) { rec = null; if (isDestroyed()) return; dumpBuf.append(s.trim()).append(". "); field.setText(dumpBuf); if (dumping) dumpListen(); else finishDump(); }
-            public void failed(String why) { rec = null; if (isDestroyed()) return; if (dumpBuf.length() > 0 || !dumping) finishDump(); else { dumping = false; mic.setText("MIC"); state = why; redraw(); } }
+            public void failed(String why) { rec = null; if (isDestroyed()) return; if (dumpBuf.length() > 0 || !dumping) finishDump(); else { dumping = false; mic.setText(Calm.say("MIC")); state = why; redraw(); } }
         }, true);
-        if (rec == null) { dumping = false; mic.setText("MIC"); }
+        if (rec == null) { dumping = false; mic.setText(Calm.say("MIC")); }
     }
 
     void finishDump() {
-        dumping = false; mic.setText("MIC"); field.setText(""); state = null;
+        dumping = false; mic.setText(Calm.say("MIC")); field.setText(""); state = null;
         String all = dumpBuf.toString().trim();
         dumpBuf.setLength(0);
         if (all.isEmpty()) { redraw(); return; }
@@ -934,7 +929,7 @@ public class AskAct extends Activity {
             catch (Throwable e) { state = "NO ANSWER · " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
             finally {
                 busy = false; t.done = true;
-                runOnUiThread(new Runnable() { public void run() { if (mic != null) { mic.setText("MIC"); mic.setTextColor(0xFF000000); } } });
+                runOnUiThread(new Runnable() { public void run() { if (mic != null) { mic.setText(Calm.say("MIC")); mic.setTextColor(0xFF000000); } } });
                 redraw(); save();
                 final boolean speakNow = (t.spoken || liveVoice) && Prefs.of(AskAct.this).getBoolean("askSpeak", true) && !t.a.isEmpty();
                 if (speakNow) {
@@ -2667,7 +2662,7 @@ public class AskAct extends Activity {
             q.setStyle(Paint.Style.FILL); q.setColor(col); q.setTextAlign(Paint.Align.LEFT);
             for (String p : text.split("\n")) {
                 if (p.trim().isEmpty()) { y += 8 * dp; continue; }
-                for (String s : wrap(p.replace("**", ""), iw, 200)) { c.drawText(s, m, y, q); y += size * 1.35f * dp; }
+                for (String s : wrap(p.replace("**", ""), iw, 200)) { c.drawText(Calm.say(s), m, y, q); y += size * 1.35f * dp; }
             }
             return y;
         }
@@ -2681,11 +2676,10 @@ public class AskAct extends Activity {
             int green = SubAppChrome.nightTint(getContext(), HomeData.GREEN);
 
             if (turns.isEmpty() && state == null) {
-                // Tactical corner-bracketed GHOST Hero Card
+                // nothing asked yet: what can be asked
                 float hy0 = y;
-                float arm = 10 * dp;
                 float hy = hy0 + 18 * dp;
-                text(c, "GHOST // LOCAL GPU \u00b7 LIVE WEB \u00b7 VAULT", m + 12 * dp, hy, 10f, cyan, Paint.Align.LEFT, 0);
+                text(c, Ask.model(this.getContext())[0] + ", on this phone", m + 12 * dp, hy, 10f, cyan, Paint.Align.LEFT, 0);
                 hy += 20 * dp;
                 hy = para(c, "Zero-LLM daemons, live Web & OSM Nearby, Obsidian RAG, and 1-tap macros. Type / for commands; hold MIC for brain dump; hold NEW to archive.", m + 12 * dp, hy, iw - 24 * dp, Metro.SUB, 12.5f);
                 hy += 4 * dp;
@@ -2700,12 +2694,6 @@ public class AskAct extends Activity {
                     try { ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field, 0); } catch (Throwable ignored) { }
                 } }});
                 hy += 42 * dp;
-                // Draw corner brackets around hero card
-                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.2f, 1.3f * dp)); q.setColor(cyan);
-                c.drawLine(m, hy0, m + arm, hy0, q); c.drawLine(m, hy0, m, hy0 + arm, q);
-                c.drawLine(W - m - arm, hy0, W - m, hy0, q); c.drawLine(W - m, hy0, W - m, hy0 + arm, q);
-                c.drawLine(m, hy - arm, m, hy, q); c.drawLine(m, hy, m + arm, hy, q);
-                c.drawLine(W - m - arm, hy, W - m, hy, q); c.drawLine(W - m, hy - arm, W - m, hy, q);
                 y = hy + 18 * dp;
 
                 // what you usually ask about now: one tap asks it, the cross hides it for good
@@ -2829,7 +2817,7 @@ public class AskAct extends Activity {
                 boolean isWeb = t.sys != null && t.sys.indexOf("WEB") >= 0;
                 int railCol = isWeb ? cyan : (t.sys != null ? orange : green);
                 float cy = cardTop + 16 * dp;
-                String tag = t.sys != null ? "GHOST // " + t.sys : "GHOST // LOCAL";
+                String tag = t.sys != null ? t.sys : "ON THIS PHONE";
                 text(c, tag, m + 12 * dp, cy, 10f, railCol, Paint.Align.LEFT, 0);
                 if (t.speed != null && t.done) {
                     text(c, t.speed.toUpperCase(Locale.ROOT), W - m - 10 * dp, cy, 10f, Metro.DIM, Paint.Align.RIGHT, 0);
@@ -2849,7 +2837,7 @@ public class AskAct extends Activity {
                     else { text(c, "TAP TO TURN", m + 20 * dp, cy + 2 * dp, 10f, Metro.DIM, Paint.Align.LEFT, 0); cy += 14 * dp; }
                     cy += 6 * dp;
                     RectF r = new RectF(m + 12 * dp, y0, W - m - 12 * dp, cy);
-                    Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 6 * dp, 1.5f * dp, r.width() * 0.25f);
+                    Metro.under(path, r.left, r.right, r.bottom);
                     q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(t.shown[i] ? acc : Metro.LINE); c.drawPath(path, q);
                     hits.add(new Object[]{r, new Runnable() { public void run() { t.shown[k] = !t.shown[k]; invalidate(); requestLayout(); } }});
                     cy += 8 * dp;
@@ -2953,7 +2941,7 @@ public class AskAct extends Activity {
                 }
                 float cardBot = cy + 6 * dp;
                 // Draw chamfered card frame + glowing left rail
-                Metro.ncShape(path, m, cardTop, W - m, cardBot, 8 * dp, 2 * dp, (W - 2 * m) * 0.25f);
+                Metro.under(path, m, W - m, cardBot);
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(Metro.LINE);
                 c.drawPath(path, q);
                 q.setStyle(Paint.Style.FILL); q.setColor(railCol);
@@ -2964,7 +2952,7 @@ public class AskAct extends Activity {
             String st = state;
             if (st != null) {
                 RectF sr = new RectF(m, y, W - m, y + 32 * dp);
-                Metro.ncShape(path, sr.left, sr.top, sr.right, sr.bottom, 6 * dp, 1.5f * dp, sr.width() * 0.25f);
+                Metro.under(path, sr.left, sr.right, sr.bottom);
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(acc); c.drawPath(path, q);
                 text(c, "\u258c " + st, m + 12 * dp, y + 20 * dp, 10, acc, Paint.Align.LEFT, 0);
                 y += 42 * dp;
@@ -2980,21 +2968,20 @@ public class AskAct extends Activity {
         /** pad: room kept free at the right of the title (for a cross) */
         void drawDeckTile(Canvas c, RectF r, String title, String sub, int col, float pad) {
             boolean down = pressedRect != null && RectF.intersects(pressedRect, r);
-            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 6 * dp, 1.5f * dp, r.width() * 0.28f);
+            Metro.under(path, r.left, r.right, r.bottom);
             if (down) { q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, (down ? 1.6f : 1.1f) * dp)); q.setColor(col);
             c.drawPath(path, q);
-            q.setTypeface(MetroShade.mono(getContext())); q.setLetterSpacing(0.12f);                       // measured as text() draws it, so a long line ends in an ellipsis, not the tile's edge
+            q.setTypeface(MetroShade.mono(getContext()));                       // measured as text() draws it, so a long line ends in an ellipsis, not the tile's edge
             q.setTextSize(10.5f * dp); title = fit(title, r.width() - 20 * dp - pad);
             q.setTextSize(10f * dp); sub = fit(sub, r.width() - 20 * dp);
-            q.setLetterSpacing(0);
             text(c, title, r.left + 10 * dp, r.top + 19 * dp, 10.5f, col, Paint.Align.LEFT, 0);
             text(c, sub, r.left + 10 * dp, r.top + 34 * dp, 10f, Metro.SUB, Paint.Align.LEFT, 0);
         }
 
-        void drawMiniChip(Canvas c, RectF r, String label, int col) {
+        void drawMiniChip(Canvas c, RectF r, String label, int col) { label = Calm.say(label);
             boolean down = pressedRect != null && RectF.intersects(pressedRect, r);
-            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, 4 * dp, 1.2f * dp, r.width() * 0.25f);
+            Metro.under(path, r.left, r.right, r.bottom);
             if (down) { q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x33000000); c.drawPath(path, q); }
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(down ? col : Metro.LINE);
             c.drawPath(path, q);
@@ -3018,7 +3005,7 @@ public class AskAct extends Activity {
                     q.setStyle(Paint.Style.FILL); q.setColor(0xFFC0CAF5); q.setTextAlign(Paint.Align.LEFT);
                     for (String ln : code.split("\n")) {
                         for (String wln : wrap(ln, iw - 20 * dp, 40)) {
-                            c.drawText(wln, x + 10 * dp, y, q);
+                            c.drawText(Calm.say(wln), x + 10 * dp, y, q);
                             y += 15.5f * dp;
                         }
                     }
@@ -3034,7 +3021,7 @@ public class AskAct extends Activity {
                     } }});
                     float boxBot = y + 4 * dp;
                     RectF br = new RectF(x, boxTop, x + iw, boxBot);
-                    Metro.ncShape(path, br.left, br.top, br.right, br.bottom, 5 * dp, 1.2f * dp, br.width() * 0.2f);
+                    Metro.under(path, br.left, br.right, br.bottom);
                     q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(codeCol);
                     c.drawPath(path, q);
                     y = boxBot + 12 * dp;

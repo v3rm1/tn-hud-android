@@ -244,7 +244,7 @@ public class DossierAct extends Activity {
             y += 20 * dp;
             // ---- photo and name
             float ph = 76 * dp;
-            Metro.ncShape(path, m, y, m + ph, y + ph, ph * 0.22f, 2 * dp, ph * 0.3f);
+            Metro.soft(path, m, y, m + ph, y + ph);
             if (x.photo != null) {
                 c.save(); c.clipPath(path);
                 c.drawBitmap(x.photo, null, new RectF(m, y, m + ph, y + ph), q);
@@ -356,7 +356,7 @@ public class DossierAct extends Activity {
                 y += 14 * dp;
                 q.setTypeface(MetroShade.regular); q.setTextSize(12 * dp);
                 for (String s : wrap("Calls from the call log; messages are the days they wrote to you, counted from " + x.since + " (TN-HUD sees notifications, not chats).", W - 2 * m, 3)) {
-                    q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.LEFT); c.drawText(s, m, y, q); y += 16 * dp;
+                    q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.LEFT); c.drawText(Calm.say(s), m, y, q); y += 16 * dp;
                 }
             }
             // ---- every contact detail; a tap calls, mails, maps or opens it
@@ -406,13 +406,13 @@ public class DossierAct extends Activity {
             y = section(c, "PAGER BUZZ", y, W, m) - 16 * dp;
             q.setTypeface(MetroShade.regular); q.setTextSize(13 * dp);
             for (String s : wrap("Their messages and calls also buzz in this pattern, after the phone's own buzz. Tap one to feel it.", W - 2 * m, 3)) {
-                y += 18 * dp; q.setColor(Metro.SUB); q.setTextAlign(Paint.Align.LEFT); c.drawText(s, m, y, q);
+                y += 18 * dp; q.setColor(Metro.SUB); q.setTextAlign(Paint.Align.LEFT); c.drawText(Calm.say(s), m, y, q);
             }
             y += 14 * dp;
             People.Person p = People.pagerOf(getContext(), x.key);
             int cur = p == null ? 0 : p.pattern;
             float cx = m, ch = 36 * dp;
-            q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(11 * dp); q.setLetterSpacing(0.12f);
+            q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(11 * dp);
             int chip0 = hits.size();
             for (int k = 0; k < People.PATTERNS.length; k++) {
                 String lab = k == 1 && People.morse(x.name) != null ? "Morse " + x.name.substring(0, 1).toUpperCase(Locale.getDefault()) + " " + People.morse(x.name).replace('.', '·').replace('-', '–') : People.PATTERNS[k];
@@ -423,7 +423,6 @@ public class DossierAct extends Activity {
                 hits.add(new Object[]{r, new Runnable() { public void run() { pattern(kk); } }});
                 cx += w + 8 * dp;
             }
-            q.setLetterSpacing(0);
             for (int k = 0; k < People.PATTERNS.length; k++) {
                 RectF r = (RectF) hits.get(chip0 + k)[0];
                 String lab = k == 1 && People.morse(x.name) != null ? "Morse " + x.name.substring(0, 1).toUpperCase(Locale.getDefault()) + " " + People.morse(x.name).replace('.', '·').replace('-', '–') : People.PATTERNS[k];

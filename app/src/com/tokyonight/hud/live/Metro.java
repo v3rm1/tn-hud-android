@@ -36,20 +36,6 @@ final class Metro {
         return col == HomeData.GREEN || col == HomeData.YELLOW || col == HomeData.BLUE || col == HomeData.CYAN || col == HomeData.VIOLET ? accent : col;
     }
 
-    /** the lit edge of a frame: the first fifth of the outline from its top-left corner in full colour with a soft bloom, the rest left to the caller's line */
-    static void lit(Canvas c, Path p, int col, float dp, Paint q) {
-        android.graphics.PathMeasure pm = new android.graphics.PathMeasure(p, true);
-        float len = pm.getLength();
-        if (len <= 0) return;
-        Path part = new Path();
-        pm.getSegment(0, len * 0.2f, part, true);
-        Paint.Style st = q.getStyle(); float sw = q.getStrokeWidth(); int oc = q.getColor();
-        q.setStyle(Paint.Style.STROKE); q.setStrokeCap(Paint.Cap.ROUND);
-        q.setStrokeWidth(6 * dp); q.setColor((col & 0x00FFFFFF) | 0x12000000); c.drawPath(part, q);       // bloom: three widening, fainter strokes
-        q.setStrokeWidth(4 * dp); q.setColor((col & 0x00FFFFFF) | 0x20000000); c.drawPath(part, q);
-        q.setStrokeWidth(2.4f * dp); q.setColor((col & 0x00FFFFFF) | 0xFF000000); c.drawPath(part, q);
-        q.setStrokeCap(Paint.Cap.BUTT); q.setStyle(st); q.setStrokeWidth(sw); q.setColor(oc);
-    }
     /** faction accents: Netwatch cyan, Voodoo Boys magenta, Militech amber, Arasaka red; each with its own glow strength */
     static final int[] ACCENTS = {0xFF7DCFFF, 0xFFBB9AF7, 0xFFE0AF68, 0xFFF7768E};
     static final float[] GLOWS = {1f, 1.15f, 0.85f, 1.3f};
@@ -157,63 +143,10 @@ final class Metro {
         GLOW = 0.75f + (GLOWS[i] * 1.1f - 0.75f) * s;
     }
 
-    // ---- decode (Glitch FX, pref msGlitch): text scrambles through glyphs and resolves left to right
-    static final String GLYPHS = "01<>/\\[]{}#$%&*+=?ABCDEF";
-
     static volatile long calmUntil;                               // in a hurry (Flow.touch): motion calms down
 
-    static boolean glitch(android.content.Context c) {
-        if (android.os.SystemClock.uptimeMillis() < calmUntil || calm(c)) return false;
-        return Prefs.of(c).getBoolean("msGlitch", true);
-    }
-
-    /** s with the part past q (0..1) scrambled; spaces and dots stay */
-    static String scramble(String s, float q, long seed) {
-        if (q >= 1 || s == null || calm) return s;
-        int shown = (int) (Math.max(0, q) * s.length());
-        StringBuilder b = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char ch = s.charAt(i);
-            if (i < shown || ch == ' ' || ch == '\u00b7' || ch == '\n') b.append(ch);
-            else b.append(GLYPHS.charAt((int) (((seed * 31 + i * 17) & 0x7FFFFFFF) % GLYPHS.length())));
-        }
-        return b.toString();
-    }
-
-    static final int DECODE_TAG = 0x7F0A7E57;
-
-    /** a TextView decodes into t after delay ms (spans come back at the end); a newer call or set() cancels it */
     /** the size of every page title (the app list, the dialler, insights), in sp */
     static final float TITLE = 46f;
-
-    static void decode(final android.widget.TextView tv, final CharSequence t, long delay) {
-        cancelDecode(tv);
-        if (t == null || t.length() == 0 || t.length() > 80 || !glitch(tv.getContext())) { tv.setText(t); return; }
-        final String s = t.toString();
-        final long dur = Math.min(520, 180 + s.length() * 22);
-        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0, 1);
-        a.setDuration(dur); a.setStartDelay(delay);
-        a.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            public void onAnimationUpdate(android.animation.ValueAnimator v) {
-                float q = (Float) v.getAnimatedValue();
-                tv.setText(q >= 1 ? t : scramble(s, q, android.os.SystemClock.uptimeMillis() / 45));
-            }
-        });
-        a.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator x) { tv.setText(t); tv.setTag(DECODE_TAG, null); }
-        });
-        tv.setText(scramble(s, 0, android.os.SystemClock.uptimeMillis() / 45));
-        tv.setTag(DECODE_TAG, a);
-        a.start();
-    }
-
-    static void cancelDecode(android.widget.TextView tv) {
-        Object o = tv.getTag(DECODE_TAG);
-        if (o instanceof android.animation.ValueAnimator) { tv.setTag(DECODE_TAG, null); ((android.animation.ValueAnimator) o).removeAllListeners(); ((android.animation.ValueAnimator) o).cancel(); }
-    }
-
-    /** outline look everywhere (Tile colours: outline): squares and tiles drawn as coloured outlines on black, text in the colour */
-    static boolean outline(android.content.Context c) { return Prefs.of(c).getInt("msTileMode", 0) == 1; }
 
     /** the corpo (daytime) accent */
     static final int CORPO = 0xFF7DCFFF;
@@ -255,11 +188,10 @@ final class Metro {
         float dp = c.getResources().getDisplayMetrics().density;
         MetroShade.fonts(c);
         final android.widget.TextView t = new android.widget.TextView(c);
-        t.setText("// " + msg); t.setTextColor(BRIGHT); t.setTypeface(MetroShade.mono(c));
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        t.setLetterSpacing(0.05f);
+        t.setText(msg); t.setTextColor(BRIGHT); t.setTypeface(MetroShade.mono(c));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
         t.setPadding(Math.round(14 * dp), Math.round(10 * dp), Math.round(14 * dp), Math.round(10 * dp));
-        t.setBackground(new Glass.Cut(0xFF000000, ACCENT, Math.round(8 * dp), Math.max(1, Math.round(dp)), ACCENT, Math.round(4 * dp), Math.round(14 * dp)));
+        t.setBackground(new Glass.Cut(0xFF000000, 0, 0, Math.max(1, Math.round(1.4f * dp)), DayThread.hue(DayThread.hour(System.currentTimeMillis())), Math.round(4 * dp), Math.round(14 * dp)));
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
         lp.bottomMargin = Math.round(74 * dp);
@@ -332,53 +264,17 @@ final class Metro {
     static final class Cut extends Drawable {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path path = new Path();
-        final float cut;
 
-        Cut(int colour, float cutPx, float strokePx) {
+        Cut(int colour, float strokePx) {
             p.setColor(colour);
-            if (strokePx > 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(strokePx); } else p.setStyle(Paint.Style.FILL);
-            cut = cutPx;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2, strokePx));
         }
 
-        @Override protected void onBoundsChange(Rect b) {
-            float s = p.getStyle() == Paint.Style.STROKE ? p.getStrokeWidth() / 2 : 0;
-            float l = b.left + s, t = b.top + s, r = b.right - s, bt = b.bottom - s;
-            path.reset();
-            path.moveTo(l, t); path.lineTo(r - cut, t); path.lineTo(r, t + cut); path.lineTo(r, bt); path.lineTo(l, bt); path.close();
-        }
+        @Override protected void onBoundsChange(Rect b) { under(path, b.left, b.right, b.bottom - p.getStrokeWidth() / 2); }
 
         @Override public void draw(Canvas c) { c.drawPath(path, p); }
         @Override public void setAlpha(int a) { p.setAlpha(a); }
         @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-    }
-
-    /** hex chip: flat top and bottom, pointed left and right ends; fill and / or outline */
-    static final class Hex extends Drawable {
-        final Paint f = new Paint(Paint.ANTI_ALIAS_FLAG), st = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Path path = new Path();
-        final float frac;
-
-        Hex(int fill, int stroke, float strokePx, float cutFrac) {
-            f.setColor(fill); f.setStyle(Paint.Style.FILL);
-            st.setColor(stroke); st.setStyle(Paint.Style.STROKE); st.setStrokeWidth(strokePx);
-            frac = cutFrac;
-        }
-
-        @Override protected void onBoundsChange(Rect b) {
-            float s = st.getStrokeWidth() / 2;
-            float l = b.left + s, t = b.top + s, r = b.right - s, bt = b.bottom - s, cy = (t + bt) / 2;
-            float cut = Math.min((bt - t) * frac, (r - l) * 0.3f);
-            path.reset();
-            path.moveTo(l + cut, t); path.lineTo(r - cut, t); path.lineTo(r, cy); path.lineTo(r - cut, bt); path.lineTo(l + cut, bt); path.lineTo(l, cy); path.close();
-        }
-
-        @Override public void draw(Canvas c) {
-            if (Color.alpha(f.getColor()) > 0) c.drawPath(path, f);
-            if (st.getStrokeWidth() > 0 && Color.alpha(st.getColor()) > 0) c.drawPath(path, st);
-        }
-        @Override public void setAlpha(int a) { f.setAlpha(a); st.setAlpha(a); }
-        @Override public void setColorFilter(ColorFilter cf) { f.setColorFilter(cf); st.setColorFilter(cf); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
@@ -391,53 +287,27 @@ final class Metro {
     /** the button every page draws: a plain rectangle chip becomes the deck's chamfered one (draw thread only) */
     static void chip(android.graphics.Canvas c, android.graphics.Paint q, android.graphics.RectF r, float dp) {
         if (chipPath == null) chipPath = new Path();
-        ncShape(chipPath, r.left, r.top, r.right, r.bottom, 6 * dp, 2 * dp, 8 * dp);
+        under(chipPath, r.left, r.right, r.bottom);
         c.drawPath(chipPath, q);
     }
 
     /** path becomes q with its top right and bottom left corners cut by k */
-    static void cutRect(Path path, android.graphics.RectF q, float k) {
-        path.reset();
-        path.moveTo(q.left, q.top); path.lineTo(q.right - k, q.top); path.lineTo(q.right, q.top + k);
-        path.lineTo(q.right, q.bottom); path.lineTo(q.left + k, q.bottom); path.lineTo(q.left, q.bottom - k); path.close();
-    }
+    static void cutRect(Path path, android.graphics.RectF q, float k) { under(path, q.left, q.right, q.bottom); }
 
-    static Path ncShape(Path path, float l, float t, float r, float b, float k, float nt, float nl) {
-        path.reset();
-        float c = nt * 0.66f;
-        path.moveTo(l, t); path.lineTo(r - k, t); path.lineTo(r, t + k);
-        path.lineTo(r, b); path.lineTo(l + nl + nt, b); path.lineTo(l + nl, b - nt);
-        path.lineTo(l + c, b - nt); path.lineTo(l, b - nt - c);
-        path.close();
-        return path;
-    }
+    /** a square with soft corners, for a photo or an app mark */
+    static Path soft(Path path, float l, float t, float r, float b) { path.reset(); path.addRoundRect(new android.graphics.RectF(l, t, r, b), (r - l) * 0.2f, (r - l) * 0.2f, Path.Direction.CW); return path; }
 
-    static boolean nightCity(Context c) { return c != null && Prefs.of(c).getInt("msTileStyle", 1) == 1; }
+    /** what a frame used to be: the one line under it */
+    static Path under(Path path, float l, float r, float y) { path.reset(); path.moveTo(l, y); path.lineTo(r, y); return path; }
 
-    static final class Chamfer extends Drawable {
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), a = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Path path = new Path();
-        final float sw;
-        Chamfer(int col, float strokePx) {
-            sw = strokePx;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(strokePx); p.setColor(col);
-            a.setStyle(Paint.Style.STROKE); a.setStrokeWidth(strokePx); a.setColor(ACCENT);
-            a.setColor(accent(0xB0));                         // a plain tick, no glow
-        }
-        @Override protected void onBoundsChange(Rect b) {
-            float s = sw / 2 + sw * 2, l = b.left + s, t = b.top + s, r = b.right - s, bt = b.bottom - s, c = (r - l) * 0.24f;
-            path.reset();
-            path.moveTo(l, t); path.lineTo(r - c, t); path.lineTo(r, t + c); path.lineTo(r, bt); path.lineTo(l + c, bt); path.lineTo(l, bt - c); path.close();
-        }
-        @Override public void draw(Canvas cv) {
-            cv.drawPath(path, p);
-            Rect b = getBounds();
-            float s = sw / 2 + sw * 2, r = b.right - s, t = b.top + s, c = (b.width() - 2 * s) * 0.24f, g = sw * 2.2f;
-            cv.drawLine(r - c + g, t - g * 0.2f, r + g * 0.2f, t + c - g, a);   // the accent tick, just outside the cut
-        }
-        @Override public void setAlpha(int al) { p.setAlpha(al); }
-        @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    /** the line under something you can write or tap in */
+    static final class Chamfer extends android.graphics.drawable.Drawable {
+        private final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); private final float w;
+        Chamfer(int col, float w) { this.w = w; q.setColor(col); }
+        @Override public void draw(Canvas c) { android.graphics.Rect r = getBounds(); c.drawRect(r.left, r.bottom - w, r.right, r.bottom, q); }
+        @Override public void setAlpha(int a) { q.setAlpha(a); }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     static final int I_WIFI = 0, I_BT = 1, I_MOON = 2, I_RED = 3, I_GLASS = 4;
@@ -499,25 +369,6 @@ final class Metro {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** quick-access frame: accent corner brackets around a row (the app list's top match) */
-    static final class Brackets extends Drawable {
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final float len, w;
-        Brackets(float dp) { len = 12 * dp; w = 2 * dp; p.setStyle(Paint.Style.FILL); }
-        @Override public void draw(Canvas c) {
-            Rect b = getBounds();
-            p.setColor(ACCENT);
-            float l = b.left, t = b.top, r = b.right, bt = b.bottom;
-            c.drawRect(l, t, l + len, t + w, p); c.drawRect(l, t, l + w, t + len, p);
-            c.drawRect(r - len, t, r, t + w, p); c.drawRect(r - w, t, r, t + len, p);
-            c.drawRect(l, bt - w, l + len, bt, p); c.drawRect(l, bt - len, l + w, bt, p);
-            c.drawRect(r - len, bt - w, r, bt, p); c.drawRect(r - w, bt - len, r, bt, p);
-            p.setColor((ACCENT & 0xFFFFFF) | 0x14000000); c.drawRect(l, t, r, bt, p);
-        }
-        @Override public void setAlpha(int a) { p.setAlpha(a); }
-        @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-    }
 
     interface BarListener { void onBar(float v, boolean done); }
 

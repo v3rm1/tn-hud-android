@@ -459,7 +459,7 @@ final class DrawerTapeView extends View {
 
         if (sectors.isEmpty()) {
             tp.setTypeface(mono); tp.setTextSize(12 * sd); tp.setColor(Metro.DIM); tp.setTextAlign(Paint.Align.CENTER);
-            c.drawText("NO MATCHING APPS", W / 2f, H / 2f, tp);
+            c.drawText(Calm.say("NO MATCHING APPS"), W / 2f, H / 2f, tp);
             c.restore();
             return;
         }
@@ -553,7 +553,7 @@ final class DrawerTapeView extends View {
             if (rr.bottom >= 0 && rr.top <= H && railAlpha > 0.01f) {
                 int aFill = Math.round((sel ? 0x26 : 0x18) * railAlpha);
                 int aFull = Math.round(255 * railAlpha);
-                Metro.ncShape(path, rr.left, rr.top, rr.right, rr.bottom, 5 * dp, 1.5f * dp, rr.width() * 0.25f);
+                Metro.under(path, rr.left, rr.right, rr.bottom);
                 if (sel || down) {
                     p.setStyle(Paint.Style.FILL);
                     p.setColor(withAlpha(s.col, aFill));
@@ -576,7 +576,7 @@ final class DrawerTapeView extends View {
                 tp.setTextSize(10 * sd);
                 tp.setTextAlign(Paint.Align.LEFT);
                 tp.setColor(withAlpha(sel ? Metro.BRIGHT : ("NEW".equals(s.id) ? HomeData.CYAN : 0xFF4B5478), aFull));
-                c.drawText(s.code, rr.left + 8 * dp, midY - 2 * dp, tp);
+                c.drawText(Calm.say(s.code), rr.left + 8 * dp, midY - 2 * dp, tp);
 
                 tp.setTextSize(10 * sd);
                 String cnt = s.apps.size() + ("NEW".equals(s.id) ? " NEW" : "");
@@ -587,10 +587,10 @@ final class DrawerTapeView extends View {
                     p.setColor(withAlpha(s.col, Math.round(180 * railAlpha)));
                     c.drawRect(rr.left + 7 * dp, midY + 3 * dp, rr.left + 7 * dp + cw, midY + 15 * dp, p);
                     tp.setColor(withAlpha(s.col, aFull));
-                    c.drawText(cnt, rr.left + 11 * dp, midY + 12 * dp, tp);
+                    c.drawText(Calm.say(cnt), rr.left + 11 * dp, midY + 12 * dp, tp);
                 } else {
                     tp.setColor(withAlpha(0xFF3A425E, aFull));
-                    c.drawText(cnt, rr.left + 8 * dp, midY + 11 * dp, tp);
+                    c.drawText(Calm.say(cnt), rr.left + 8 * dp, midY + 11 * dp, tp);
                 }
                 railHits.add(new Object[]{new RectF(0, ry, railW - 5 * dp, ry + rItemH), i});
             }
@@ -640,17 +640,17 @@ final class DrawerTapeView extends View {
             }
             tp.setTypeface(mono); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.LEFT);
             tp.setColor(withAlpha(HomeData.RED, Math.round(135 * (1f - glitchMs / 150f))));
-            c.drawText(scr, gridX - gAmt, 16 * dp, tp);
+            c.drawText(Calm.say(scr), gridX - gAmt, 16 * dp, tp);
             tp.setColor(withAlpha(HomeData.CYAN, Math.round(165 * (1f - glitchMs / 150f))));
-            c.drawText(scr, gridX + gAmt, 16 * dp, tp);
+            c.drawText(Calm.say(scr), gridX + gAmt, 16 * dp, tp);
             tp.setColor(sec.col);
-            c.drawText(scr, gridX, 16 * dp, tp);
+            c.drawText(Calm.say(scr), gridX, 16 * dp, tp);
         } else {
             tp.setTypeface(mono); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(sec.col);
-            c.drawText(hdrText, gridX, 16 * dp, tp);
+            c.drawText(Calm.say(hdrText), gridX, 16 * dp, tp);
         }
         tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM);
-        c.drawText(sec.apps.size() + " APPS", W - 6 * dp, 16 * dp, tp);
+        c.drawText(Calm.say(sec.apps.size() + " APPS"), W - 6 * dp, 16 * dp, tp);
         p.setStyle(Paint.Style.FILL); p.setColor(0x28FFFFFF);
         c.drawRect(gridX, headerH - 4 * dp, W - 6 * dp, headerH - 3 * dp, p);
 
@@ -707,7 +707,7 @@ final class DrawerTapeView extends View {
                 c.scale(sc, sc, cr.centerX(), cr.centerY());
             }
 
-            Metro.ncShape(path, cr.left, cr.top, cr.right, cr.bottom, 7 * dp, 1.5f * dp, cr.width() * 0.26f);
+            Metro.under(path, cr.left, cr.right, cr.bottom);
             p.setStyle(Paint.Style.FILL);
             if (isLaunching) {
                 p.setColor(withAlpha(sec.col, Math.round(65 + 75 * (1f - launchT))));
@@ -726,11 +726,6 @@ final class DrawerTapeView extends View {
             p.setColor(withAlpha(borderCol, aFull));
             c.drawPath(path, p);
 
-            // Subtle 1 dp top specular highlight + corner notch for unread/NEW cards (pure-#000000 interior)
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(withAlpha((badge > 0 ? HomeData.ORANGE : (isNew ? HomeData.CYAN : sec.col)), Math.round((badge > 0 || isNew ? 160 : 55) * cardAlpha)));
-            c.drawRect(cr.left + 2 * dp, cr.top + 0.5f * dp, cr.right - 9 * dp, cr.top + 1.5f * dp, p);
-
             // Large 44 dp crisp icon
             int icoSz = Math.round(44 * dp);
             int ix = Math.round(cr.centerX() - icoSz / 2f);
@@ -741,7 +736,7 @@ final class DrawerTapeView extends View {
                 p.setStyle(Paint.Style.STROKE); p.setColor(withAlpha(sec.col, aFull));
                 c.drawRect(ix, iy, ix + icoSz, iy + icoSz, p);
                 tp.setTypeface(mono); tp.setTextSize(14 * sd); tp.setTextAlign(Paint.Align.CENTER); tp.setColor(withAlpha(sec.col, aFull));
-                c.drawText(Metro.sym(a.label), ix + icoSz / 2f, iy + icoSz * 0.65f, tp);
+                c.drawText(Calm.say(Metro.sym(a.label)), ix + icoSz / 2f, iy + icoSz * 0.65f, tp);
             } else if (!bmp.isRecycled()) {
                 iconDst.set(ix, iy, ix + icoSz, iy + icoSz);
                 bmpP.setAlpha(aFull);
@@ -752,7 +747,7 @@ final class DrawerTapeView extends View {
             // Unread badge or NEW cyan pip in top-right corner
             if (badge > 0) {
                 tp.setTypeface(mono); tp.setTextSize(10 * sd); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(withAlpha(HomeData.ORANGE, aFull));
-                c.drawText(badge > 99 ? "99+" : String.valueOf(badge), cr.right - 6 * dp, cr.top + 14 * dp, tp);
+                c.drawText(Calm.say(badge > 99 ? "99+" : String.valueOf(badge)), cr.right - 6 * dp, cr.top + 14 * dp, tp);
             } else if (isNew && !"NEW".equals(sec.id)) {
                 p.setStyle(Paint.Style.FILL); p.setColor(withAlpha(HomeData.CYAN, aFull));
                 c.drawCircle(cr.right - 9 * dp, cr.top + 10 * dp, 3 * dp, p);
@@ -828,7 +823,7 @@ final class DrawerTapeView extends View {
 
             c.save();
             c.translate(0, dy);
-            Metro.ncShape(path, barL, barT, barR, barB, 7 * dp, 1.5f * dp, (barR - barL) * 0.14f);
+            Metro.under(path, barL, barR, barB);
             p.setStyle(Paint.Style.FILL);
             p.setColor(withAlpha(0xFF000000, Math.round(255 * inT)));
             c.drawPath(path, p);
@@ -853,7 +848,7 @@ final class DrawerTapeView extends View {
                 int col = (k == 4) ? sec.col : (k == 3 ? HomeData.RED : Metro.TEXT);
                 tp.setColor(withAlpha(col, aBar));
                 String lbl = (k == 3 && l.hidden(inlineApp)) ? "SHOW" : INLINE_LABELS[k];
-                c.drawText(lbl, (xl + xr) / 2f, barT + barH * 0.58f, tp);
+                c.drawText(Calm.say(lbl), (xl + xr) / 2f, barT + barH * 0.58f, tp);
                 inlineHits.add(new Object[]{new RectF(xl, barT, xr, barB), k});
             }
             c.restore();

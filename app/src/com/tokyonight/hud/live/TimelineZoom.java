@@ -53,10 +53,10 @@ final class TimelineZoom {
                 p.setColor(HomeData.ORANGE); if (f > 0) c.drawRect(bx, top + 10 * dp, bx + bw * Math.min(1f, x.minutes / 600f > 0 ? x.minutes / 600f : 0.04f), top + 16 * dp, p);
                 tp.setTextSize(10 * sd); tp.setColor(Metro.SUB);
                 String line = x.events == 0 ? "free" : (x.minutes > 0 ? Math.round(x.minutes / 6f) / 10f + " h" : "all day") + " \u00b7 " + x.events + (x.events == 1 ? " event" : " events");
-                c.drawText(line, bx, top + 32 * dp, tp);
+                c.drawText(Calm.say(line), bx, top + 32 * dp, tp);
                 tp.setColor(Metro.DIM);
                 StringBuilder t = new StringBuilder(); for (String s0 : x.titles) t.append(t.length() > 0 ? "  \u00b7  " : "").append(s0);
-                c.drawText(tl.fit(t.toString(), bw), bx, top + 46 * dp, tp);
+                c.drawText(Calm.say(tl.fit(t.toString(), bw)), bx, top + 46 * dp, tp);
                 if (tl.zoomHits < 42) { tl.zoomHit[tl.zoomHits] = new RectF(0, top, w, top + 52 * dp); tl.zoomHitDay[tl.zoomHits++] = di; }
             }
         } else {
@@ -65,7 +65,7 @@ final class TimelineZoom {
             float cw = w / 7f, ch = 52 * dp, top0 = 40 * dp;
             String[] wd = {"M", "T", "W", "T", "F", "S", "S"};
             tp.setTextSize(10 * sd); tp.setColor(Metro.DIM); tp.setTextAlign(Paint.Align.CENTER);
-            for (int i = 0; i < 7; i++) c.drawText(wd[i], i * cw + cw / 2, 36 * dp, tp);
+            for (int i = 0; i < 7; i++) c.drawText(Calm.say(wd[i]), i * cw + cw / 2, 36 * dp, tp);
             Calendar mk = Calendar.getInstance(); int thisMonth = mk.get(Calendar.MONTH);
             for (int i = 0; i < 42; i++) {
                 long day = gs + i * 86400000L + 3600000L;
@@ -77,8 +77,8 @@ final class TimelineZoom {
                 p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(HomeData.ORANGE, Math.round((inMonth ? 0.10f + 0.7f * f : 0.04f + 0.3f * f) * 255))); if (f > 0 || inMonth) c.drawRect(q, p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, isToday ? 2 * dp : dp)); p.setColor(isToday ? Metro.ACCENT : Metro.RULE); c.drawRect(q, p);
                 tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(12 * sd); tp.setColor(inMonth ? (f > 0.5f ? 0xFF000000 : Metro.TEXT) : Metro.DIM);
-                c.drawText(String.valueOf(mk.get(Calendar.DAY_OF_MONTH)), cx0 + cw / 2, cy0 + 22 * dp, tp);
-                if (D[i].events > 0) { tp.setTextSize(10 * sd); tp.setColor(f > 0.5f ? 0xFF000000 : Metro.SUB); c.drawText(D[i].events + " ev", cx0 + cw / 2, cy0 + 38 * dp, tp); }
+                c.drawText(Calm.say(String.valueOf(mk.get(Calendar.DAY_OF_MONTH))), cx0 + cw / 2, cy0 + 22 * dp, tp);
+                if (D[i].events > 0) { tp.setTextSize(10 * sd); tp.setColor(f > 0.5f ? 0xFF000000 : Metro.SUB); c.drawText(Calm.say(D[i].events + " ev"), cx0 + cw / 2, cy0 + 38 * dp, tp); }
                 if (tl.zoomHits < 42) { tl.zoomHit[tl.zoomHits] = new RectF(cx0, cy0, cx0 + cw, cy0 + ch); tl.zoomHitDay[tl.zoomHits++] = i; }
             }
             tp.setTextAlign(Paint.Align.LEFT);

@@ -83,10 +83,10 @@ final class Boot extends View {
         int a = Math.round(fade * 255);
         c.drawColor((Math.round(fade * 0xF2) << 24));
         float m = 18 * dp, y = getHeight() * 0.28f, W = getWidth();
-        q.setTextAlign(Paint.Align.LEFT); q.setLetterSpacing(0.08f);
+        q.setTextAlign(Paint.Align.LEFT);
         q.setTextSize(11 * dp); q.setColor(alpha(Metro.ACCENT, a));
         Calendar k = Calendar.getInstance();
-        c.drawText("TN-HUD // COLD BOOT · " + new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.UK).format(k.getTime()).toUpperCase(Locale.UK), m, y, q);
+        c.drawText(Calm.say("TN-HUD // COLD BOOT · " + new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.UK).format(k.getTime()).toUpperCase(Locale.UK)), m, y, q);
         y += 30 * dp;
         q.setTextSize(12 * dp);
         int shown = (int) Math.min(L.size(), t / LINE + 1);
@@ -97,7 +97,7 @@ final class Boot extends View {
             boolean last = i == L.size() - 1;
             if (last) {
                 q.setColor(alpha((Integer) o[3], a));
-                c.drawText(lab.substring(0, Math.round(lab.length() * part)), m, y + 8 * dp, q);
+                c.drawText(Calm.say(lab.substring(0, Math.round(lab.length() * part))), m, y + 8 * dp, q);
                 break;
             }
             String head = lab + " ";
@@ -109,10 +109,10 @@ final class Boot extends View {
             float maxW = W - 2 * m - q.measureText("  [ QUEUED ]");
             while (vis.length() > 1 && q.measureText(vis) > maxW) vis = vis.substring(0, vis.length() - 2) + "…";
             q.setColor(alpha(Metro.SUB, a));
-            c.drawText(vis, m, y, q);
+            c.drawText(Calm.say(vis), m, y, q);
             if (part >= 1 && !st.isEmpty()) {
                 q.setTextAlign(Paint.Align.RIGHT); q.setColor(alpha((Integer) o[3], a));
-                c.drawText("[ " + st + " ]", W - m, y, q);
+                c.drawText(Calm.say("[ " + st + " ]"), W - m, y, q);
                 q.setTextAlign(Paint.Align.LEFT);
             }
             y += 22 * dp;

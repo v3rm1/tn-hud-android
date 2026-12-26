@@ -16,8 +16,10 @@ class Threaded extends LinearLayout {
 
     @Override protected void dispatchDraw(Canvas c) {
         DayThread.Marks m = new DayThread.Marks(); if (beside != null) beside.read(m); long now = System.currentTimeMillis();
-        if (thread.draw(c, p, AT * dp, 0, getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? 23 : last, Motion.on(getContext()), dp, Motion.now())) postInvalidateOnAnimation();
+        if (thread.draw(c, p, AT * dp, 0, getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? 23 : last, Motion.on(getContext()), dp, Motion.now())) { if (thread.quietly) postInvalidateDelayed(40); else postInvalidateOnAnimation(); }
         super.dispatchDraw(c);
     }
-    @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) { thread.stir(); invalidate(); } }
+    @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) { thread.grow(); invalidate(); } }
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && Motion.on(getContext())) { thread.pluck(e.getY(), dp); invalidate(); } return super.dispatchTouchEvent(e); }
 }

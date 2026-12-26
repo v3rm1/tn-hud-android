@@ -64,12 +64,12 @@ public class InsightAct extends Activity {
     int px(float v) { return Math.round(v * dp); }
 
     TextView t(String s, float sz, int col0, Typeface tf) {
-        TextView v = new TextView(this); v.setText(s); v.setTextColor(col0); v.setTypeface(tf);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sz); v.setLetterSpacing(tf == MetroShade.mono(this) ? 0.08f : 0);
+        TextView v = new TextView(this); v.setText(Calm.say(s)); v.setTextColor(col0); v.setTypeface(tf);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sz);
         return v;
     }
 
-    void head(String s) { TextView h = Deck.head(this, s.toUpperCase(Locale.getDefault())); col.addView(h); SubAppChrome.foldHead(this, h, s); }
+    void head(String s) { TextView h = Deck.head(this, s); col.addView(h); SubAppChrome.foldHead(this, h, s); }
     void note(String s) { TextView n = t(s, 13, Metro.SUB, MetroShade.light); n.setPadding(0, 0, 0, px(6)); col.addView(n); }
 
     TextView row(String left, String right) {
@@ -83,7 +83,7 @@ public class InsightAct extends Activity {
     }
 
     TextView button(String s, View.OnClickListener l) {
-        TextView b = t(s.toUpperCase(Locale.getDefault()), 11, Metro.ACCENT, MetroShade.mono(this));
+        TextView b = t(s, 14, Metro.ACCENT, MetroShade.mono(this));
         b.setPadding(px(12), px(9), px(14), px(9));
         b.setBackground(new Glass.Cut(0, Metro.ACCENT, px(7), Math.max(1, px(1)), 0, 0, 0));
         b.setOnClickListener(l);
@@ -111,7 +111,7 @@ public class InsightAct extends Activity {
             }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         String nm = PAGES[k].toLowerCase(java.util.Locale.ROOT);
-        if (title != null && !nm.contentEquals(title.getText())) { if (title.getText().length() == 0) title.setText(nm); else Metro.decode(title, nm, 0); }
+        if (title != null && !nm.contentEquals(title.getText())) { if (title.getText().length() == 0) title.setText(nm); else title.setText(nm); }
         col.removeAllViews();
         final TextView wait = t("reading…", 13, Metro.SUB, MetroShade.light); col.addView(wait);
         Bg.thread(new Runnable() { public void run() {
@@ -179,7 +179,7 @@ public class InsightAct extends Activity {
                 row(u.label, ps.toString().toUpperCase(Locale.ROOT));
                 if (Priv.ready()) col.addView(button("Revoke " + ps, new View.OnClickListener() { public void onClick(final View v) {
                     new Glass(InsightAct.this, true, null).message("Revoke for " + u.label, "Takes back " + ps + ". " + u.label + " asks again the next time it needs it.", new String[]{"Cancel", "Revoke"}, new Glass.Pick() { public void on(int w) {
-                        if (w == 1) Privacy.revoke(u, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { ((TextView) v).setText("REVOKED"); v.setEnabled(false); } }); } });
+                        if (w == 1) Privacy.revoke(u, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { ((TextView) v).setText(Calm.say("REVOKED")); v.setEnabled(false); } }); } });
                     } }).show();
                 } }));
             }
@@ -305,7 +305,7 @@ public class InsightAct extends Activity {
                 col.addView(button((on ? "Turn off " : "Turn on ") + fp[2], new View.OnClickListener() { public void onClick(View v) {
                     sp.edit().putBoolean(fp[1], !on).apply();
                     if (fp[1].equals("gfOn")) Fences.arm(InsightAct.this);
-                    ((TextView) v).setText(on ? fp[2].toUpperCase(Locale.getDefault()) + " OFF" : fp[2].toUpperCase(Locale.getDefault()) + " ON"); v.setEnabled(false);
+                    ((TextView) v).setText(Calm.say(on ? fp[2].toUpperCase(Locale.getDefault()) + " OFF" : fp[2].toUpperCase(Locale.getDefault()) + " ON")); v.setEnabled(false);
                 } }));
             }
         }
@@ -367,10 +367,10 @@ public class InsightAct extends Activity {
         col.addView(button(label, new View.OnClickListener() { public void onClick(final View v) {
             new Glass(InsightAct.this, true, null).message("Delete " + L.size() + " files", "They are removed from the phone for good (not to a bin).", new String[]{"Cancel", "Delete"}, new Glass.Pick() { public void on(int w) {
                 if (w != 1) return;
-                ((TextView) v).setText("DELETING…");
+                ((TextView) v).setText(Calm.say("DELETING…"));
                 Bg.thread(new Runnable() { public void run() {
                     final int n = Care.delete(InsightAct.this, L);
-                    runOnUiThread(new Runnable() { public void run() { ((TextView) v).setText(n + " DELETED"); v.setEnabled(false); } });
+                    runOnUiThread(new Runnable() { public void run() { ((TextView) v).setText(Calm.say(n + " DELETED")); v.setEnabled(false); } });
                 } }).start();
             } }).show();
         } }));

@@ -914,8 +914,6 @@ final class MetroStart {
     /** the panel is open (the launcher's) */
     boolean sysOpen() { return l != null && l.panelOpen(); }
 
-    /** the cyberpunk layer (pref msCyber, on by default): a soft halo on big type, the panel's neon edge */
-    boolean cyber() { return sp.getBoolean("msCyber", true); }
 
     void openSys() {
         MetroShade.sysWanted = true;                               // the panel opens with SYS unfolded

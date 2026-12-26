@@ -32,13 +32,24 @@ final class DayThread {
 
     static float hour(long t) { java.util.Calendar k = java.util.Calendar.getInstance(); k.setTimeInMillis(t); return k.get(java.util.Calendar.HOUR_OF_DAY) + k.get(java.util.Calendar.MINUTE) / 60f; }
 
-    /** a run through it, as when the home comes back */
-    void stir() { wake = 1; }
+    /** it runs down from the top, as when a page opens or the home comes back */
+    void grow() { from = -1; growing = true; wake = 1; }
+
+    /** a finger beside it: plucked there, the strands swing out and back */
+    void pluck(float y, float dp) { if (!made) return; for (int j = 0; j < MANY; j++) for (int i = 0; i < N; i++) { float d = (yOf(i) - y) / (46 * dp); v[j][i] += (j - 1.5f) * 150 * dp * (float) Math.exp(-d * d); } }
+
+    private boolean growing; private long from; private float top, foot; boolean quietly;       // quietly: only swaying, a slower beat will do
+    private float yOf(int i) { return top + (foot - top) * i / (N - 1); }
+
+    /** how much an event so many minutes off parts the thread: hours away hardly, a quarter of an hour fully (pure) */
+    static float pull(long min) { return min < 0 ? 0.2f : min <= 15 ? 1 : min <= 60 ? 1 - 0.45f * (min - 15) / 45f : min <= 240 ? 0.55f - 0.35f * (min - 60) / 180f : 0.2f; }
 
     /** at x from y0 to y1; first, last: the hours its ends stand for. True while it moves. */
     boolean draw(Canvas c, Paint p, float x, float y0, float y1, Marks m, float first, float last, boolean fx, float dp, long now) {
         if (y1 - y0 < 4 * dp) return false;
+        top = y0; foot = y1; boolean near = false; for (float[] k : m.at) near |= k[2] > 0.97f; if (near) wake = Math.max(wake, 0.3f);      // it stays restless beside what is due now
         float dt = at < 0 ? 0.016f : Math.min(0.034f, Math.max(0, now - at) / 1000f), move = 0; at = now; wake *= (float) Math.exp(-dt * 0.9);
+        if (growing) { if (from < 0) from = now; } float down = !fx || !growing ? 1 : Motion.out((now - from) / 640f); if (down >= 1) growing = false; c.save(); c.clipRect(x - 30 * dp, y0 - 4 * dp, x + 30 * dp, y0 + (y1 - y0) * down + 2 * dp);
         colour(m, y0, y1, first, last); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setShader(shade);
         for (int j = MANY - 1; j >= 0; j--) {
             float k = 120 - 20 * j, d = 12 - 1.4f * j; path.rewind(); float px = 0, py = 0;
@@ -51,8 +62,8 @@ final class DayThread {
             }
             path.lineTo(px, py); p.setStrokeWidth((j == 0 ? 2f : 1.2f) * dp); p.setColor(0xFFFFFFFF); p.setAlpha(new int[]{255, 178, 128, 90}[j]); c.drawPath(path, p);
         }
-        made = true; p.setShader(null); p.setAlpha(255); p.setStrokeCap(Paint.Cap.BUTT);
-        return fx && (move > 0.6f * dp || wake > 0.03f && !m.at.isEmpty());
+        made = true; c.restore(); p.setShader(null); p.setAlpha(255); p.setStrokeCap(Paint.Cap.BUTT); quietly = !growing && move < 14 * dp;
+        return fx && (growing || move > 0.6f * dp || wake > 0.03f && !m.at.isEmpty());
     }
 
     /** each mark's hour at its middle, the ends' at the ends */

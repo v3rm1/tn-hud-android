@@ -14,7 +14,7 @@ final class HomeNow extends HomeView {
     private final Runnable tick = new Runnable() { public void run() { refresh(false); } };
 
     @Override void refresh(boolean force) {
-        int was = Math.round(now.height(sd)); now.set(NowPick.all(ms.l, ms, HudBus.data, System.currentTimeMillis(), false), Motion.now()); setContentDescription(now.said());
+        int was = Math.round(now.height(sd)); now.set(NowPick.all(ms.l, ms, HudBus.data, System.currentTimeMillis(), ms.homeView instanceof HomeTimeline ? ((HomeTimeline) ms.homeView).plain.untilNext() : -1, false), Motion.now()); setContentDescription(now.said());
         removeCallbacks(tick); if (isShown()) postDelayed(tick, now.all.isEmpty() || !now.all.get(0).key.startsWith("stage") ? 10000 : 1000);
         if (Math.round(now.height(sd)) != was) requestLayout(); invalidate();
     }

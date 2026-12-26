@@ -191,14 +191,14 @@ final class Topo {
             float x = (float) ((lon - m.lon0) / (m.lon1 - m.lon0) * m.w);
             boolean idx = Math.round(lon / step) % 5 == 0;
             lp.setColor(Palette.alpha(col, idx ? 0x70 : 0x30)); cv.drawLine(x, 0, x, m.h, lp);
-            tp.setColor(Palette.alpha(col, 0xA0)); cv.drawText(String.format(Locale.US, "%." + dec + "f\u00b0E", lon), x + 3 * dpx, 40 * dpx, tp);
+            tp.setColor(Palette.alpha(col, 0xA0)); cv.drawText(Calm.say(String.format(Locale.US, "%." + dec + "f\u00b0E", lon)), x + 3 * dpx, 40 * dpx, tp);
         }
         double[] bars = {50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000};   // the scale bar: the longest of these under a quarter of the width
         double bm = bars[0];
         for (double b : bars) if (b / mpp <= m.w / 4.0) bm = b;
         float bx = 12 * dpx, by = m.h - 70 * dpx, bl = (float) (bm / mpp);
         lp.setColor(Palette.alpha(col, 0xC0)); cv.drawLine(bx, by, bx + bl, by, lp); cv.drawLine(bx, by - 3 * dpx, bx, by + 3 * dpx, lp); cv.drawLine(bx + bl, by - 3 * dpx, bx + bl, by + 3 * dpx, lp);
-        tp.setColor(Palette.alpha(col, 0xC0)); cv.drawText(bm >= 1000 ? (int) (bm / 1000) + " KM" : (int) bm + " M", bx, by - 6 * dpx, tp);
+        tp.setColor(Palette.alpha(col, 0xC0)); cv.drawText(Calm.say(bm >= 1000 ? (int) (bm / 1000) + " KM" : (int) bm + " M"), bx, by - 6 * dpx, tp);
     }
 
     /** the map's one colour: the Tokyo Night slate grey with 30 % of the accent */
@@ -235,7 +235,7 @@ final class Topo {
                     float x = (float) ((t.lon[mi] - lon0) / (lon1 - lon0) * w), y = (float) ((lat1 - t.lat[mi]) / (lat1 - lat0) * h);
                     String nm = t.name.toUpperCase(Locale.getDefault());
                     float labX = y > 20 && y < h - 10 ? place(taken, tl, nm, x + 3, y - 3, w, h) : Float.NaN;
-                    if (!Float.isNaN(labX)) cv.drawText(nm, labX, y - 3, tl);
+                    if (!Float.isNaN(labX)) cv.drawText(Calm.say(nm), labX, y - 3, tl);
                 }
             }
         } catch (Throwable ignored) { }
@@ -503,7 +503,7 @@ final class Topo {
         p.setColor((accent & 0x00FFFFFF) | (Math.round(255 * alpha) << 24));
         boolean left = x + 12 * dp + p.measureText(t) > W;
         p.setTextAlign(left ? Paint.Align.RIGHT : Paint.Align.LEFT);
-        cv.drawText(t, left ? x - 12 * dp : x + 12 * dp, y + 4 * dp, p);
+        cv.drawText(Calm.say(t), left ? x - 12 * dp : x + 12 * dp, y + 4 * dp, p);
         p.setTextAlign(Paint.Align.LEFT);
     }
 

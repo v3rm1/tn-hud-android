@@ -53,8 +53,8 @@ public class RoutinesAct extends Activity {
 
         body.addView(SubAppChrome.header(this, "ROUTINES", HomeData.VIOLET, null));
         TextView sub0 = new TextView(this);
-        sub0.setText("AUTOMATION & PRIVACY MATRIX");
-        sub0.setTextSize(10f); sub0.setLetterSpacing(0.14f); sub0.setTextColor(Metro.DIM); sub0.setTypeface(mono);
+        sub0.setText(Calm.say("AUTOMATION & PRIVACY MATRIX"));
+        sub0.setTextSize(10f); sub0.setTextColor(Metro.DIM); sub0.setTypeface(mono);
         sub0.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         body.addView(sub0);
         if (!Priv.ready()) {
@@ -281,7 +281,7 @@ public class RoutinesAct extends Activity {
             final int idx = i;
             ScheduleRule.Rule r = sch.get(i);
             String days = "12345".equals(r.days) ? "Mon-Fri" : "1234567".equals(r.days) ? "Daily" : r.days;
-            addRow(r.name + "  [" + (r.on ? "ON" : "OFF") + "]",
+            addRow(r.name + ", " + (r.on ? "on" : "off"),
                     ScheduleRule.hm(r.startMin) + "-" + ScheduleRule.hm(r.endMin) + " · " + days + " · " + r.mode.toUpperCase(Locale.ROOT) + "  (tap: toggle)",
                     r.on ? Metro.ACCENT : Metro.DIM,
                     new Runnable() { public void run() {
@@ -365,7 +365,7 @@ public class RoutinesAct extends Activity {
     private void addSection(String name) { SubAppChrome.section(this, body, name); }
 
     private void addToggle(String title, String sub, boolean on, final Runnable click) {
-        addRow(title + "  [" + (on ? "ON" : "OFF") + "]", sub, on ? Metro.ACCENT : Metro.DIM, click);
+        addRow(title + ", " + (on ? "on" : "off"), sub, on ? Metro.ACCENT : Metro.DIM, click);
     }
 
     private void addRow(String title, String sub, int titleCol, final Runnable click) {
@@ -389,7 +389,6 @@ public class RoutinesAct extends Activity {
         t.setText(label);
         t.setTypeface(mono);
         t.setTextSize(10f);
-        t.setLetterSpacing(0.08f);
         int tinted = SubAppChrome.nightTint(this, col);
         t.setTextColor(tinted);
         t.setPadding(Math.round(8 * dp), Math.round(5 * dp), Math.round(8 * dp), Math.round(5 * dp));

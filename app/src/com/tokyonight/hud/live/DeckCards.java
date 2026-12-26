@@ -25,15 +25,14 @@ final class DeckCards {
     /** the one empty, loading or waiting state: a card with a mono label over the message, at y */
     static float state(Canvas c, Paint q, float dp, float w, float y, String label, String body) {
         float m = 16 * dp, x0 = 8 * dp, x1 = w - 8 * dp;
-        q.setStyle(Paint.Style.FILL); q.setTypeface(android.graphics.Typeface.DEFAULT); q.setTextSize(10 * dp); q.setLetterSpacing(0.12f);
+        q.setStyle(Paint.Style.FILL); q.setTypeface(android.graphics.Typeface.DEFAULT); q.setTextSize(13 * dp);
         q.setColor(Metro.ACCENT); q.setTextAlign(Paint.Align.LEFT);
-        c.drawText(label, m, y + 24 * dp, q);
-        q.setLetterSpacing(0);
+        c.drawText(Calm.say(label), m, y + 24 * dp, q);
         q.setTypeface(MetroShade.light); q.setTextSize(14 * dp); q.setColor(Metro.SUB);
         float ty = y + 48 * dp;
         for (String s : Postcard.wrap(q, body == null ? "" : body, w - 2 * m)) { c.drawText(s, m, ty, q); ty += 19 * dp; }
         Path p = new Path();
-        Metro.ncShape(p, x0, y, x1, ty - 6 * dp, 8 * dp, 2 * dp, (x1 - x0) * 0.3f);
+        Metro.under(p, x0, x1, ty - 6 * dp);
         q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(Metro.LINE);
         c.drawPath(p, q);
         q.setStyle(Paint.Style.FILL);
@@ -52,10 +51,9 @@ final class DeckCards {
         if (!on) return;
         on = false;
         Paint.Style st = q.getStyle(); float sw = q.getStrokeWidth(); int col = q.getColor();
-        Metro.ncShape(path, x0, top, x1, Math.max(top + 24 * dp, bottom), 8 * dp, 2 * dp, (x1 - x0) * 0.3f);
+        Metro.under(path, x0, x1, Math.max(top + 24 * dp, bottom));
         q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(Metro.LINE);
         cv.drawPath(path, q);
-        Metro.lit(cv, path, Metro.ACCENT, dp, q);
         q.setStyle(st); q.setStrokeWidth(sw); q.setColor(col);
     }
 }

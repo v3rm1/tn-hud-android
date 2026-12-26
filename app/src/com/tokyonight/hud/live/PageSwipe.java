@@ -60,7 +60,7 @@ final class PageSwipe {
 
     /** the pair of motions every page change uses: the title decodes, the content slides in (parallax) */
     static void change(android.widget.TextView title, CharSequence name, View content, int dir, float dp) {
-        if (title != null) Metro.decode(title, name, 0);
+        if (title != null) title.setText(name);
         if (content != null && dir != 0) {
             content.setTranslationX(dir * 56 * dp);
             content.animate().translationX(0).setDuration(Motion.dur(content.getContext(), 280)).setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start();

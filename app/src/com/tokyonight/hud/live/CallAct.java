@@ -103,13 +103,6 @@ public class CallAct extends Activity implements App.FullBleed {
             Call ring = ringing();
             boolean incoming = ring != null;
             int col = incoming ? Metro.ACCENT : st == Call.STATE_HOLDING ? Metro.ORANGE : Metro.GREEN;
-            // Tactical L-shaped viewport corner brackets
-            float bm = 14 * dp, bl = 18 * dp;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, 1.5f * dp)); p.setColor((col & 0xFFFFFF) | 0x88000000);
-            c.drawLine(bm, bm + bl, bm, bm, p); c.drawLine(bm, bm, bm + bl, bm, p);
-            c.drawLine(W - bm - bl, bm, W - bm, bm, p); c.drawLine(W - bm, bm, W - bm, bm + bl, p);
-            c.drawLine(bm, H - bm - bl, bm, H - bm, p); c.drawLine(bm, H - bm, bm + bl, H - bm, p);
-            c.drawLine(W - bm - bl, H - bm, W - bm, H - bm, p); c.drawLine(W - bm, H - bm - bl, W - bm, H - bm, p);
             p.setStyle(Paint.Style.FILL);
             Call shown = incoming ? ring : call;
             int legs = shown.getChildren() == null ? 0 : shown.getChildren().size();
@@ -139,7 +132,7 @@ public class CallAct extends Activity implements App.FullBleed {
             }
             float off = (float) (2.2 * dp * (0.5 + 0.5 * Math.sin(t / 260.0)));
             for (int i = 0; i < parts.size(); i++) {
-                String pt = NcPlate.decode(parts.get(i), t);
+                String pt = parts.get(i);
                 float y = 276 * dp + i * nsz * dp;
                 np.text(c, pt, x - off, y, nsz, MetroShade.light, 0x9900E5FF);
                 np.text(c, pt, x + off, y, nsz, MetroShade.light, 0x99FF2A6D);
@@ -167,7 +160,7 @@ public class CallAct extends Activity implements App.FullBleed {
                 tp.setTextSize(16 * getResources().getDisplayMetrics().scaledDensity);
                 tp.setColor(Metro.GREEN);
                 tp.setFontFeatureSettings("tnum");
-                c.drawText(String.format(Locale.US, "%02d:%02d", s / 60, s % 60) + (lines > 1 ? "   \u00b7 " + (lines - 1) + " ON HOLD" : ""), x, sy, tp);
+                c.drawText(Calm.say(String.format(Locale.US, "%02d:%02d", s / 60, s % 60) + (lines > 1 ? "   \u00b7 " + (lines - 1) + " ON HOLD" : "")), x, sy, tp);
             }
             float ph = 92 * dp, gap = 14 * dp, bottom = H - 64 * dp;
             if (incoming) {

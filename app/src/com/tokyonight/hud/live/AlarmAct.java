@@ -81,15 +81,13 @@ public class AlarmAct extends Activity {
         final float dp; final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG); final android.graphics.Path path = new android.graphics.Path();
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); q.setFontFeatureSettings("tnum"); }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, boolean mono) {
+        void text(Canvas c, String s, float x, float y, float sz, int col, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
             q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(Paint.Align.CENTER);
-            q.setLetterSpacing(mono ? 0.14f : 0f);
             c.drawText(s, x, y, q);
-            q.setLetterSpacing(0f);
         }
 
-        void plate(Canvas c, float l, float t0, float r, float b, int col, String lbl, String sub) {
-            Metro.ncShape(path, l, t0, r, b, 10 * dp, 2 * dp, (r - l) * 0.25f);
+        void plate(Canvas c, float l, float t0, float r, float b, int col, String lbl, String sub) { lbl = Calm.say(lbl);
+            Metro.under(path, l, r, b);
             q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawPath(path, q);
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, 1.4f * dp)); q.setColor(col); c.drawPath(path, q);
             text(c, lbl, (l + r) / 2f, (t0 + b) / 2f - 2 * dp, 14, col, true);
@@ -99,12 +97,6 @@ public class AlarmAct extends Activity {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h0 = getHeight();
             int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
-            float bm = 16 * dp, bl = 18 * dp;
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, 1.5f * dp)); q.setColor((acc & 0xFFFFFF) | 0x88000000);
-            c.drawLine(bm, bm + bl, bm, bm, q); c.drawLine(bm, bm, bm + bl, bm, q);
-            c.drawLine(w - bm - bl, bm, w - bm, bm, q); c.drawLine(w - bm, bm, w - bm, bm + bl, q);
-            c.drawLine(bm, h0 - bm - bl, bm, h0 - bm, q); c.drawLine(bm, h0 - bm, bm + bl, h0 - bm, q);
-            c.drawLine(w - bm - bl, h0 - bm, w - bm, h0 - bm, q); c.drawLine(w - bm, h0 - bm - bl, w - bm, h0 - bm, q);
 
             text(c, "TN-HUD // EARLY ALARM", w / 2, 64 * dp, 11, acc, true);
             text(c, new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date()), w / 2, h0 * 0.30f, 76, 0xFFFFFFFF, false);

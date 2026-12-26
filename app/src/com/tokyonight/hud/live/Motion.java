@@ -20,18 +20,15 @@ import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 
 /**
- * Motion, in the command-centre style: short, eased, with a little glitch. Everything here is off when motion is calmed
- * (Metro.calm: pref msCalm, or Android's animations removed) or while you are in a hurry (Metro.calmUntil), and with
- * pref fxMotion off.
- *   boot      a shared clock the home's views read as they draw: rings sweep in, text decodes, cards and rows slide in
- *             one after another (boot()). Started when the home is shown
- *             and when its view changes.
+ * Motion: everything comes out of the day's thread and goes back to it. The thread runs down first, then what hangs on it slides out
+ * from the left one after another and settles on a spring; closing, it draws back. A tap plucks the thread beside it (DayThread).
+ * Off when motion is calmed (Metro.calm: pref msCalm, or Android's animations removed), while you are in a hurry (Metro.calmUntil),
+ * and with pref fxMotion off.
+ *   boot      a shared clock the home's views read as they draw. Started when the home is shown and when its view changes.
  *   Ease      a value that eases to its new target (the dial's rings).
- *   changed   a value that changed decodes and flashes for a moment (since(), q()).
- *   frameIn   a panel's contents arrive one after another with a jitter; collapse folds it to a line and away.
- *   target    an app's launch: brackets close on what was tapped, a chromatic split, then the app.
- *   Frame     the panel shape: a rectangle with two cut corners (top right, bottom left), filled and / or outlined,
- *             with corner ticks if asked; draws in along its outline (progress).
+ *   changed   a value that changed is bright for a moment (since(), q()).
+ *   frameIn   a page's or a sheet's contents arrive; collapse takes them away.
+ *   target    an app's launch: a line runs along under what was tapped, then the app.
  */
 final class Motion {
     private Motion() { }
@@ -92,20 +89,8 @@ final class Motion {
         return (float) (0.725 + 0.275 * Math.sin(phase * 2.0 * Math.PI));
     }
 
-    /** staggered 25 ms fade + 8 dp slide-up card reveal on sub-app open (gated on Motion.on) */
-    static void stagger(ViewGroup box) {
-        if (box == null || !on(box.getContext())) return;
-        float dp = box.getResources().getDisplayMetrics().density;
-        int n = Math.min(12, box.getChildCount());
-        DecelerateInterpolator dec = new DecelerateInterpolator(2f);
-        for (int i = 0; i < n; i++) {
-            View child = box.getChildAt(i);
-            if (child == null || child.getVisibility() != View.VISIBLE) continue;
-            child.setAlpha(0f);
-            child.setTranslationY(8 * dp);
-            child.animate().alpha(1f).translationY(0f).setStartDelay(i * 25L).setDuration(130L).setInterpolator(dec).start();
-        }
-    }
+    /** a page's parts arrive as it opens */
+    static void stagger(ViewGroup box) { frameIn(box, 0); }
 
     /**
      * An odometer: the text centred on x at baseline y, each digit that differs from the one in `was` (aligned from the
@@ -136,16 +121,6 @@ final class Motion {
         }
         tp.setTextAlign(al);
     }
-
-    /** a glitch offset in px while q < 0.7: a few hard jumps, then still */
-    static float jitter(float q, float px, int salt) {
-        if (q >= 0.7f || q <= 0) return 0;
-        long f = (now() / 40) * 31 + salt * 17;
-        return ((f * 1103515245L + 12345L) >>> 16) % 3 - 1 == 0 ? 0 : (((f >>> 3) & 1) == 0 ? -px : px) * (1 - q);
-    }
-
-    /** s scrambled up to q (0..1), resolving left to right */
-    static String decode(String s, float q) { return q >= 1 || s == null ? s : Metro.scramble(s, q, now() / 45); }
 
     // ================================================================ changes
 
@@ -199,50 +174,29 @@ final class Motion {
 
     // ================================================================ panels
 
-    /** a panel's children arrive one after another: from a little below, fading in, with a sideways jitter */
+    /** the way everything settles: past its place by a few percent, then on it */
+    static final android.animation.TimeInterpolator SETTLE = new android.animation.TimeInterpolator() { public float getInterpolation(float q) { return spring(q); } };
+
+    /** what hangs on the thread slides out of it, one after another */
     static void frameIn(View panel, long after) {
         if (!(panel instanceof ViewGroup) || !on(panel.getContext())) return;
-        ViewGroup g = (ViewGroup) panel;
-        float dp = panel.getResources().getDisplayMetrics().density;
-        int k = 0;
+        ViewGroup g = (ViewGroup) panel; float dp = panel.getResources().getDisplayMetrics().density; int k = 0;
         for (int i = 0; i < g.getChildCount(); i++) {
-            final View v = g.getChildAt(i);
-            if (v.getVisibility() != View.VISIBLE) continue;
-            v.animate().cancel();
-            v.setAlpha(0f); v.setTranslationY(10 * dp);
-            final long delay = after + Math.min(8, k++) * 32L;
-            v.animate().alpha(1f).translationY(0).setStartDelay(delay).setDuration(220).setInterpolator(new DecelerateInterpolator(2f)).start();
-            glitchX(v, delay, 3 * dp);
+            final View v = g.getChildAt(i); if (v.getVisibility() != View.VISIBLE) continue;
+            v.animate().cancel(); v.setAlpha(0f); v.setTranslationX(-20 * dp);
+            v.animate().alpha(1f).translationX(0).setStartDelay(after + Math.min(10, k++) * 28L).setDuration(420).setInterpolator(SETTLE).start();
         }
     }
 
-    /** a few sideways jumps of v, settling */
-    static void glitchX(final View v, long delay, final float px) {
-        ValueAnimator a = ValueAnimator.ofFloat(0, 1);
-        a.setStartDelay(delay); a.setDuration(180);
-        final int salt = System.identityHashCode(v);
-        a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(ValueAnimator x) {
-            v.setTranslationX(jitter((Float) x.getAnimatedValue(), px, salt));
-        } });
-        a.addListener(new AnimatorListenerAdapter() { @Override public void onAnimationEnd(Animator x) { v.setTranslationX(0); } });
-        a.start();
-    }
-
-    /** a panel folds to a line across its middle, the line shrinks to nothing, then end runs (and the panel is put back) */
+    /** v draws back into the thread, then end runs (and v is put back) */
     static void collapse(final View v, final Runnable end) {
-        v.animate().cancel();
-        v.setPivotX(v.getWidth() / 2f); v.setPivotY(v.getHeight() / 2f);
-        v.animate().scaleY(0.012f).setDuration(120).setInterpolator(new AccelerateInterpolator(1.6f)).withEndAction(new Runnable() { public void run() {
-            v.animate().scaleX(0f).alpha(0.4f).setDuration(90).setInterpolator(new AccelerateInterpolator()).withEndAction(new Runnable() { public void run() {
-                if (end != null) end.run();
-                v.setScaleX(1f); v.setScaleY(1f); v.setAlpha(1f);
-            } }).start();
-        } }).start();
+        v.animate().cancel(); float dp = v.getResources().getDisplayMetrics().density;
+        v.animate().translationX(-26 * dp).alpha(0f).setDuration(150).setInterpolator(new AccelerateInterpolator(1.4f)).withEndAction(new Runnable() { public void run() { if (end != null) end.run(); v.setTranslationX(0); v.setAlpha(1f); } }).start();
     }
 
     // ================================================================ an app's launch
 
-    /** brackets close on v, a chromatic split, then go runs (about 150 ms in); off, go runs at once */
+    /** a line runs along under what was tapped, then go (about 150 ms in); off, go runs at once */
     static void target(Activity act, View v, final Runnable go) {
         if (act == null || v == null || !v.isAttachedToWindow() || !on(act)) { go.run(); return; }
         MetroFx.sound(act, MetroFx.TICK);                              // the lock-on click
@@ -253,25 +207,9 @@ final class Motion {
         final float dp = act.getResources().getDisplayMetrics().density;
         final Drawable d = new Drawable() {
             final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            final RectF o = new RectF(); final Path path = new Path();
-            @Override public void draw(Canvas c) {
-                float q = getLevel() / 10000f, e = out(q / 0.6f), grow = (1 - e) * 22 * dp, arm = Math.min(12 * dp, Math.min(r.width(), r.height()) / 3);
-                o.set(r.left - grow - 4 * dp, r.top - grow - 4 * dp, r.right + grow + 4 * dp, r.bottom + grow + 4 * dp);
-                if (q > 0.55f) {                                     // the chromatic split, then the lock-on fill
-                    float s = (q - 0.55f) / 0.45f, off = (1 - s) * 4 * dp;
-                    p.setStyle(Paint.Style.FILL);
-                    p.setColor(0x33F7768E); c.drawRect(r.left - off, r.top, r.right - off, r.bottom, p);
-                    p.setColor(0x337DCFFF); c.drawRect(r.left + off, r.top, r.right + off, r.bottom, p);
-                    p.setColor(Metro.accent(Math.round(0x30 * s))); c.drawRect(r, p);
-                }
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * dp); p.setStrokeCap(Paint.Cap.SQUARE);
-                p.setColor(Metro.accent(Math.round(255 * Math.min(1, q * 3))));
-                path.reset();
-                path.moveTo(o.left, o.top + arm); path.lineTo(o.left, o.top); path.lineTo(o.left + arm, o.top);
-                path.moveTo(o.right - arm, o.top); path.lineTo(o.right, o.top); path.lineTo(o.right, o.top + arm);
-                path.moveTo(o.right, o.bottom - arm); path.lineTo(o.right, o.bottom); path.lineTo(o.right - arm, o.bottom);
-                path.moveTo(o.left + arm, o.bottom); path.lineTo(o.left, o.bottom); path.lineTo(o.left, o.bottom - arm);
-                c.drawPath(path, p);
+           
+            @Override public void draw(Canvas c) {                       // a line runs along under it, from the thread
+                float q = out(getLevel() / 10000f); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(2.2f * dp); p.setColor(Metro.ACCENT); c.drawLine(r.left, r.bottom, r.left + r.width() * q, r.bottom, p);
             }
             @Override protected boolean onLevelChange(int level) { return true; }
             @Override public void setAlpha(int al) { p.setAlpha(al); }
@@ -306,18 +244,14 @@ final class Motion {
             cut = cutPx; sw = strokePx; tick = tickPx;
         }
 
-        @Override protected void onBoundsChange(Rect b) {
-            float h = sw / 2, l = b.left + h, t = b.top + h, r = b.right - h, bt = b.bottom - h, k = Math.min(cut, Math.min(r - l, bt - t) / 3);
-            path.reset();
-            path.moveTo(l, t); path.lineTo(r - k, t); path.lineTo(r, t + k); path.lineTo(r, bt); path.lineTo(l + k, bt); path.lineTo(l, bt - k); path.close();
-        }
+        @Override protected void onBoundsChange(Rect b) { Metro.under(path, b.left, b.right, b.bottom - sw / 2); }
 
         @Override public void draw(Canvas c) {
-            if (f.getColor() != 0) c.drawPath(path, f);
+            if (f.getColor() != 0) c.drawRect(getBounds(), f);
             if (sw > 0 && s.getColor() != 0) {
                 if (progress >= 1) {
                     c.drawPath(path, s);
-                    if ((s.getColor() >>> 24) >= 0x70) { if (litP == null) litP = new Paint(Paint.ANTI_ALIAS_FLAG); Metro.lit(c, path, s.getColor() | 0xFF000000, Math.max(0.6f, sw), litP); }   // the lit edge
+                    if ((s.getColor() >>> 24) >= 0x70) { if (litP == null) litP = new Paint(Paint.ANTI_ALIAS_FLAG); }   // the lit edge
                 }
                 else {
                     android.graphics.PathMeasure pm = new android.graphics.PathMeasure(path, true);

@@ -116,10 +116,9 @@ final class LifeFace {
         p.setColor(0xCC000000);
         cv.drawRect(m - 8 * dp, H - 92 * dp, m + 190 * dp, H - 22 * dp, p);
         p.setTypeface(MetroShade.light); p.setTextSize(40 * dp); p.setColor(tc); p.setTextAlign(Paint.Align.LEFT);
-        cv.drawText(String.format(Locale.US, "%02d:%02d", k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE)), m, H - 50 * dp, p);
-        p.setTypeface(MetroShade.mono(c)); p.setTextSize(10 * dp); p.setLetterSpacing(0.12f);
-        cv.drawText("GEN " + gen + " · POP " + pop + " · " + seen.size() + " GLIDERS", m, H - 30 * dp, p);
-        p.setLetterSpacing(0);
+        cv.drawText(Calm.say(String.format(Locale.US, "%02d:%02d", k.get(java.util.Calendar.HOUR_OF_DAY), k.get(java.util.Calendar.MINUTE))), m, H - 50 * dp, p);
+        p.setTypeface(MetroShade.mono(c)); p.setTextSize(10 * dp);
+        cv.drawText(Calm.say("GEN " + gen + " · POP " + pop + " · " + seen.size() + " GLIDERS"), m, H - 30 * dp, p);
         return Math.max(16, every - (android.os.SystemClock.uptimeMillis() - lastStep));
     }
 }

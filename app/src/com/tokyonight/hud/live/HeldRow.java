@@ -106,9 +106,9 @@ final class HeldRow extends View {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5 * dp); p.setColor(HomeTimeline.withA(Metro.ACCENT, Math.round(0x22 * fade))); c.drawPath(path, p);
         p.setStrokeWidth(1.5f * dp); p.setColor(HomeTimeline.withA(Metro.ACCENT, a)); c.drawPath(path, p);
         float lx = x - ww / 2 + 14 * dp, lw = tp.measureText(row.label() + "  ");
-        tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(row.label(), lx, Metro.mid(tp, bowed(lx + lw / 2, ww, b)), tp);
+        tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(Calm.say(row.label()), lx, Metro.mid(tp, bowed(lx + lw / 2, ww, b)), tp);
         String s = asks != null && state == HELD ? asks : q > 0.5f ? row.value : Carry.words(row.value, row.right);
-        tp.setColor(HomeTimeline.withA(asks != null && state == HELD ? HomeData.ORANGE : Metro.role(row.col), a)); c.drawText(Metro.shrink(tp, s, ww - lw - 24 * dp), lx + lw, Metro.mid(tp, bowed(lx + lw + tp.measureText(s) / 2, ww, b)), tp);
+        tp.setColor(HomeTimeline.withA(asks != null && state == HELD ? HomeData.ORANGE : Metro.role(row.col), a)); c.drawText(Calm.say(Metro.shrink(tp, s, ww - lw - 24 * dp)), lx + lw, Metro.mid(tp, bowed(lx + lw + tp.measureText(s) / 2, ww, b)), tp);
         if (state != HELD || !bend.still(0) || Math.abs(y - (fy - 26 * dp)) > 1 || Math.abs(vx) + Math.abs(vy) > 8 * dp) postInvalidateOnAnimation();
     }
 

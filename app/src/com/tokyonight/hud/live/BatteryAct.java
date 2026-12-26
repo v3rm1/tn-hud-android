@@ -46,7 +46,6 @@ public class BatteryAct extends Activity implements App.FullBleed {
                 chip("POWER", HomeData.CYAN, new Runnable() { public void run() { PowerSheet.show(BatteryAct.this); } })));
 
         TextView sub = tv("LIVE HARDWARE TELEMETRY  \u00b7  2 S REFRESH", 10f, Metro.DIM);
-        sub.setLetterSpacing(0.14f);
         sub.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         root.addView(sub);
 
@@ -59,14 +58,12 @@ public class BatteryAct extends Activity implements App.FullBleed {
         heroBox.setOrientation(LinearLayout.VERTICAL);
         pctTv = tv("--%", 34, Metro.TEXT);
         pctTv.setFontFeatureSettings("tnum");
-        pctTv.setLetterSpacing(-0.02f);
         heroBox.addView(pctTv);
-        batBar = new SubAppChrome.SegBar(this, 20, HomeData.GREEN);
+        batBar = new SubAppChrome.SegBar(this, HomeData.GREEN);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.topMargin = Math.round(8 * dp);
         heroBox.addView(batBar, blp);
         View heroCard = card("CHARGE LEVEL", HomeData.GREEN, heroBox);
-        heroCard.setBackground(SubAppChrome.brackets(HomeData.GREEN, 9 * dp, Math.max(1.2f, 1.3f * dp)));
         body.addView(heroCard);
 
         powerTv = tv("-- W  \u00b7  -- mA  \u00b7  -- V", 13, HomeData.CYAN);
@@ -129,7 +126,7 @@ public class BatteryAct extends Activity implements App.FullBleed {
         final Runnable updSg = new Runnable() { public void run() {
             boolean ov = Prefs.of(BatteryAct.this).getBoolean("batOvernight", false);
             boolean ac = Prefs.of(BatteryAct.this).getBoolean("batAutoCool", false);
-            sgTv.setText("Overnight 80\u2192100% (45m pre-alarm): " + (ov ? "ON" : "OFF") + "\nAuto-cool 60 Hz at 41\u00b0C: " + (ac ? "ON" : "OFF"));
+            sgTv.setText(Calm.say("Overnight 80\u2192100% (45m pre-alarm): " + (ov ? "ON" : "OFF") + "\nAuto-cool 60 Hz at 41\u00b0C: " + (ac ? "ON" : "OFF")));
         } };
         updSg.run();
         sgRow.addView(chip("OVERNIGHT TOP-UP", HomeData.CYAN, new Runnable() { public void run() {
@@ -225,7 +222,6 @@ public class BatteryAct extends Activity implements App.FullBleed {
         lp.bottomMargin = Math.round(10 * dp);
         box.setLayoutParams(lp);
         TextView h = tv(title, 10f, col);
-        h.setLetterSpacing(0.14f);
         h.setPadding(0, 0, 0, Math.round(6 * dp));
         box.addView(h);
         box.addView(content);

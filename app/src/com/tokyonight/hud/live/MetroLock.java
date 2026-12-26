@@ -512,7 +512,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             if (r.keys != null && r.keyRun != null) {
                 for (int q = r.keys.length - 1; q >= 0; q--) {
                     float bx = kx - 26;
-                    Metro.ncShape(path, u(bx), u(y - 17), u(kx), u(y + 7), u(5), u(2), u(7));
+                    Metro.under(path, u(bx), u(kx), u(y + 7));
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, u(1))); p.setColor(q == 1 ? Metro.role(r.col) : LINE); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
                     text(c, r.keys[q], bx + 13, y - 1, 13, regular, q == 1 ? Metro.role(r.col) : TEXT, Paint.Align.CENTER, false);
                     rs.add(new RectF(u(bx - 3), u(y - 20), u(kx + 3), u(y + 10))); op.add(r.keyRun[q]); kinds.add(H_NOW); keys.add("");
@@ -537,7 +537,7 @@ final class MetroLock implements HudRenderer.LockPainter {
             }
             String val = r == nw ? rawV.substring(0, Math.max(1, Math.min(rawV.length(), (int) ((System.currentTimeMillis() - newAt) / 30) + 1))) : rawV;   // typed in, 30 ms a letter
             if (r == nw && val.length() < rawV.length()) schedule(30);
-            text(c, Motion.decode(fit(val, 13, mono, wd - kw - rw - keysW), Math.min(wq, cq)), x + kw - (1 - wq) * 12, y, 13, mono, r.alert ? RED : cq < 1 ? Metro.ACCENT : HomeClean.colour(r), Paint.Align.LEFT, false);
+            text(c, fit(val, 13, mono, wd - kw - rw - keysW), x + kw - (1 - wq) * 12, y, 13, mono, r.alert ? RED : cq < 1 ? Metro.ACCENT : HomeClean.colour(r), Paint.Align.LEFT, false);
             if (rw > 0) {
                 float rr = x + wd - keysW;
                 if (dl != null && !r.right.isEmpty()) {

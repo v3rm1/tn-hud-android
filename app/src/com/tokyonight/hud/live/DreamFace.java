@@ -67,10 +67,10 @@ final class DreamFace {
     }
 
     // ---------------------------------------------------------------- drawing helpers
-    float text(Canvas cv, String s, float x, float y, float size, Typeface tf, int col, boolean right) {
+    float text(Canvas cv, String s, float x, float y, float size, Typeface tf, int col, boolean right) { s = Calm.say(s); size = Math.max(12, size);
         p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(size * sd); p.setColor(col);
         p.setTextAlign(right ? Paint.Align.RIGHT : Paint.Align.LEFT);
-        cv.drawText(s, x, y, p);
+        cv.drawText(Calm.say(s), x, y, p);
         p.setTextAlign(Paint.Align.LEFT);
         return p.measureText(s);
     }
@@ -111,7 +111,7 @@ final class DreamFace {
         // the clock: thin, with the sun's colour as its outline (as on the lock screen)
         float cs = night ? 96 : 84, cy = night ? H * 0.30f : 150 * dp;
         int sunC = !night && Layers.on(c) ? Layers.sunNow(d) : 0;
-        if (sunC != 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.4f * dp); p.setTypeface(light); p.setTextSize(cs * sd); p.setColor(sunC); cv.drawText(time, x, cy, p); }
+        if (sunC != 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.4f * dp); p.setTypeface(light); p.setTextSize(cs * sd); p.setColor(sunC); cv.drawText(Calm.say(time), x, cy, p); }
         text(cv, time, x, cy, cs, light, TXT, false);
         String date = new java.text.SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(k.getTime()).toLowerCase(Locale.getDefault());
         text(cv, date, x, cy + 30 * dp, 18, light, SUB, false);

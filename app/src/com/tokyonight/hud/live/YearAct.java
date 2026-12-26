@@ -159,7 +159,7 @@ public class YearAct extends Activity {
 
         V(Context c) { super(c); }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al) { text(c, s, x, y, sz, col, al, 0); }
+        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al) { s = Calm.say(s); sz = Math.max(12, sz); text(c, s, x, y, sz, col, al, 0); }
 
         @Override protected void onDraw(Canvas c) {
             float W = getWidth(), m = 16 * dp, y = 18 * dp;
@@ -174,10 +174,10 @@ public class YearAct extends Activity {
                 float w = p.measureText(LAYERS[i]) + 26 * dp;
                 if (cx + w > W - m) { cx = m; y += 40 * dp; }
                 RectF r = new RectF(cx, y, cx + w, y + 32 * dp);
-                Metro.ncShape(path, r.left, r.top, r.right, r.bottom, r.height() * 0.3f, 2 * dp, r.width() * 0.3f);
+                Metro.under(path, r.left, r.right, r.bottom);
                 p.setStyle(Paint.Style.FILL); p.setColor(i == layer ? acc : 0xFF000000); c.drawPath(path, p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(i == layer ? acc : Metro.LINE); c.drawPath(path, p);
-                text(c, LAYERS[i], r.centerX(), r.centerY() + 4 * dp, 11, i == layer ? MetroIcons.on(acc) : Metro.SUB, Paint.Align.CENTER);
+                text(c, LAYERS[i], r.centerX(), r.centerY() + 4 * dp, 11, i == layer ? acc : Metro.SUB, Paint.Align.CENTER);
                 final int li = i;
                 hits.add(new Object[]{r, new Runnable() { public void run() { layer = li; sel = -1; Prefs.of(YearAct.this).edit().putInt("yrLayer", li).apply(); load(); } }});
                 cx += w + 8 * dp;

@@ -248,7 +248,7 @@ final class HomeDial extends HomeView {
         }
         if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 60, 76, Metro.TEXT, 2, 360);
         else if (moving == null) { float a = degAt(zoom ? zoomFrom : now); p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); if (a >= 0 && a <= sweep) c.drawCircle(px(a, 68 * dp), py(a, 68 * dp), 4.5f * dp, p); }
-        if (zoom) { tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM); for (long h = (zoomFrom / 3600000L + 1) * 3600000L; h < zoomFrom + ZOOM; h += 3600000L) { tickT(c, h, 72, 77, Metro.DIM, 1, 360); c.drawText(Day.hm(h).substring(0, 2), px(degAt(h), 57 * dp), py(degAt(h), 57 * dp) + 3 * dp, tp); } }
+        if (zoom) { tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(10 * sd); tp.setColor(Metro.DIM); for (long h = (zoomFrom / 3600000L + 1) * 3600000L; h < zoomFrom + ZOOM; h += 3600000L) { tickT(c, h, 72, 77, Metro.DIM, 1, 360); c.drawText(Calm.say(Day.hm(h).substring(0, 2)), px(degAt(h), 57 * dp), py(degAt(h), 57 * dp) + 3 * dp, tp); } }
     }
 
     // ================================================================ data
@@ -507,9 +507,9 @@ final class HomeDial extends HomeView {
                 for (long h = (zoomFrom / 3600000L + 1) * 3600000L; h < zoomFrom + ZOOM; h += 3600000L) {
                     float a = degAt(h);
                     tickT(c, h, 73, 78, Metro.DIM, 1, 360);
-                    c.drawText(Day.hm(h).substring(0, 2), px(a, 54 * dp), py(a, 54 * dp) + 3 * dp, tp);
+                    c.drawText(Calm.say(Day.hm(h).substring(0, 2)), px(a, 54 * dp), py(a, 54 * dp) + 3 * dp, tp);
                 }
-                tp.setColor(Metro.ACCENT); c.drawText("NEXT 6 H \u00b7 PINCH IN", cx, cy + 46 * dp, tp);
+                tp.setColor(Metro.ACCENT); c.drawText(Calm.say("NEXT 6 H \u00b7 PINCH IN"), cx, cy + 46 * dp, tp);
             }
         }
         if (moving != null) {                                                  // the event being moved or stretched: where it would go
@@ -593,11 +593,11 @@ final class HomeDial extends HomeView {
             float oq = Motion.clamp((Motion.now() - bigAt) / 260f);
             if (oq < 1) postInvalidateOnAnimation();
             Motion.odometer(c, tp, big, bigWas, oq, cx, bigBase);
-        } else c.drawText(scrubAt >= 0 || plans.leaveAt >= 0 || plans.beadEv != null ? big : Motion.decode(big, Motion.boot(120, 520)), cx, bigBase, tp);
+        } else c.drawText(Calm.say(scrubAt >= 0 || plans.leaveAt >= 0 || plans.beadEv != null ? big : big), cx, bigBase, tp);
         tp.setTypeface(MetroShade.mono(ms.l)); tp.setTextSize(10 * sd); tp.setColor(labelCol);
-        c.drawText(Metro.shrink(tp, label.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase - capB - 8 * dp, tp);
+        c.drawText(Calm.say(Metro.shrink(tp, label.toUpperCase(Locale.getDefault()), 100 * dp)), cx, bigBase - capB - 8 * dp, tp);
         tp.setColor(Metro.DIM); tp.setTextSize(10 * sd);             // the label may have shrunk the paint
-        c.drawText(Metro.shrink(tp, plainSub ? sub : sub.toUpperCase(Locale.getDefault()), 100 * dp), cx, bigBase + 8 * dp + small, tp);
+        c.drawText(Calm.say(Metro.shrink(tp, plainSub ? sub : sub.toUpperCase(Locale.getDefault()), 100 * dp)), cx, bigBase + 8 * dp + small, tp);
         if (!staged && HomeViews.of(ms.l) == HomeViews.WORLD && !reading) moon(c, cx, bigBase + 8 * dp + small + 14 * dp, 6 * dp);
         drawSchedPill(c, cx, cy);
         DialPlayer.drawGuide(this, c, cx, cy);
@@ -619,7 +619,7 @@ final class HomeDial extends HomeView {
         p.setColor(HomeTimeline.withA(Metro.ACCENT, 0x28)); c.drawPath(path, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.5f * dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
         tp.setColor(Metro.ACCENT);
-        c.drawText(txt, cx, Metro.mid(tp, schedPill.centerY()), tp);
+        c.drawText(Calm.say(txt), cx, Metro.mid(tp, schedPill.centerY()), tp);
     }
 
     /** quick schedule menu at the scrubbed time: event, task, or alarm */

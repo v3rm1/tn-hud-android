@@ -75,12 +75,6 @@ public class WindDownAct extends Activity {
             float W = getWidth(), H = getHeight(), cx = W / 2, cy = H * 0.45f;
             float rMin = 46 * dp, rMax = Math.min(W, H) * 0.36f, r = Metro.calm ? (rMin + rMax) / 2 : rMin + (rMax - rMin) * f;
             int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
-            float bm = 16 * dp, bl = 16 * dp;
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, 1.2f * dp)); q.setColor((acc & 0xFFFFFF) | 0x55000000);
-            c.drawLine(bm, bm + bl, bm, bm, q); c.drawLine(bm, bm, bm + bl, bm, q);
-            c.drawLine(W - bm - bl, bm, W - bm, bm, q); c.drawLine(W - bm, bm, W - bm, bm + bl, q);
-            c.drawLine(bm, H - bm - bl, bm, H - bm, q); c.drawLine(bm, H - bm, bm + bl, H - bm, q);
-            c.drawLine(W - bm - bl, H - bm, W - bm, H - bm, q); c.drawLine(W - bm, H - bm - bl, W - bm, H - bm, q);
 
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, 1.8f * dp)); q.setColor((acc & 0xFFFFFF) | 0xCC000000); c.drawCircle(cx, cy, r, q);
             q.setStrokeWidth(Math.max(1, dp)); q.setColor((acc & 0xFFFFFF) | 0x33000000); c.drawCircle(cx, cy, rMax + 10 * dp, q);
@@ -90,14 +84,13 @@ public class WindDownAct extends Activity {
             c.drawArc(cx - rMax - 10 * dp, cy - rMax - 10 * dp, cx + rMax + 10 * dp, cy + rMax + 10 * dp, -90, sweep, false, q);
             q.setStyle(Paint.Style.FILL); q.setTextAlign(Paint.Align.CENTER);
             q.setTypeface(MetroShade.light); q.setTextSize(28 * dp); q.setColor(Metro.TEXT);
-            c.drawText(inhale ? "breathe in" : "breathe out", cx, cy + 10 * dp, q);
-            q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(11 * dp); q.setColor(Metro.SUB); q.setLetterSpacing(0.12f);
-            c.drawText("TN-HUD // WIND DOWN", cx, 64 * dp, q);
+            c.drawText(Calm.say(inhale ? "breathe in" : "breathe out"), cx, cy + 10 * dp, q);
+            q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(11 * dp); q.setColor(Metro.SUB);
+            c.drawText(Calm.say("TN-HUD // WIND DOWN"), cx, 64 * dp, q);
             long rem = Math.max(0, (BREATHS * BREATH - t + 999) / 1000);
-            c.drawText(String.format(Locale.UK, "%d OF %d  \u00b7  %02ds", n + 1, BREATHS, rem), cx, cy + rMax + 50 * dp, q);
+            c.drawText(Calm.say(String.format(Locale.UK, "%d OF %d  \u00b7  %02ds", n + 1, BREATHS, rem)), cx, cy + rMax + 50 * dp, q);
             q.setColor(Metro.DIM);
-            c.drawText("TAP TO STOP", cx, H - 60 * dp, q);
-            q.setLetterSpacing(0);
+            c.drawText(Calm.say("TAP TO STOP"), cx, H - 60 * dp, q);
             postInvalidateOnAnimation();
         }
 

@@ -30,7 +30,7 @@ final class SettingsTree {
     static final String[][] TREE = {
             {"Home", "the day on its thread, all the figures, the header and map, motion, gestures", "Home", "Header & map", "Now", "Motion", "Gestures"},
             {"Lock screen", "the one lock, situations, if it is lost", "Lock screen", "Layout"},
-            {"Look", "accent and colour, tile shape, wallpaper, haptics and sounds", "Colour", "Tile look", "Wallpaper", "Display", "Haptics & sounds"},
+            {"Look", "accent and colour, wallpaper, haptics and sounds", "Colour", "Behaviour", "Wallpaper", "Display", "Haptics & sounds"},
             {"Apps & panel", "home app, the app list, the switcher, the status bar, the panel, keyboard", "Home app", "App drawer", "Switcher", "Status bar", "Panel everywhere", "Keyboard"},
             {"Notifications", "cards and pop-ups, busy and quiet, sky alerts, haptics and history", "Cards & pop-ups", "Busy & quiet", "Alerts", "Feel and history"},
             {"Ask & learning", "the on-device model, what TN-HUD learnt", "On-device model", "Learning"},
@@ -105,7 +105,7 @@ final class SettingsTree {
         searchRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         search = new EditText(a);
         search.setSingleLine(true); Metro.shrinkable(search);
-        search.setHint("SEARCH SETTINGS");
+        search.setHint("search settings");
         search.setHintTextColor(a.onSurfaceVar);
         search.setTextColor(a.onSurface);
         search.setTypeface(MetroShade.mono(a));
@@ -114,14 +114,14 @@ final class SettingsTree {
         search.setPadding(a.px(14), a.px(12), a.px(14), a.px(12));
         search.setBackground(new Metro.Chamfer(a.outlineVar, Math.max(1, a.px(1))));
         searchRow.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final TextView clrBtn = a.text("\u00d7", 14, a.onSurfaceVar, true);
+        final TextView clrBtn = a.text("clear", 13, a.onSurfaceVar, true);
         clrBtn.setTypeface(MetroShade.mono(a));
         clrBtn.setGravity(android.view.Gravity.CENTER);
         clrBtn.setPadding(a.px(10), a.px(10), a.px(10), a.px(10));
         clrBtn.setVisibility(View.GONE);
         clrBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { search.setText(""); } });
         searchRow.addView(clrBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final TextView modBtn = a.text("MOD", 11, a.onSurfaceVar, true);
+        final TextView modBtn = a.text("changed", 14, a.onSurfaceVar, true);
         modBtn.setTypeface(MetroShade.mono(a));
         modBtn.setGravity(android.view.Gravity.CENTER);
         modBtn.setPadding(a.px(12), a.px(13), a.px(12), a.px(13));
@@ -148,7 +148,7 @@ final class SettingsTree {
                         : dVal instanceof Integer && Prefs.num(a.sp, k, (Integer) dVal) != (Integer) dVal;
                 if (!diff) continue;
                 String cur = dVal instanceof Boolean ? (Prefs.bool(a.sp, k, (Boolean) dVal) ? "ON" : "OFF") : String.valueOf(Prefs.num(a.sp, k, (Integer) dVal));
-                treeRow(hits, "RST", title + "  [" + cur + "]", "default: " + dVal + " · tap to reset", new View.OnClickListener() {
+                treeRow(hits, title + ", " + cur.toLowerCase(Locale.ROOT), "default: " + dVal + " · tap to reset", new View.OnClickListener() {
                     public void onClick(View v) { a.sp.edit().remove(k).apply(); Metro.toast(a, "Reset " + title); modBtn.performClick(); modBtn.performClick(); }
                 });
                 n++;
@@ -166,7 +166,7 @@ final class SettingsTree {
         for (int gi = 0; gi < groups.size(); gi++) {
             final int k = gi + 1;
             String[] g = groups.get(gi);
-            groupState.add(treeRow(list, String.format(Locale.US, "%02d", k), g[0], g[1], new View.OnClickListener() { public void onClick(View v) { a.select(k); } }));
+            groupState.add(treeRow(list, g[0], g[1], new View.OnClickListener() { public void onClick(View v) { a.select(k); } }));
         }
         final Runnable states = new Runnable() { public void run() {
             boolean shOk = Priv.ready(), lnkOk = Link.installed(a), tmOk = Termux.installed(a) && Termux.allowed(a);
@@ -174,7 +174,7 @@ final class SettingsTree {
             String[] hl = {shOk ? "SHIZUKU OK" : "NO SHIZUKU", lnkOk ? "LINK OK" : "NO LINK", tmOk ? "TERMUX OK" : "NO TERMUX", calOk ? "PERMS OK" : "PERMS"};
             boolean[] ok = {shOk, lnkOk, tmOk, calOk};
             for (int hi = 0; hi < 4; hi++) {
-                hPills[hi].setText(hl[hi]);
+                hPills[hi].setText(Calm.say(hl[hi]));
                 hPills[hi].setTextColor(ok[hi] ? a.primary : a.error);
                 hPills[hi].setBackground(new Metro.Chamfer(ok[hi] ? a.outlineVar : a.error, Math.max(1, a.px(1))));
             }
@@ -186,10 +186,10 @@ final class SettingsTree {
                         : dv instanceof Integer && Prefs.num(a.sp, dk, (Integer) dv) != (Integer) dv;
                 if (diff) modTotal++;
             }
-            modBtn.setText(modTotal > 0 ? "MOD " + modTotal : "MOD");
+            modBtn.setText(Calm.say(modTotal > 0 ? "changed " + modTotal : "changed"));
             for (int gi = 0; gi < groupState.size(); gi++) {
                 int n = 0; for (Object[] sc : a.sections) if ((Integer) sc[0] == gi + 1) n++;
-                String st = String.format(Locale.US, "[%02d]", n);
+                String st = n + (n == 1 ? " part" : " parts");
                 int gCol = a.onSurfaceVar;
                 if (gi + 1 == group("System")) { st = shOk ? "SHIZUKU OK" : Priv.available() ? "NOT ALLOWED" : "NO SHIZUKU"; gCol = shOk ? a.primary : a.error; }
                 else if (gi + 1 == group("Security & permissions")) { st = lnkOk ? "LINK ON" : "NO LINK"; gCol = lnkOk ? a.primary : a.error; }
@@ -201,7 +201,7 @@ final class SettingsTree {
                     try { st = "v" + a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode; } catch (Throwable ignored) { }
                     gCol = HomeData.CYAN;
                 }
-                groupState.get(gi).setText(st);
+                groupState.get(gi).setText(Calm.say(st));
                 groupState.get(gi).setTextColor(gCol);
             }
         } };
@@ -237,7 +237,7 @@ final class SettingsTree {
                         int at = rest.toLowerCase(Locale.getDefault()).indexOf(terms[0]);
                         String snip = rest.isEmpty() ? "" : at < 0 ? (rest.length() > 70 ? rest.substring(0, 70) + "\u2026" : rest)
                                 : (at > 30 ? "\u2026" : "") + rest.substring(Math.max(0, at - 30), Math.min(rest.length(), at + 50)) + (at + 50 < rest.length() ? "\u2026" : "");
-                        treeRow(hits, String.format(Locale.US, "%02d", pg0), groups(pg0) + " // " + sc[1] + " // " + ln[0], snip, new View.OnClickListener() { public void onClick(View v) {
+                        treeRow(hits, groups(pg0) + ", " + sc[1] + ", " + ln[0], snip, new View.OnClickListener() { public void onClick(View v) {
                             a.select(pg0);
                             rowV.post(new Runnable() { public void run() {
                                 a.scrollUnderBar(pg0, card.getTop() + rowV.getTop() - a.px(16));
@@ -257,7 +257,7 @@ final class SettingsTree {
                     int a0 = Math.max(0, at - 30), a1 = Math.min(tx.length(), at + q.length() + 40);
                     String snip = (a0 > 0 ? "…" : "") + tx.substring(a0, a1).replace('\n', ' ').trim() + (a1 < tx.length() ? "…" : "");
                     final int pg = (Integer) sc[0];
-                    treeRow(hits, String.format(Locale.US, "%02d", pg), groups(pg) + " // " + sc[1], snip, new View.OnClickListener() { public void onClick(View v) {
+                    treeRow(hits, groups(pg) + ", " + sc[1], snip, new View.OnClickListener() { public void onClick(View v) {
                         a.select(pg);
                         final View card0 = (View) sc[2];
                         card0.post(new Runnable() { public void run() { a.scrollUnderBar(pg, card0.getTop() - a.px(8)); } });
@@ -267,7 +267,7 @@ final class SettingsTree {
                 if (n == 0) { TextView none = a.text("NO MATCH", 12, a.onSurfaceVar, false); none.setTypeface(MetroShade.mono(a)); none.setPadding(a.px(4), a.px(12), 0, 0); hits.addView(none); }
                 if (terms.length >= 2 && Ask.on(a)) {                 // in plain words: the on-device model picks the row
                     final String said = e.toString().trim();
-                    treeRow(hits, "AI", "find the setting for \u201c" + said + "\u201d", "the on-device model reads the settings' names and opens the one it picks", new View.OnClickListener() { public void onClick(View v) { askFind(said); } });
+                    treeRow(hits, "find the setting for \u201c" + said + "\u201d", "the on-device model reads the settings' names and opens the one it picks", new View.OnClickListener() { public void onClick(View v) { askFind(said); } });
                 }
             }
         });
@@ -340,29 +340,23 @@ final class SettingsTree {
     }
 
     /** a root row: index, upper-case mono title with a status on the right, a dim summary, a hairline with a cut end; returns the status */
-    TextView treeRow(LinearLayout parent, String idx, String title, String summary, View.OnClickListener l) {
+    TextView treeRow(LinearLayout parent, String title, String summary, View.OnClickListener l) {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, a.px(14), 0, a.px(14));
         row.setBackground(a.ripple(rowLine(), 0, a.onSurface));
         Typeface mono = MetroShade.mono(a);
-        TextView ix = a.text(idx, 13, a.primary, false);
-        ix.setTypeface(mono);
-        row.addView(ix, new LinearLayout.LayoutParams(a.px(40), ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout mid = new LinearLayout(a);
         mid.setOrientation(LinearLayout.VERTICAL);
-        TextView tt = a.text(title.toUpperCase(Locale.getDefault()), 16, a.onSurface, false);
-        tt.setTypeface(MetroShade.semi);
-        tt.setLetterSpacing(0.06f);
+        TextView tt = a.text(title, 18, a.onSurface, false);
         mid.addView(tt);
         TextView sm = a.text(summary, 13, a.onSurfaceVar, false);
         sm.setPadding(0, a.px(2), 0, 0);
         sm.setMaxLines(2);
         mid.addView(sm);
         row.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView st = a.text("", 11, a.onSurfaceVar, false);
+        TextView st = a.text("", 13, a.onSurfaceVar, false);
         st.setTypeface(mono);
-        st.setLetterSpacing(0.08f);
         st.setPadding(a.px(8), a.px(3), 0, 0);
         row.addView(st);
         row.setOnClickListener(l);
@@ -371,42 +365,7 @@ final class SettingsTree {
         return st;
     }
 
-    /** a row's foot: a hairline that steps up at a cut near its right end, an accent tick at its start */
-    Drawable rowLine() {
-        return new Drawable() {
-            final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override public void draw(Canvas c) {
-                android.graphics.Rect r = getBounds();
-                float y = r.bottom - Math.max(1, a.dp), k = 10 * a.dp;
-                q.setStrokeWidth(Math.max(1, a.dp)); q.setColor(a.outlineVar);
-                c.drawLine(r.left, y, r.right - 2 * k, y, q);
-                c.drawLine(r.right - 2 * k, y, r.right - k, y - k * 0.6f, q);
-                c.drawLine(r.right - k, y - k * 0.6f, r.right, y - k * 0.6f, q);
-                q.setColor(a.primary); c.drawRect(r.left, y - Math.max(1, a.dp), r.left + 16 * a.dp, y + Math.max(1, a.dp), q);
-            }
-            @Override public void setAlpha(int a) { }
-            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
-            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-        };
-    }
+    Drawable rowLine() { return new Glass.Cut(0, a.outlineVar, 0, Math.max(1, a.px(1)), 0, 0, 0); }
 
-    /** the header's rule: accent for a third, then a notch down into a hairline */
-    Drawable cutRule() {
-        return new Drawable() {
-            final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override public void draw(Canvas c) {
-                android.graphics.Rect r = getBounds();
-                float w = r.width() / 3f, y0 = r.top + 2 * a.dp, y1 = r.bottom - 2 * a.dp;
-                q.setStrokeWidth(2 * a.dp); q.setColor(a.primary);
-                c.drawLine(r.left, y0, r.left + w, y0, q);
-                c.drawLine(r.left + w, y0, r.left + w + 4 * a.dp, y1, q);
-                q.setStrokeWidth(Math.max(1, a.dp)); q.setColor(a.outlineVar);
-                c.drawLine(r.left + w + 4 * a.dp, y1, r.right, y1, q);
-            }
-            @Override public void setAlpha(int a) { }
-            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
-            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-        };
-    }
 
 }

@@ -100,7 +100,7 @@ public class AppsAct extends Activity {
 
     TextView tv(String s, float sp, int col) {
         TextView t = new TextView(this);
-        t.setText(s); t.setTextColor(col); t.setTypeface(MetroShade.mono(this));
+        t.setText(Calm.say(s)); t.setTextColor(col); t.setTypeface(MetroShade.mono(this));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         return t;
     }
@@ -176,7 +176,6 @@ public class AppsAct extends Activity {
         card.setPadding(px(11), px(10), px(10), px(10));
         card.setBackground(Glass.tactileCut(col, px(Glass.CUT), Math.max(1, px(1.1f))));
         TextView t = tv(a.title.toUpperCase(Locale.getDefault()), 11, col);
-        t.setLetterSpacing(0.08f);
         t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(t);
         String badge = liveBadge(a.id);
@@ -190,10 +189,8 @@ public class AppsAct extends Activity {
     }
 
     void head(String s) {
-        TextView h = tv("// " + s, 11, HomeData.ORANGE);
-        h.setLetterSpacing(0.14f);
+        TextView h = tv(s, 13, Metro.ACCENT);
         h.setPadding(0, px(18), 0, px(4));
-        h.setBackground(new Motion.Rule(Metro.LINE, Math.max(1, px(1))));
         if (android.os.Build.VERSION.SDK_INT >= 28) h.setAccessibilityHeading(true);
         list.addView(h, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }

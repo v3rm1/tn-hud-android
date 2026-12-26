@@ -49,7 +49,6 @@ public class BriefAct extends Activity implements App.FullBleed {
 
         String mode = ModeEngine.active(this);
         TextView sub = tv(dateStr + (mode.isEmpty() ? "" : "  \u00b7  MODE: " + mode), 10f, Metro.SUB);
-        sub.setLetterSpacing(0.14f);
         sub.setFontFeatureSettings("tnum");
         sub.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         root.addView(sub);
@@ -90,7 +89,6 @@ public class BriefAct extends Activity implements App.FullBleed {
         View tlCard = card("TIMELINE (" + evCount + ")", HomeData.CYAN,
                 calSb.length() == 0 ? "No remaining events today." : calSb.toString(),
                 null, null);
-        tlCard.setBackground(SubAppChrome.brackets(HomeData.CYAN, 9 * dp, Math.max(1.2f, 1.3f * dp)));
         body.addView(tlCard);
 
         // 2. Weather & Light
@@ -159,7 +157,6 @@ public class BriefAct extends Activity implements App.FullBleed {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView h = tv(title, 10f, col);
-        h.setLetterSpacing(0.14f);
         top.addView(h, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (actLabel != null && act != null) top.addView(chip(actLabel, col, act));
         box.addView(top);

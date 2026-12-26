@@ -176,7 +176,7 @@ public class ScanAct extends Activity {
                 if (!h.text.isEmpty()) {
                     q.setTypeface(MetroShade.regular); q.setTextSize(14 * dp);
                     q.setStyle(Paint.Style.FILL); q.setColor(Metro.SUB); q.setTextAlign(Paint.Align.LEFT);
-                    for (String s : wrap(h.text, W - 2 * m, 4)) { c.drawText(s, m, y, q); y += 19 * dp; }
+                    for (String s : wrap(h.text, W - 2 * m, 4)) { c.drawText(Calm.say(s), m, y, q); y += 19 * dp; }
                 }
                 hits.add(new Object[]{new RectF(0, y0, W, y), new Runnable() { public void run() { open(h); } }});
                 y += 18 * dp;
@@ -189,7 +189,7 @@ public class ScanAct extends Activity {
             q.setTypeface(MetroShade.regular); q.setTextSize(11 * dp);
             y += 6 * dp;
             for (String s : wrap("Text from Wikipedia, CC BY-SA 4.0. Your position rounded to about 100 m was sent to Wikipedia for this scan.", W - 2 * m, 3)) {
-                q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.LEFT); c.drawText(s, m, y, q); y += 15 * dp;
+                q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.LEFT); c.drawText(Calm.say(s), m, y, q); y += 15 * dp;
             }
             fitHeight(y + 32 * dp);
         }

@@ -54,7 +54,7 @@ final class Sigil {
         if (p == null) { p = new Paint(Paint.ANTI_ALIAS_FLAG); path = new Path(); }
         boolean[][] g = rings(name);
         float w = Math.min(r.width(), r.height()), stroke = Math.max(1, w / 40f), cx = r.centerX(), cy = r.centerY();
-        Metro.ncShape(path, r.left, r.top, r.right, r.bottom, w * 0.2f, 2 * dp, w * 0.3f);
+        Metro.soft(path, r.left, r.top, r.right, r.bottom);
         p.setStyle(Paint.Style.FILL); p.setColor((col & 0xFFFFFF) | 0x1F000000); c.drawPath(path, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(stroke); p.setColor((col & 0xFFFFFF) | 0x99000000); c.drawPath(path, p);
         p.setStrokeCap(Paint.Cap.BUTT);

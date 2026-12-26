@@ -164,7 +164,6 @@ final class PowerSheet {
         b.setPadding(g.px(12), g.px(11), g.px(12), g.px(11));
         b.setBackground(Glass.tactileCut(col, g.px(Glass.CUT), Math.max(1, g.px(1.2f))));
         TextView t1 = g.text(title, 12, col);
-        t1.setLetterSpacing(0.08f);
         TextView t2 = g.text(sub, 9, Metro.SUB);
         t2.setPadding(0, g.px(2), 0, 0);
         b.addView(t1);

@@ -148,13 +148,12 @@ final class Scenes {
                 final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
                 @Override protected void onDraw(Canvas c) {
                     float W = getWidth(), H = getHeight(), m = 16 * dp;
-                    q.setTextAlign(Paint.Align.LEFT); q.setTypeface(MetroShade.mono(getContext())); q.setLetterSpacing(0.12f);
-                    q.setTextSize(11 * dp); q.setColor(Metro.ACCENT); c.drawText("TN-HUD // WRITE TAG", m, 40 * dp, q);
-                    q.setLetterSpacing(0); q.setTypeface(MetroShade.light); q.setTextSize(40 * dp); q.setColor(Metro.TEXT);
+                    q.setTextAlign(Paint.Align.LEFT); q.setTypeface(MetroShade.mono(getContext()));
+                    q.setTextSize(11 * dp); q.setColor(Metro.ACCENT); c.drawText(Calm.say("TN-HUD // WRITE TAG"), m, 40 * dp, q);
                     String head = act != null && Actions.get(act) != null ? Actions.get(act).title : String.valueOf(title(name));
-                    c.drawText(head.toUpperCase(Locale.getDefault()), m, H * 0.35f, q);
-                    q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp); q.setColor(Metro.SUB); q.setLetterSpacing(0.1f);
-                    c.drawText(state, m, H * 0.35f + 40 * dp, q);
+                    c.drawText(Calm.say(head.toUpperCase(Locale.getDefault())), m, H * 0.35f, q);
+                    q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp); q.setColor(Metro.SUB);
+                    c.drawText(Calm.say(state), m, H * 0.35f + 40 * dp, q);
                     q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor((Metro.ACCENT & 0xFFFFFF) | 0x66000000);
                     float r = 50 * dp * (1 + 0.06f * (float) Math.sin(android.os.SystemClock.uptimeMillis() / 220.0));
                     c.drawCircle(W / 2, H * 0.65f, r, q); c.drawCircle(W / 2, H * 0.65f, r * 1.4f, q);

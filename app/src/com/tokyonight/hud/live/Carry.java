@@ -186,9 +186,9 @@ final class Carry {
             p.setStyle(Paint.Style.FILL); p.setColor(0xF2000000); c.drawPath(path, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(col); c.drawPath(path, p);
             float x = 14 * dp, base = Metro.mid(tp, (t + b) / 2);
-            tp.setColor(Metro.DIM); c.drawText(label(), x, base, tp); x += tp.measureText(label() + "  ");
+            tp.setColor(Metro.DIM); c.drawText(Calm.say(label()), x, base, tp); x += tp.measureText(label() + "  ");
             tp.setColor(gone ? Metro.DIM : row == null || row.col == 0 ? Metro.TEXT : Metro.role(row.col));
-            c.drawText(Metro.shrink(tp, words(), getWidth() - x - 14 * dp), x, base, tp);
+            c.drawText(Calm.say(Metro.shrink(tp, words(), getWidth() - x - 14 * dp)), x, base, tp);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {

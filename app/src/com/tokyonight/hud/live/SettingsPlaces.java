@@ -81,7 +81,7 @@ final class SettingsPlaces {
         LinearLayout box = new LinearLayout(a); box.setOrientation(LinearLayout.VERTICAL);
         final EditText st = g.field(""), hn = g.field("");
         st.setHint("STREET (MANNHEIM: E.G. \u201cA 3\u201d OR \u201cSECKENHEIMER STR.\u201d)"); st.setSingleLine(true); Metro.shrinkable(st);
-        hn.setHint("HOUSE NUMBER"); hn.setSingleLine(true); Metro.shrinkable(hn);
+        hn.setHint(Calm.say("HOUSE NUMBER")); hn.setSingleLine(true); Metro.shrinkable(hn);
         box.addView(g.padded(st)); box.addView(g.padded(hn));
         g.sheet("Bin days \u00b7 " + Bins.CITIES[city][0], box, new String[]{"Cancel", "Find"}, new Glass.Pick() { public void on(int w) {
             if (w != 1) return;

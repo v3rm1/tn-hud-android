@@ -46,13 +46,12 @@ public class NoteHistoryAct extends Activity {
         root.setBackgroundColor(0xFF000000);
         SubAppChrome.pad(root, 16, 12, 16, 14);
 
-        TextView set = tv("SET", 10f, Metro.SUB);
+        TextView set = tv("SET", 14, Metro.SUB);
         set.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
         set.setBackground(Glass.tactileCut(Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { SetWallpaper.openGroup(NoteHistoryAct.this, "Notifications"); } });
         root.addView(SubAppChrome.header(this, "NOTIFICATION HISTORY", HomeData.CYAN, set));
         count = tv("", 10f, Metro.DIM);
-        count.setLetterSpacing(0.14f);
         count.setPadding(0, Math.round(2 * dp), 0, Math.round(8 * dp));
         root.addView(count);
 
@@ -101,7 +100,7 @@ public class NoteHistoryAct extends Activity {
     private void render(String query) {
         list.removeAllViews();
         ArrayList<String[]> rows = NoteLog.find(this, query, 120);
-        count.setText(rows.size() + (rows.size() == 1 ? " ENTRY" : " ENTRIES") + "  \u00b7  TAP COPY \u00b7 HOLD DAILY");
+        count.setText(Calm.say(rows.size() + (rows.size() == 1 ? " ENTRY" : " ENTRIES") + "  \u00b7  TAP COPY \u00b7 HOLD DAILY"));
         if (rows.isEmpty()) {
             list.addView(SubAppChrome.emptyCard(this, query.trim().isEmpty() ? "NO LOGGED NOTIFICATIONS" : "NO MATCHES",
                     query.trim().isEmpty() ? "Notifications are archived automatically for 7 days once TN-HUD Link is live." : "No notification matched \"" + query.trim() + "\".",

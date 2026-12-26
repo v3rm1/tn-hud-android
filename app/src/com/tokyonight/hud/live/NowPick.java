@@ -21,13 +21,24 @@ final class NowPick {
 
     static final long M = 60000L;
 
-    static final int MOST = 2;
+    /** what may speak up. A route has the top to itself, but for a charge about to go; with company or asleep (a meeting, a focus
+     *  session, past bedtime) only people you marked and what the phone itself is doing do (pure: StrandsTest) */
+    static boolean may(String key, boolean vip, boolean lowNow, boolean route, boolean hushed) {
+        if (key.equals("stage" + Stage.NAV)) return true;
+        if (route) return key.equals("cell") && lowNow;
+        return !key.equals("chat") || vip || !hushed;
+    }
 
-    /** the heaviest first, two at most; lock: what is private stays so */
-    static ArrayList<Subject> all(final Context c, final MetroStart ms, HudRenderer.Data d, long now, boolean lock) {
+    /** how many: one when the next event is due within a quarter of an hour, so that it stays in sight, else two (pure) */
+    static int most(long minToNext) { return minToNext >= 0 && minToNext <= 15 ? 1 : 2; }
+
+    /** the heaviest first; minToNext: until you have to leave for the next event, or it starts (-1: none); lock: what is private stays so */
+    static ArrayList<Subject> all(final Context c, final MetroStart ms, HudRenderer.Data d, long now, long minToNext, boolean lock) {
         ArrayList<Subject> L = new ArrayList<Subject>(); if (d != null) { stage(c, d, now, L); charge(c, d, now, L); } chat(c, ms, now, lock, L);
         java.util.Collections.sort(L, new java.util.Comparator<Subject>() { public int compare(Subject a, Subject b) { return Float.compare(b.weight, a.weight); } });
-        return L.size() > MOST ? new ArrayList<Subject>(L.subList(0, MOST)) : L;
+        boolean route = false, hushed = FocusTimer.running(c) || d != null && Situ.meeting(d, now) >= 0 || now > Learn.bedtime(c, HomeData.dayStart()) || DayThread.hour(now) < 5; for (Subject s : L) route |= s.key.equals("stage" + Stage.NAV);
+        for (int i = L.size() - 1; i >= 0; i--) if (!may(L.get(i).key, L.get(i).weight >= 78, d != null && d.battery <= 15, route, hushed)) L.remove(i);
+        int n = most(minToNext); return L.size() > n ? new ArrayList<Subject>(L.subList(0, n)) : L;
     }
 
     /** the figures they stand in for */

@@ -39,7 +39,7 @@ public class SummitAct extends Activity {
 
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) {
+        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
             q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
             c.drawText(s, x, y, q);
         }

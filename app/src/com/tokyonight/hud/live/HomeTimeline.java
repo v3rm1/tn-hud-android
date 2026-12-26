@@ -95,7 +95,7 @@ final class HomeTimeline extends HomeView {
             }
         }
         tp.setColor(Metro.DIM);
-        for (int h = 0; h <= 24; h += 6) { tp.setTextAlign(h == 24 ? Paint.Align.RIGHT : Paint.Align.LEFT); c.drawText(String.valueOf(h), lx + h * cw, y0 + 7 * ch + 9 * dp, tp); }
+        for (int h = 0; h <= 24; h += 6) { tp.setTextAlign(h == 24 ? Paint.Align.RIGHT : Paint.Align.LEFT); c.drawText(Calm.say(String.valueOf(h)), lx + h * cw, y0 + 7 * ch + 9 * dp, tp); }
         tp.setTextAlign(Paint.Align.LEFT);
     }
 

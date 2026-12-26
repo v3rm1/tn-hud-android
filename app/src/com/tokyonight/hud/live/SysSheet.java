@@ -45,12 +45,11 @@ final class SysSheet extends View {
 
     float sp(float v) { return v * sd; }
 
-    void txt(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a, boolean bold, boolean glow) {
+    void txt(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align a, boolean bold, boolean glow) { s = Calm.say(s);
         p.setStyle(Paint.Style.FILL); p.setTypeface(tf); p.setTextSize(sp(size)); p.setColor(col); p.setTextAlign(a); p.setFakeBoldText(bold);
         tfit.fit(p, s, x, y, a, sp(size), Math.max(9 * dp, sp(size) * 0.75f), true); s = tfit.out;
-        if (glow && ms.cyber()) p.setShadowLayer(2.5f * dp, 0, 0, (col & 0xFFFFFF) | 0x55000000);
         c.drawText(s, x, y, p);
-        p.clearShadowLayer(); p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
+        p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
     }
 
     boolean moving;

@@ -114,16 +114,16 @@ final class DialPlayer {
         c.drawRect(l, top, r, top + h, p);
         tp.setTypeface(MetroShade.mono(d.ms.l)); tp.setTextAlign(Paint.Align.LEFT);
         tp.setTextSize(13 * sd); tp.setColor(Metro.ACCENT);
-        c.drawText("gestures, tap to close", l, top + 22 * dp, tp);
+        c.drawText(Calm.say("gestures, tap to close"), l, top + 22 * dp, tp);
         tp.setTextSize(11 * sd);
         float kw = 0; for (String[] g : GUIDE) kw = Math.max(kw, tp.measureText(g[0]));
         float kx = l, vx = kx + kw + 10 * dp;
         for (int i = 0; i < GUIDE.length; i++) {
             float y = top + (44 + i * 20) * dp;
             tp.setTextSize(11 * sd); tp.setColor(HomeData.ORANGE);
-            c.drawText(GUIDE[i][0], kx, y, tp);
+            c.drawText(Calm.say(GUIDE[i][0]), kx, y, tp);
             tp.setColor(Metro.TEXT);
-            c.drawText(Metro.shrink(tp, GUIDE[i][1], r - vx - 8 * dp), vx, y, tp);
+            c.drawText(Calm.say(Metro.shrink(tp, GUIDE[i][1], r - vx - 8 * dp)), vx, y, tp);
         }
     }
 }

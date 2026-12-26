@@ -40,7 +40,7 @@ abstract class PageView extends View {
 
     void refresh() { invalidate(); }
 
-    float text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) {
+    float text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
         int c0 = (col == 0x77FFFFFF || col == 0x66FFFFFF) ? Metro.SUB : col;
         q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(c0); q.setTextAlign(al);
         ((CanvasA11y.Hits) hits).say(al == Paint.Align.LEFT ? x + 1 : al == Paint.Align.CENTER ? x : x - 1, y, s);
@@ -93,14 +93,10 @@ abstract class PageView extends View {
         if (foldOn && foldC != c) foldOn = false;
         if (foldOn || cardOn) y = foldEnd(y) + 16 * dp;            // the section before ends here (its card is closed), a little lower
         cardOn = true; cardTop = y - 22 * dp; cardC = c; cardX0 = Math.max(4 * dp, m - 8 * dp); cardX1 = w - cardX0;
-        q.setStyle(Paint.Style.FILL); q.setColor(Metro.LINE); c.drawRect(cardX0, cardTop, cardX1, cardTop + Math.max(1f, dp), q);       // the deck heading: a hairline and an accent notch above
-        q.setColor(Metro.ACCENT); c.drawRect(cardX0, cardTop, cardX0 + 28 * dp, cardTop + Math.max(2f, 1.8f * dp), q);
-        q.setLetterSpacing(0.12f);
-        text(c, title, m, y, 10, Metro.ACCENT, Paint.Align.LEFT, true);
-        q.setLetterSpacing(0);
+        text(c, title, m, y, 13, Metro.ACCENT, Paint.Align.LEFT, true);
         final String pk = "fold|" + getContext().getClass().getSimpleName() + "|" + key;
         boolean shut = Prefs.of(getContext()).getBoolean(pk, false);
-        text(c, shut ? "\u25b8" : "\u25be", w - m, y, 12, Metro.DIM, Paint.Align.RIGHT, true);
+        text(c, shut ? "folded" : "", w - m, y, 12, Metro.DIM, Paint.Align.RIGHT, true);
         hits.add(new Object[]{new RectF(0, y - 18 * dp, w, y + 12 * dp), new Runnable() { public void run() {
             android.content.SharedPreferences sp = Prefs.of(getContext()); sp.edit().putBoolean(pk, !sp.getBoolean(pk, false)).apply(); invalidate();
         } }});
@@ -119,7 +115,7 @@ abstract class PageView extends View {
         }
         if (cardOn) {                                                   // the deck card around the section
             cardOn = false;
-            Metro.ncShape(bp, cardX0, cardTop, cardX1, y + 4 * dp, 8 * dp, 2 * dp, (cardX1 - cardX0) * 0.3f);
+            Metro.under(bp, cardX0, cardX1, y + 4 * dp);
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, dp)); q.setColor(Metro.LINE);
             cardC.drawPath(bp, q);
         }
@@ -132,16 +128,16 @@ abstract class PageView extends View {
 
     /** the page's title goes to the deck header above it (pages that show several views retitle it); returns the y the body starts at */
     float header(Canvas c, String s) {
-        final String t = s + " \u25be";
+        final String t = Calm.say(s);
         if (deckTitle != null && !t.contentEquals(deckTitle.getText())) post(new Runnable() { public void run() { deckTitle.setText(t); } });
         return 10 * dp;
     }
 
     /** an outlined chamfered mono button with its left edge at x and its top at y; returns its right edge */
-    float button(Canvas c, String label, float x, float y, int col, Runnable r) {
+    float button(Canvas c, String label, float x, float y, int col, Runnable r) { label = Calm.say(label);
         q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
         RectF a = new RectF(x, y, x + q.measureText(label) + 24 * dp, y + 34 * dp);
-        Metro.ncShape(bp, a.left, a.top, a.right, a.bottom, 6 * dp, 2 * dp, 8 * dp);
+        Metro.under(bp, a.left, a.right, a.bottom);
         if (pressed != null && pressed.top == a.top - 5 * dp && pressed.left == a.left) {
             q.setStyle(Paint.Style.FILL); q.setColor((col & 0x00FFFFFF) | 0x2E000000); c.drawPath(bp, q);
         }
@@ -152,12 +148,12 @@ abstract class PageView extends View {
     }
 
     /** a filled chamfered button (the main action) */
-    float solid(Canvas c, String label, float x, float y, Runnable r) {
+    float solid(Canvas c, String label, float x, float y, Runnable r) { label = Calm.say(label);
         q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
         RectF a = new RectF(x, y, x + q.measureText(label) + 24 * dp, y + 34 * dp);
-        Metro.ncShape(bp, a.left, a.top, a.right, a.bottom, 6 * dp, 2 * dp, 8 * dp);
+        Metro.under(bp, a.left, a.right, a.bottom);
         q.setStyle(Paint.Style.FILL); q.setColor(pressed != null && pressed.top == a.top - 5 * dp && pressed.left == a.left ? HomeData.CYAN : Metro.ACCENT); c.drawPath(bp, q);
-        text(c, label, a.left + 12 * dp, a.top + 22 * dp, 12, 0xFF000000, Paint.Align.LEFT, true);
+        text(c, label, a.left + 12 * dp, a.top + 22 * dp, 12, Metro.ACCENT, Paint.Align.LEFT, true);
         hits.add(new Object[]{new RectF(a.left, a.top - 5 * dp, a.right, a.bottom + 5 * dp), r});   // drawn 34 dp, taps from 44 dp
         return a.right;
     }
@@ -204,7 +200,7 @@ abstract class PageView extends View {
         if (v.settingsGroup != null) {
             final String grp = v.settingsGroup;
             android.widget.TextView t = new android.widget.TextView(a);
-            t.setText("SET"); t.setTextColor(Metro.SUB); t.setTypeface(MetroShade.mono(a)); t.setTextSize(10); t.setLetterSpacing(0.10f);
+            t.setText(Calm.say("SET")); t.setTextColor(Metro.SUB); t.setTypeface(MetroShade.mono(a)); t.setTextSize(14);
             float dp = a.getResources().getDisplayMetrics().density;
             t.setPadding(Math.round(9 * dp), Math.round(6 * dp), Math.round(9 * dp), Math.round(6 * dp));
             t.setBackground(Glass.tactileCut(Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));

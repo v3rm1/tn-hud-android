@@ -94,7 +94,7 @@ final class TimelinePlain {
                 String act = TimelineSwipe.label(e, sw >= 76 * dp);
                 if (act != null) { tp.setTypeface(mono); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(10 * sd); tp.setColor(sw >= 60 * dp ? Metro.ACCENT : Metro.DIM); c.drawText(Metro.shrink(tp, act, sw - 6 * dp), 0, Metro.mid(tp, mid), tp); }
             }
-            c.translate(sw + t.push.shiver(i), 0);
+            c.translate(sw + t.push.shiver(i) - (1 - Motion.spring(Motion.bootRaw(60 + Math.min(10, i) * 40L, 420))) * 20 * dp, 0);
             boolean bad = e.due && e.kind == HomeData.EVENT;
             int hue = says != null ? (Integer) says[1] : bad ? HomeData.RED : o ? Metro.ACCENT : e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB; tp.setTypeface(mono);
             String r = says != null ? (String) says[0] : t.dayOff == 0 ? when(e, now) : e.end > e.at && !e.allDay ? "until " + Day.hm(e.end) : e.allDay ? "all day" : "";
@@ -134,9 +134,16 @@ final class TimelinePlain {
         if (t.view != HomeViews.NOW) return ""; for (HomeData.Item e : t.items) if (e.kind == HomeData.EVENT && !e.allDay && !over(e, now)) return e.at > now ? ", free until " + Day.hm(e.at) : ""; return ", free for the rest of it";
     }
 
-    /** where the rows stand, for the day's thread: the open one parts it, fully when nothing else is happening */
-    void beside(DayThread.Marks m, float top, boolean alone) {
-        for (int i = 0; i < t.items.size() && i < t.tops.length; i++) { HomeData.Item e = t.items.get(i); float y = top + t.tops[i]; m.add(y, y + t.hs[i] - 6 * t.dp, i == open ? alone ? 1 : 0.55f : 0, e.allDay || t.dayOff != 0 ? -1 : DayThread.hour(e.at)); }
+    /** minutes until you have to leave for the next event or it starts; 0 while one is on; -1 without one (pure) */
+    static long untilNext(ArrayList<HomeData.Item> L, long now) {
+        for (HomeData.Item e : L) { if (e.kind != HomeData.EVENT || e.allDay || over(e, now)) continue; long go = e.at; for (HomeData.Item g : L) if (g.kind == HomeData.LEAVE && g.at < e.at && g.at > e.at - 3 * 3600000L) go = g.at; return Math.max(0, (go - now) / 60000L); }
+        return -1;
+    }
+    long untilNext() { return t.dayOff != 0 ? -1 : untilNext(t.items, System.currentTimeMillis()); }
+
+    /** where the rows stand, for the day's thread: the open one parts it, the more the nearer it is */
+    void beside(DayThread.Marks m, float top) {
+        for (int i = 0; i < t.items.size() && i < t.tops.length; i++) { HomeData.Item e = t.items.get(i); float y = top + t.tops[i]; m.add(y, y + t.hs[i] - 6 * t.dp, i == open ? DayThread.pull(untilNext()) : 0, e.allDay || t.dayOff != 0 ? -1 : DayThread.hour(e.at)); }
     }
 
     /** a tap on one of the open event's actions */

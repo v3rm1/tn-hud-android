@@ -53,7 +53,7 @@ public class WeekAheadAct extends Activity {
             setMeasuredDimension(MeasureSpec.getSize(ws), (int) Math.max(getResources().getDisplayMetrics().heightPixels, drawnH + 24 * dp));
         }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) {
+        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
             q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
             c.drawText(s, x, y, q);
         }

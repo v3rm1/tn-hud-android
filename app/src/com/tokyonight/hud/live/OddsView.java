@@ -43,7 +43,7 @@ final class OddsView extends View {
     @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), Math.round(330 * dp)); }
 
     private float px(double m) { return 16 * dp + (getWidth() - 32 * dp) * (float) ((m + BEFORE) / (BEFORE + AFTER)); }
-    private void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al) { tp.setTextSize(sz * sd); tp.setColor(col); tp.setTextAlign(al); c.drawText(s, x, y, tp); }
+    private void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al) { s = Calm.say(s); sz = Math.max(12, sz); tp.setTextSize(sz * sd); tp.setColor(col); tp.setTextAlign(al); c.drawText(Calm.say(s), x, y, tp); }
 
     @Override protected void onDraw(Canvas c) {
         long now = Motion.now(); if (born < 0) born = last = now;

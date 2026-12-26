@@ -129,7 +129,6 @@ final class ModeEngine {
                 card.setPadding(g.px(12), g.px(10), g.px(12), g.px(10));
                 card.setBackground(Glass.tactileCut(on ? col : Metro.LINE, g.px(Glass.CUT), on ? Math.max(2, g.px(1.6f)) : Math.max(1, g.px(1f))));
                 TextView t1 = g.text((on ? "\u25aa " : "") + id, 11, on ? col : Metro.TEXT);
-                t1.setLetterSpacing(0.06f);
                 TextView t2 = g.text(SUBS[idx], 9, Metro.SUB);
                 t2.setPadding(0, g.px(2), 0, 0);
                 card.addView(t1);

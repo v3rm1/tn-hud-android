@@ -147,14 +147,14 @@ public class EscapeAct extends Activity {
 
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); q.setFontFeatureSettings("tnum"); }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, boolean mono) {
+        void text(Canvas c, String s, float x, float y, float sz, int col, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
             q.setStyle(Paint.Style.FILL); q.setColor(col); q.setTextAlign(Paint.Align.CENTER); q.setTextSize(sz * dp);
-            q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setLetterSpacing(mono ? 0.14f : 0);
-            c.drawText(s, x, y, q); q.setLetterSpacing(0);
+            q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light);
+            c.drawText(s, x, y, q);
         }
 
         void plate(Canvas c, RectF r, int col, String s) {
-            Metro.ncShape(path, r.left, r.top, r.right, r.bottom, r.height() * 0.25f, 2 * dp, r.width() * 0.3f);
+            Metro.under(path, r.left, r.right, r.bottom);
             q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); c.drawPath(path, q);
             q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, 1.5f * dp)); q.setColor(col); c.drawPath(path, q);
             text(c, s, r.centerX(), r.centerY() + 5 * dp, 13, col, true);
@@ -164,12 +164,6 @@ public class EscapeAct extends Activity {
             float W = getWidth(), H = getHeight(), cx = W / 2;
             long t = SystemClock.uptimeMillis();
             int bc = answered ? Metro.GREEN : Metro.ACCENT;
-            float bm = 16 * dp, bl = 18 * dp;
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.5f, 1.5f * dp)); q.setColor((bc & 0xFFFFFF) | 0x88000000);
-            c.drawLine(bm, bm + bl, bm, bm, q); c.drawLine(bm, bm, bm + bl, bm, q);
-            c.drawLine(W - bm - bl, bm, W - bm, bm, q); c.drawLine(W - bm, bm, W - bm, bm + bl, q);
-            c.drawLine(bm, H - bm - bl, bm, H - bm, q); c.drawLine(bm, H - bm, bm + bl, H - bm, q);
-            c.drawLine(W - bm - bl, H - bm, W - bm, H - bm, q); c.drawLine(W - bm, H - bm - bl, W - bm, H - bm, q);
             text(c, answered ? "TRANSMISSION OPEN" : "INCOMING TRANSMISSION", cx, H * 0.2f, 12, bc, true);
             String n = name.toUpperCase(Locale.getDefault());
             float sz = 44;

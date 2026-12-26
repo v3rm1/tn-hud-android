@@ -84,7 +84,7 @@ final class HomeOne {
             public void lend(ArrayList<HomeData.Row> rows) { term.lend(rows); } };
         box.beside = new Threaded.Beside() { public void read(DayThread.Marks m) {
             now.now.beside(m, now.getTop(), now.getSd(), DayThread.hour(System.currentTimeMillis())); View win = term.termWin.getVisibility() == View.VISIBLE ? tsv : sv; DayThread.Marks in = new DayThread.Marks();
-            if (win == sv) tl.plain.beside(in, sv.getTop() - sv.getScrollY(), now.now.all.isEmpty()); else term.beside(in, tsv.getTop() - tsv.getScrollY());
+            if (win == sv) tl.plain.beside(in, sv.getTop() - sv.getScrollY()); else term.beside(in, tsv.getTop() - tsv.getScrollY());
             for (float[] k : in.at) m.add(Math.max(win.getTop(), k[0]), Math.min(win.getBottom(), k[1]), k[2], k[3]);
         } };
         View.OnScrollChangeListener moved = new View.OnScrollChangeListener() { public void onScrollChange(View v, int x, int y, int ox, int oy) { box.invalidate(); } }; sv.setOnScrollChangeListener(moved); tsv.setOnScrollChangeListener(moved);

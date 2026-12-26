@@ -120,17 +120,17 @@ public class AlignAct extends Activity {
 
         V(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); }
 
-        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) {
+        void text(Canvas c, String s, float x, float y, float sz, int col, Paint.Align al, boolean mono) { s = Calm.say(s); sz = Math.max(12, sz);
             q.setStyle(Paint.Style.FILL); q.setTypeface(mono ? MetroShade.mono(getContext()) : MetroShade.light); q.setTextSize(sz * dp); q.setColor(col); q.setTextAlign(al);
             c.drawText(s, x, y, q);
         }
 
-        float chip(Canvas c, String s, float x, float y, boolean on, Object act) {
+        float chip(Canvas c, String s, float x, float y, boolean on, Object act) { s = Calm.say(s);
             q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(12 * dp);
             RectF r = new RectF(x, y, x + q.measureText(s) + 20 * dp, y + 34 * dp);
             if (r.right > getWidth() - 16 * dp && x > 16 * dp) return chip(c, s, 16 * dp, y + 40 * dp, on, act);
             q.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(dp); q.setColor(on ? Metro.ACCENT : Metro.SUB); Metro.chip(c, q, r, dp);
-            text(c, s, x + 10 * dp, y + 22 * dp, 12, on ? 0xFF000000 : Metro.BRIGHT, Paint.Align.LEFT, true);
+            text(c, s, x + 10 * dp, y + 22 * dp, 12, on ? Metro.ACCENT : Metro.BRIGHT, Paint.Align.LEFT, true);
             hits.add(new Object[]{r, act});
             lastY = r.top;
             return r.right + 6 * dp;

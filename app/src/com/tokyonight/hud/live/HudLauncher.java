@@ -743,7 +743,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         tapeView.setVisibility(showTape ? View.VISIBLE : View.GONE);
         drawerBody.setVisibility(showTape ? View.GONE : View.VISIBLE);
         if (nowBox != null && showTape) nowBox.setVisibility(View.GONE);
-        if (tapeToggle != null) tapeToggle.setText(showTape ? "LIST" : "DECK");
+        if (tapeToggle != null) tapeToggle.setText(Calm.say(showTape ? "LIST" : "DECK"));
         if (showTape) tapeView.syncData(search == null ? "" : search.getText().toString().trim());
     }
 
@@ -1201,7 +1201,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         final android.app.Dialog d = g.sheet("breathe", box, new String[]{"Don't open"}, new Glass.Pick() { public void on(int w) { gone[0] = true; } });
         d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) { gone[0] = true; } });
         d.show();
-        Metro.decode(big, a.label.toUpperCase(Locale.getDefault()), 0);
+        big.setText(a.label.toUpperCase(Locale.getDefault()));
         final int cap = AppCap.limit(this, a.key, a.cn.getPackageName()), used = cap > 0 ? AppCap.usedTodayMin(this, a.cn.getPackageName()) : 0;
         final String capLine = cap > 0 && used * 100 >= cap * 80 ? AppCap.bar(used, cap) + "\n" + AppCap.pauseQuote(this, a.label, used, cap) + "\n" : "";
         final int[] left = {3};
@@ -1214,7 +1214,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 launch0(a, v, r);
                 return;
             }
-            sub.setText(capLine + (n == 0 ? "FIRST TIME TODAY" : "OPENED " + n + "\u00d7 TODAY") + " \u00b7 OPENS IN " + left[0]);
+            sub.setText(Calm.say(capLine + (n == 0 ? "FIRST TIME TODAY" : "OPENED " + n + "\u00d7 TODAY") + " \u00b7 OPENS IN " + left[0]));
             left[0]--;
             h.postDelayed(this, 1000);
         } });
@@ -1613,7 +1613,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     /** icon colour: outline line art (3) while the Metro tiles are drawn as outlines or by state (a quiet tile is an outline too),
      *  else the icon as it is (0). 344 moved the tile colours from Outline to State once, which turned the line art off. */
-    int iconTint() { int m = sp.getInt("msTileMode", 0); return m == 1 || m == 3 ? 3 : 0; }
+    int iconTint() { return 3; }          // the apps' icons as fine lines in their own colour
 
     /**
      * Outline version of an icon, to sit with the outline tiles: only its edges (in brightness and in alpha), drawn as thin
@@ -1715,7 +1715,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             if (o == SHOW_HIDDEN) {
                 TextView t = (TextView) v;
                 if (t == null) { t = tv("", 19, FG); t.setMinHeight(px(52)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(4), 0, px(8), 0); }
-                t.setText(showHidden ? "− HIDE HIDDEN APPS" : "+ SHOW " + hiddenCount + " HIDDEN APP" + (hiddenCount > 1 ? "S" : ""));
+                t.setText(Calm.say(showHidden ? "− HIDE HIDDEN APPS" : "+ SHOW " + hiddenCount + " HIDDEN APP" + (hiddenCount > 1 ? "S" : "")));
                 t.setTextColor(COMMENT);
                 return t;
             }
@@ -1783,7 +1783,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             t.setText(a.label);
             t.setTextColor(a.work ? BLUE : hidden(a) ? COMMENT : FG);
             iv.setAlpha(hidden(a) ? 0.45f : 1f);
-            cell.setBackground(!(iconTint() == 3 && iconSigFrame) ? new Metro.Chamfer(Metro.outline(this) ? (a.work ? BLUE : LINE) : 0x00000000, Math.max(1, px(1))) : pressBg(firstIsTop && k == 0));   // outline icons in a frame carry their own edge
+            cell.setBackground(!(iconTint() == 3 && iconSigFrame) ? new Metro.Chamfer(a.work ? BLUE : LINE, Math.max(1, px(1))) : pressBg(firstIsTop && k == 0));   // outline icons in a frame carry their own edge
             cell.setContentDescription(a.label + (b == null ? "" : ", " + b + " unread"));
             cell.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { launch(a); } });
             cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View x) { x.performHapticFeedback(0); hold(a); return true; } });
@@ -1957,10 +1957,10 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         sq0.setLayoutParams(new LinearLayout.LayoutParams(grp || loadout ? ViewGroup.LayoutParams.WRAP_CONTENT : px(52), px(40)));
         sq0.setTextSize(loadout ? 14 : grp ? 18 : 26);
         sq0.setPadding(grp || loadout ? px(12) : 0, 0, grp || loadout ? px(14) : 0, 0);
-        if (android.os.SystemClock.uptimeMillis() < drawerDecUntil) Metro.decode(sq0, shown, drawerDecN++ * 25L); else { Metro.cancelDecode(sq0); sq0.setText(shown); }
+        if (android.os.SystemClock.uptimeMillis() < drawerDecUntil) sq0.setText(shown); else { sq0.setText(shown); }
         int hCol = loadout ? ModeEngine.colorOf(ModeEngine.active(this)) : grp ? HudFrame.groupCol(AppGroups.groupOf(o)) : Metro.ACCENT;
         sq0.setTextColor(hCol);
-        sq0.setBackground(new Metro.Cut(hCol, px(9), Math.max(1, px(1.5f))));   // a cut-corner chip, like the app frames
+        sq0.setBackground(new Metro.Cut(hCol, Math.max(1, px(1.5f))));   // a cut-corner chip, like the app frames
         r.setContentDescription(grp ? "Group " + shown + ", open the group list" : "Section " + shown + ", open the letter grid");
         return r;
     }
@@ -2010,24 +2010,21 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             MetroIcons.Art art = metroArt(a);                       // the app's icon colour; text, no icon
             int tc = art != null ? Palette.tile(this, art.colour) : Metro.TILE_BG;
             tile.setText(Metro.sym(a.label));
-            if (Metro.outline(this)) {                              // outline look: the app's colour as the edge and the letters
+            {                              // outline look: the app's colour as the edge and the letters
                 int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;
                 tile.setTextColor(oc);
-                tile.setBackground(new Metro.Cut(oc, px(9), Math.max(1, px(1.5f))));
-            } else {
-                tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG);
-                tile.setBackground(new Metro.Cut(tc, px(9), 0));
+                tile.setBackground(new Metro.Cut(oc, Math.max(1, px(1.5f))));
             }
             tile.setAlpha(hid ? 0.45f : 1f);
         }
         LinearLayout col = (LinearLayout) r.getChildAt(1);
         TextView name = (TextView) col.getChildAt(0), sub = (TextView) col.getChildAt(1);
         CharSequence nm = quickMatch(a.label.toLowerCase(Locale.getDefault()), top);
-        if (android.os.SystemClock.uptimeMillis() < drawerDecUntil && (lastQ == null || lastQ.isEmpty())) Metro.decode(name, nm, drawerDecN++ * 25L);
-        else { Metro.cancelDecode(name); name.setText(nm); }
+        if (android.os.SystemClock.uptimeMillis() < drawerDecUntil && (lastQ == null || lastQ.isEmpty())) name.setText(nm);
+        else { name.setText(nm); }
         int tier = sp.getBoolean("lnRarity", true) && !hid ? rarity(a) : -1;
         name.setTextColor(top ? Metro.ACCENT : hid ? COMMENT : tier >= 3 ? RARITY[tier] : FG);
-        r.setBackground(top ? new Metro.Brackets(dp) : tier >= 0 ? new Rarity(RARITY[tier], tier, dp) : null);   // the top match sits in accent brackets
+        r.setBackground(top ? new Metro.Chamfer(Metro.ACCENT, Math.max(2, 1.6f * dp)) : null);   // the top match sits in accent brackets
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
         int hc = DrawerTapeView.heatCol(a, System.currentTimeMillis());
         if (hc != 0) addPart(sb, "\u25cf " + (hc == HomeData.CYAN ? "active" : "today"), hc);
@@ -2084,7 +2081,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         nowBox.setVisibility(L.isEmpty() ? View.GONE : View.VISIBLE);
         if (L.isEmpty()) return;
         TextView hd = tv("NOW // " + momentName(), 10, Metro.ACCENT);
-        hd.setLetterSpacing(0.12f);
         hd.setPadding(0, 0, 0, px(6));
         nowBox.addView(hd);
         L = Learn.thumbOrder(this, L, sp.getBoolean("msDrawerIcons", false) ? 5 : 4);   // the best guesses nearest the thumb
@@ -2110,8 +2106,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             tile.setGravity(Gravity.CENTER);
             MetroIcons.Art art = metroArt(a);
             int tc = art != null ? Palette.tile(this, art.colour) : Metro.TILE_BG;
-            if (Metro.outline(this)) { int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */ tile.setTextColor(oc); tile.setBackground(new Metro.Cut(oc, px(10), Math.max(1, px(1.5f)))); }
-            else { tile.setTextColor(art != null && tc != Metro.TILE_BG ? MetroIcons.on(tc) : FG); tile.setBackground(new Metro.Cut(tc, px(10), 0)); }
+            { int oc = tc == Metro.TILE_BG ? Metro.colourFor(a.cn.getPackageName()) : MetroIcons.lum(tc) < 0.22f ? Metro.blend(tc, FG, 0.5f) : tc;   /* grey icons: a quiet palette colour, not white */ tile.setTextColor(oc); tile.setBackground(new Metro.Cut(oc, Math.max(1, px(1.5f)))); }
             int ts = sp.getBoolean("msCompact", true) ? 44 : 54;
             cell.addView(tile, new LinearLayout.LayoutParams(px(ts), px(ts)));
             TextView nm = tv(a.label, 10, FG);
@@ -2255,28 +2250,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         return v == null ? 0 : v;
     }
 
-    /** row background for a rarity: a glow from the left that fades out, and an edge strip at the right end (common: a dim strip only) */
-    static final class Rarity extends android.graphics.drawable.Drawable {
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final int col, tier; final float dp;
-        Rarity(int col, int tier, float dp) { this.col = col; this.tier = tier; this.dp = dp; }
-        @Override public void draw(Canvas c) {
-            android.graphics.Rect b = getBounds();
-            float top = b.top + 6 * dp, bot = b.bottom - 6 * dp;
-            if (tier > 0) {
-                int a = tier == 4 ? 0x30 : tier == 3 ? 0x24 : 0x16;
-                p.setShader(new android.graphics.LinearGradient(b.left, 0, b.left + b.width() * 0.6f, 0, (a << 24) | (col & 0xFFFFFF), col & 0xFFFFFF, android.graphics.Shader.TileMode.CLAMP));
-                c.drawRect(b.left, top, b.left + b.width() * 0.6f, bot, p);
-                p.setShader(null);
-            }
-            p.setColor(tier == 0 ? (0x66 << 24) | (col & 0xFFFFFF) : col);
-            c.drawRect(b.right - 3 * dp, top, b.right, bot, p);           // the edge strip, at the row's right end
-        }
-        @Override public void setAlpha(int a) { p.setAlpha(a); }
-        @Override public void setColorFilter(android.graphics.ColorFilter f) { p.setColorFilter(f); }
-        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-    }
-
     /** quick-access filter: the query's letters in the accent, bold and underlined (substring first, else in order) */
     CharSequence quickMatch(String lab, boolean top) {
         String q = lastQ, nl = norm(lab);
@@ -2369,12 +2342,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 Integer cnt = counts.get(key);
                 int num = cnt == null ? 0 : cnt;
                 boolean on = num > 0, special = "\u2605".equals(key) || "\u2318".equals(key);
-                boolean ol = Metro.outline(this);
-                int bg = !on ? Metro.EMPTY_BG : special || ol ? Metro.TILE_BG : Metro.ACCENT;
-                int fg = !on ? LINE : special || ol ? Metro.ACCENT : 0xFF000000;
-                int bd = !on ? Metro.RULE : Metro.ACCENT;
+                int fg = !on ? LINE : special ? Metro.ACCENT : Metro.TEXT;
                 FrameLayout cell = new FrameLayout(this);
-                cell.setBackground(new Metro.Hex(bg, bd, Math.max(1, px(1)), 0.3f));   // hex chips
                 TextView ch = ctv(key, 44, fg, MetroShade.condM);
                 ch.setGravity(Gravity.CENTER);
                 cell.addView(ch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));

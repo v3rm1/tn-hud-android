@@ -256,7 +256,7 @@ final class MetroShade {
         return l;
     }
 
-    TextView tv(String s, float sp_, int col) { return Cyber.text(c, s, sp_, col, mono); }
+    TextView tv(String s, float sp_, int col) { TextView t = Cyber.text(c, "", sp_, col, mono); t.setText(s); return t; }          // (what others wrote stays as they wrote it)
 
     void status() {
         java.util.Date now = new java.util.Date();

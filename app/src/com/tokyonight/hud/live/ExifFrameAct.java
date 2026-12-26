@@ -325,11 +325,11 @@ public class ExifFrameAct extends Activity {
         if (style == STYLE_POLAROID) {
             float cy = top + sh + bottom * 0.42f;
             p.setTypeface(semi); p.setTextSize(textMain); p.setColor(fgMain); p.setTextAlign(Paint.Align.CENTER);
-            c.drawText(cam, outW / 2f, cy, p);
+            c.drawText(Calm.say(cam), outW / 2f, cy, p);
             p.setTypeface(mono); p.setTextSize(textSub); p.setColor(fgSub);
-            if (!exp.isEmpty()) c.drawText(exp, outW / 2f, cy + textMain * 1.15f, p);
+            if (!exp.isEmpty()) c.drawText(Calm.say(exp), outW / 2f, cy + textMain * 1.15f, p);
             String third = !subL.isEmpty() ? subL : dateSig;
-            if (!third.isEmpty()) c.drawText(third, outW / 2f, cy + textMain * 2.05f, p);
+            if (!third.isEmpty()) c.drawText(Calm.say(third), outW / 2f, cy + textMain * 2.05f, p);
         } else {
             float barMid = top + sh + bottom * 0.50f;
             float leftX = Math.max(24f, side) + Math.max(6f, shortSide * 0.008f);
@@ -339,16 +339,16 @@ public class ExifFrameAct extends Activity {
             c.drawCircle(leftX + dotR, barMid - textSub * 0.25f, dotR, p);
             float camX = leftX + dotR * 3.2f;
             p.setTypeface(semi); p.setTextSize(textMain); p.setColor(fgMain); p.setTextAlign(Paint.Align.LEFT);
-            c.drawText(cam, camX, barMid - (subL.isEmpty() ? -textMain * 0.32f : textSub * 0.15f), p);
+            c.drawText(Calm.say(cam), camX, barMid - (subL.isEmpty() ? -textMain * 0.32f : textSub * 0.15f), p);
             if (!subL.isEmpty()) {
                 p.setTypeface(mono); p.setTextSize(textSub); p.setColor(fgSub);
-                c.drawText(subL, camX, barMid + textSub * 1.15f, p);
+                c.drawText(Calm.say(subL), camX, barMid + textSub * 1.15f, p);
             }
             p.setTypeface(mono); p.setTextSize(textMain * 0.82f); p.setColor(fgMain); p.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(exp, rightX, barMid - (dateSig.isEmpty() || exp.equals(dateSig) ? -textMain * 0.28f : textSub * 0.15f), p);
+            c.drawText(Calm.say(exp), rightX, barMid - (dateSig.isEmpty() || exp.equals(dateSig) ? -textMain * 0.28f : textSub * 0.15f), p);
             if (!dateSig.isEmpty() && !exp.equals(dateSig)) {
                 p.setTextSize(textSub); p.setColor(fgSub);
-                c.drawText(dateSig, rightX, barMid + textSub * 1.15f, p);
+                c.drawText(Calm.say(dateSig), rightX, barMid + textSub * 1.15f, p);
             }
         }
         return out;

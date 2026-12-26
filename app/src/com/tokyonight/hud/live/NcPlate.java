@@ -25,7 +25,7 @@ final class NcPlate {
         mono = MetroShade.mono(c);
     }
 
-    void text(Canvas c, String s, float x, float y, float sp, Typeface tf, int col) {
+    void text(Canvas c, String s, float x, float y, float sp, Typeface tf, int col) { s = Calm.say(s); sp = Math.max(12, sp);
         p.setShader(null); p.setStyle(Paint.Style.FILL); p.setTypeface(tf == null ? mono : tf); p.setTextSize(sp * sd); p.setColor(col);
         c.drawText(s, x, y, p);
     }
@@ -73,5 +73,4 @@ final class NcPlate {
     }
 
     /** the name decodes in from glyphs over the first 0.7 s */
-    static String decode(String s, long t) { return t >= 700 ? s : Metro.scramble(s, t / 700f, t / 45); }
 }

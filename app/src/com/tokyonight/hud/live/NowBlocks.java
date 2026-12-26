@@ -26,7 +26,7 @@ final class NowBlocks {
     float height(float sd) { float h = 0; for (int i = 0; i < all.size(); i++) h += tall(all.get(i), i == 0) * sd; return h; }
 
     /** where they stand, for the thread: from y, the first parts it fully */
-    void beside(DayThread.Marks m, float y, float sd, float hour) { for (int i = 0; i < all.size(); i++) { float h = tall(all.get(i), i == 0) * sd; m.add(y, y + h - 12 * sd, i == 0 ? 1 : 0.6f, hour); y += h; } }
+    void beside(DayThread.Marks m, float y, float sd, float hour) { for (int i = 0; i < all.size(); i++) { float h = tall(all.get(i), i == 0) * sd; m.add(y, y + h - 12 * sd, Math.max(0.3f, Math.min(1, all.get(i).weight / 90f)) * (i == 0 ? 1 : 0.7f), hour); y += h; } }
 
     private float say(Canvas c, String s, float x, float y, float size, android.graphics.Typeface f, int col, int a, float room, boolean right) {
         if (s.isEmpty() || room < size) return 0; tp.setTypeface(f); tp.setTextSize(size); tp.setFontFeatureSettings("tnum"); tp.setColor(HomeTimeline.withA(col, a)); String t = Metro.shrink(tp, s, room); float w = tp.measureText(t); c.drawText(t, right ? x - w : x, y, tp); return w;
@@ -37,6 +37,7 @@ final class NowBlocks {
         hits.clear(); track = null; float y = 0; boolean moves = false; android.graphics.Typeface light = MetroShade.light, reg = MetroShade.regular;
         for (int i = 0; i < all.size(); i++) {
             NowPick.Subject s = all.get(i); boolean first = i == 0; float h = tall(s, first) * sd, q = fx ? Math.max(0, Math.min(1, (now - since.get(s.key)) / 300f)) : 1; int a = Math.round(255 * q); moves |= q < 1; float ts = (first ? 26 : 21) * sd, b = y + (first ? 28 : 24) * sd;
+            c.save(); c.translate(-(1 - Motion.spring(q)) * 20 * dp, 0);                    // out of the thread
             tp.setTypeface(reg); tp.setTextSize(14 * sd); float bw = Math.min(w * 0.5f, tp.measureText(s.big)); say(c, s.big, w, b, 14 * sd, reg, s.col, a, w * 0.5f, true); say(c, s.title, 0, b, ts, light, Metro.TEXT, a, w - bw - 12 * dp, false);
             float yy = b;
             if (!s.line.isEmpty()) {
@@ -46,6 +47,7 @@ final class NowBlocks {
             if (s.words.length > 0) {
                 yy += 28 * sd; float x = 0; for (int k = 0; k < s.words.length; k++) { float ww = say(c, s.words[k], x, yy, 14 * sd, reg, k == 0 ? s.col : Metro.SUB, a, w - x, false); hits.add(new Object[]{new RectF(x - 10 * dp, yy - 26 * sd, x + ww + 11 * dp, yy + 14 * sd), s.does[k], false}); x += ww + 22 * dp; }
             }
+            c.restore();
             if (s.form >= 0) {
                 Strands l = lines.get(s.key); if (l == null) lines.put(s.key, l = new Strands()); float top = yy + 10 * sd, lh = LINE * sd; c.save(); c.translate(0, top); moves |= l.draw(c, p, s.form, w, lh, lead, s.level, s.beat, s.col, fx, dp, now); c.restore();
                 if (s.form == Strands.WAVE) track = new RectF(0, top, w, top + lh);

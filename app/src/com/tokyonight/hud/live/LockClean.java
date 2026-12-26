@@ -49,7 +49,7 @@ final class LockClean {
         y += CLOCK;
         // what is happening
         if (blocks == null) { blocks = new NowBlocks(); thread = new DayThread(); P = new Paint(Paint.ANTI_ALIAS_FLAG); } float un = m.u(1); long t = Motion.now();
-        blocks.set(NowPick.all(cx, null, d, now, true), t); if (MetroLock.scrubF >= 0) for (NowPick.Subject q : blocks.all) if (q.form == Strands.WAVE) { q.level = MetroLock.scrubF; q.big = Stage.mmss((long) (q.level * Link.mDur)); }
+        blocks.set(NowPick.all(cx, null, d, now, TimelinePlain.untilNext(all, now), true), t); if (MetroLock.scrubF >= 0) for (NowPick.Subject q : blocks.all) if (q.form == Strands.WAVE) { q.level = MetroLock.scrubF; q.big = Stage.mmss((long) (q.level * Link.mDur)); }
         if (!blocks.all.isEmpty()) {
             c.save(); c.translate(m.u(x), m.u(y)); if (blocks.draw(c, m.u(wd), m.u(ROOM - 6), un, un, m.fx(), t)) m.schedule(16); c.restore(); blocks.beside(marks, m.u(y), un, DayThread.hour(now));
             for (Object[] o : blocks.hits) { RectF r = new RectF((RectF) o[0]); r.offset(m.u(x), m.u(y)); T.add(r, (Runnable) o[1], (Boolean) o[2] ? MetroLock.H_OPEN : MetroLock.H_NOW); }
@@ -83,7 +83,7 @@ final class LockClean {
             m.text(c, nm, x, y + 6, sz, first ? m.light : m.regular, HomeTimeline.withA(slim ? MetroLock.SUB : MetroLock.TEXT, a), Paint.Align.LEFT, false);
             m.text(c, at, x + nw + 9, y + 6, 13, m.mono, HomeTimeline.withA(bad ? HomeData.RED : first ? Metro.ACCENT : e.kind == HomeData.LEAVE ? HomeData.ORANGE : MetroLock.SUB, a), Paint.Align.LEFT, false);
             m.text(c, w, x + wd, y + 6, 11, m.mono, HomeTimeline.withA(MetroLock.DIM, a), Paint.Align.RIGHT, false);
-            marks.add(m.u(y - 14), m.u(y + 14), first ? blocks.all.isEmpty() ? 1 : 0.55f : 0, e.allDay ? -1 : DayThread.hour(e.at));
+            marks.add(m.u(y - 14), m.u(y + 14), first ? DayThread.pull(TimelinePlain.untilNext(all, now)) : 0, e.allDay ? -1 : DayThread.hour(e.at));
             if (e.open != null) T.add(new RectF(m.u(x), m.u(y - 12), m.u(x + wd), m.u(y + 13)), e.open, MetroLock.H_OPEN);
             y += row;
         }
@@ -91,7 +91,7 @@ final class LockClean {
         m.only = need(pins, Math.max(1, (int) ((limit - y) / 22)), told);
         float bottom = m.rows(c, d, x, wd, y, Math.max(30, limit - y));
         for (int i = 0; i < MetroLock.homeR.length; i++) { T.r.add(MetroLock.homeR[i]); T.op.add(MetroLock.homeOpen[i]); T.kind.add(MetroLock.homeKind[i]); T.key.add(MetroLock.homeKeys[i]); }
-        if (thread.draw(c, P, m.u(x0 + 6), m.u(top - 6), m.u(Math.max(bottom, y)), marks, DayThread.hour(now), 23, m.fx(), un, t)) m.schedule(16);
+        if (thread.draw(c, P, m.u(x0 + 6), m.u(top - 6), m.u(top - 6 + (Math.max(bottom, y) - top + 6) * m.wakeQ(0, 600)), marks, DayThread.hour(now), 23, m.fx(), un, t)) m.schedule(16);
         m.setHome(T.r, T.op, T.kind, T.key); m.schedule(60000 - now % 60000);
         return Math.max(bottom, y);
     }

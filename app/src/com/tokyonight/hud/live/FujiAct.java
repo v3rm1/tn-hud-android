@@ -60,7 +60,6 @@ public class FujiAct extends Activity implements App.FullBleed {
         HudRenderer.Data d = HudBus.data;
         String now = light.toUpperCase(Locale.UK) + (d != null && !Float.isNaN(d.wxTemp) ? String.format(Locale.US, " \u00b7 %.0f\u00b0", d.wxTemp) : "");
         TextView sub = tv(Fuji.modelName(this) + "  \u00b7  THE LIGHT NOW: " + now, 10, Metro.DIM);
-        sub.setLetterSpacing(0.10f);
         sub.setPadding(0, Math.round(2 * dp), 0, Math.round(10 * dp));
         root.addView(sub);
 

@@ -253,11 +253,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         page(host, "Launcher", "Tile start, home app, app drawer, panel and gestures");
         // ---- the cards the launcher's switches are grouped into (TREE places them; the rows below pick their card)
         home = card("Home", "The one home, hung on the day's thread: the time, what is happening, the rest of the day; all the figures with a tap on the bright view's name.");
-        home.addView(switchItem("Live module strip (HomeDeck)", "Compact swipeable MEDIA / TIMERS / RAIL / TASKS / MODE bar between the dial and timeline. Off by default for maximum timeline space.", "hmDeck", false, null));
         notes = card("Notes & screen time", "Phone notes into your Obsidian vault, and a daily budget for each kind of app.");
         motion = card("Motion", "How things move: the boot-in, decoding text, panels drawing their edge.");
         secu = card("Security", "Flags in the OPS view's security row: settings, Wi-Fi, apps' permissions and special access, USB, and Termux's checks.");
-        look = card("Tile look", "Shape, colour and the effects on start's tiles, the panel and the sys sheet.");
+        look = card("Behaviour", "What the home, the panel and the app list do by themselves.");
         colour = card("Colour", "What the accent and the clocks' colours follow.");
         feel = card("Haptics & sounds", null);
         now = card("Now", "The moments on the lock screen and the pull-down: what leads them and what they learn from.");
@@ -454,7 +453,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         final boolean teachOn = Features.teaching(this);
         lr.addView(button(teachOn ? "Teach mode: on" : "Teach mode for 7 days", 2, new View.OnClickListener() { public void onClick(View v) {
             sp.edit().putLong("lnTeachUntil", Features.teaching(SetWallpaper.this) ? 0 : System.currentTimeMillis() + 7 * 86400000L).remove("lnAskedDay").apply();
-            ((TextView) v).setText(Features.teaching(SetWallpaper.this) ? "TEACH MODE: ON" : "TEACH MODE FOR 7 DAYS");
+            ((TextView) v).setText(Calm.say(Features.teaching(SetWallpaper.this) ? "TEACH MODE: ON" : "TEACH MODE FOR 7 DAYS"));
         } }));
         busy.addView(switchItem("Hold pop-ups while busy", "In a meeting or focus, walking, cycling, driving or with the phone face down, pop-ups that aren't messages, calls or important wait and come as one card at the next break.", "flHold", true, null));
         busy.addView(switchItem("Face-down ledger", "After a flip of 90 seconds or more, a dock row for half an hour says what came in while the phone was face down, and five minutes or more counts as focus time. Needs the notification history (Feel and history).", "flLedger", true, null));
@@ -489,7 +488,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     private void homeCards() {
         cm = card("Header & map", "The map behind the home, and what it shows.");
         LinearLayout swc = card("Switcher", "The app switcher: swipe sideways along the status bar (pull-down service on), or map it to a launcher gesture. A stack of cards, the previous app as a key at the bottom; pull a card sideways to close it (4 s to undo), hold it for more.");
-        look.addView(chipItem("Tile colours", null, "msTileMode", 0, new int[]{0, 1, 2, 3}, new String[]{"Solid", "Outline", "Mono", "State"}));
         look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(chipItem("Icon style", "Line-art: thin outlines in each icon's Tokyo Night colour. Blueprint: wireframe with drafting grid and corner crosshairs. Duotone: tinted silhouette on a cut-corner plate.", "lnIconMode", 0, new int[]{0, 1, 2}, IconStyle.NAMES));
         look.addView(button("Sync Material You accent (Shizuku)", 0, new View.OnClickListener() { public void onClick(View v) {
@@ -513,8 +511,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(switchItem("Unusual days", "A row on the home when steps or screen time run far from your usual (after 14:00, from five days of history).", "smBase", true, null));
         look.addView(switchItem("Clipboard chip", "What you just copied (a tracking number, link, address, date or phone number) gets one row with the action, for 30 seconds. Codes and passwords never do.", "smClip", true, null));
         look.addView(switchItem("One accent", "Rows on the home and lock screen use the accent colour; only red (needs you) and orange (changing) keep their own. Off: every row keeps its own hue.", "msOneAccent", true, null));
-        look.addView(chipItem("Tile shape", "Cut: a cut corner and a notch, an edge strip and a data tag. Square: plain squares.", "msTileStyle", 1, new int[]{1, 0}, new String[]{"Cut", "Square"}));
-        look.addView(switchItem("Neon glow", "The cyberpunk layer: big type glows softly, the sys sheet has a neon edge.", "msCyber", true, null));
         look.addView(chipItem("Clock size", "The clocks on the home screen, lock screen, pull-down and wallpaper. Small leaves the time to your watch; the screen saver keeps its large clock.",
                 "clockSize", 0, new int[]{0, 1, 2}, new String[]{"Small", "Medium", "Large"}));
         wrist.addView(switchItem("Time by touch", "With the screen off, press volume down twice quickly: the phone buzzes the time to the nearest quarter hour, a long pulse for each hour (1\u201312), then a short one per quarter. Needs Shizuku, to read the volume key while the screen is off (key codes only). Music keeps its volume.", "wtTouch", false, null));
@@ -552,7 +548,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         colour.addView(switchItem("Colour layers", "Colour carries a second reading on what never moves: the clocks' outline is the sun's height (blue night, purple twilight, orange golden hour, cyan day), the date is today's calendar (green free, orange heavy), the lock screen's day name and the clock tile's temperature are the temperature, and the status bar's battery turns yellow when it won't last until your bedtime.", "lyOn", true, null));
         colour.addView(switchItem("Sky tint", "The accent follows the real sky: pink at dawn, teal in the morning, cyan at midday, amber in the golden hour, blue at dusk, violet at night, and grey under a thick overcast. It is mixed into your accent; the album's colour and a low battery's red still win.", "skyTintOn", true, null));
         colour.addView(switchItem("Day / night cycle", "The accent follows the sun: cyan by day with a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn.", "msCycle", true, null));
-        motion.addView(switchItem("Glitch FX", "Changing text decodes through glyphs: the ticker, settings pages, tiles as they arrive.", "msGlitch", true, null));
         cards.addView(switchItem("Notification cards", "New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears.", "msShards", true, null));
         cards.addView(switchItem("Cards replace pop-ups", "While Android's own pop-ups are off (adb: settings put global heads_up_notifications_enabled 0), the TN-HUD pull-down service shows each notification that would have popped up as a card over any app, with quick replies on messages. Needs TN-HUD Link 6.", "popShards", true, null));
         sbar.addView(switchItem("HUD status bar", "TN-HUD's own status bar over One UI's, in the home's plain words: how many notifications, what the moment is about, call / DND / ringer / VPN, the network and the battery. Takes no touches; hides while an app is fullscreen. Needs the TN-HUD pull-down service.", "sbOn", true, null));
@@ -626,9 +621,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         phone.addView(button("Add someone\u2026", 1, new View.OnClickListener() { public void onClick(View v) {
             try { startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.Contacts.CONTENT_URI), RC_PAGER); } catch (Throwable ignored) { }
         } }));
-        motion.addView(switchItem("Reduce motion", "No sliding tiles, text decoding, tilt parallax or sliding pages; now's changes fade instead of moving. Also on whenever Android's animations are removed (Accessibility).", "msCalm", false,
+        motion.addView(switchItem("Reduce motion", "No sliding rows, pages or tilt; now's changes fade instead of moving. Also on whenever Android's animations are removed (Accessibility).", "msCalm", false,
                 new Runnable() { public void run() { Metro.calm(SetWallpaper.this); } }));
-        motion.addView(switchItem("Motion", "Command-centre motion: the home boots in when you come back to it (rings sweep, text decodes, cards and rows arrive in turn), values that change decode, new cards pulse, panels and sheets draw their edge and fold to a line on closing, and brackets close on an app as it opens. The lock does the same as it wakes. Never with reduce motion.", "fxMotion", true, null));
+        motion.addView(switchItem("Motion", "Everything comes out of the day's thread and goes back to it: the thread runs down as a page opens, what hangs on it slides out and settles, a tap plucks it, a line runs under an app as it opens. The nearer the next event, the wider the thread parts beside it. The lock does the same as it wakes. Never with reduce motion.", "fxMotion", true, null));
         motion.addView(switchItem("Morning boot", "The first unlock of the day opens start behind a second and a half of boot lines with the day's numbers: sleep, alarm, battery, weather, messages, the first event. A tap skips it; never with reduce motion.", "msBoot", true, null));
         feel.addView(switchItem("Haptics", "A light tick when you press a tile or row, a firmer one on a pull to refresh.", "msHaptics", true, null));
         feel.addView(switchItem("Sounds", "Short sounds of glass, wood and air, all in the ringtones' key; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode.", "msSound", false, null));
@@ -1413,13 +1408,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             final Typeface mono = MetroShade.mono(this);
             for (int i = 0; i < secs.size(); i++) {
                 final View card0 = (View) secs.get(i)[2];
-                String ix = String.format(Locale.US, "%02d", i + 1);
-                android.text.SpannableString t = new android.text.SpannableString(ix + "  " + ((String) secs.get(i)[1]).toUpperCase(Locale.getDefault()));
-                t.setSpan(new android.text.style.ForegroundColorSpan(primary), 0, ix.length(), 0);
-                TextView tb = text("", 12, onSurfaceVar, false);
-                tb.setText(t);
+                TextView tb = text((String) secs.get(i)[1], 14, onSurfaceVar, false);
                 tb.setTypeface(mono);
-                tb.setLetterSpacing(0.08f);
                 tb.setGravity(Gravity.CENTER_VERTICAL);
                 tb.setPadding(px(10), 0, px(14), 0);
                 tb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
@@ -1485,7 +1475,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     void subhead(LinearLayout parent, String title) {
         TextView t = text("// " + title.toUpperCase(Locale.getDefault()), 11, primary, false);
         t.setTypeface(MetroShade.mono(this));
-        t.setLetterSpacing(0.14f);
         t.setPadding(0, px(18), 0, px(4));
         parent.addView(t);
     }
@@ -1498,26 +1487,15 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         col.setOrientation(LinearLayout.VERTICAL);
         sv.addView(col);
         MetroShade.fonts(this);
-        LinearLayout hd = new LinearLayout(this);                 // breadcrumb, then the title: mono, upper case, an accent rule
+        LinearLayout hd = new LinearLayout(this);                 // the title
         hd.setOrientation(LinearLayout.VERTICAL);
         hd.setPadding(0, px(28), 0, px(6));
-        TextView crumb = text(title.isEmpty() ? "TN-HUD // SYSTEM" : "SETTINGS // " + title.toUpperCase(Locale.getDefault()), 11, primary, false);
-        crumb.setTypeface(MetroShade.mono(this));
-        crumb.setLetterSpacing(0.12f);
-        hd.addView(crumb);
-        TextView h = text(title.isEmpty() ? "SETTINGS" : title.toUpperCase(Locale.getDefault()), 34, onSurface, false);
-        h.setTypeface(MetroShade.semi);
+        TextView h = text(title.isEmpty() ? "Settings" : title, 34, onSurface, false);
+        h.setTypeface(MetroShade.light);
         h.setIncludeFontPadding(false);
-        h.setLetterSpacing(0.04f);
-        h.setPadding(0, px(6), 0, px(8));
-        hd.addView(h);
-        View rule = new View(this);
-        rule.setBackground(tree0.cutRule());
-        hd.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(8)));
-        if (!title.isEmpty()) {                                    // a sub page: tap the breadcrumb (or go back) for the list
-            hd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { select(0); } });
-            crumb.setText("\u2039 " + crumb.getText());
-        }
+        LinearLayout hr = new LinearLayout(this); hr.setGravity(Gravity.BOTTOM); hr.addView(h, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (!title.isEmpty()) { TextView bk = text("all settings", 14, onSurfaceVar, false); bk.setPadding(px(12), 0, 0, px(4)); hr.addView(bk); hd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { select(0); } }); }      // a sub page: back to the list
+        hd.addView(hr);
         col.addView(hd);
         TextView sub = text(subtitle, 13, onSurfaceVar, false);
         sub.setPadding(0, px(6), 0, px(18));
@@ -1543,7 +1521,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             for (int i = 0; i < Math.min(2, col.getChildCount()); i++) {
                 View hv = col.getChildAt(i);
                 hv.setTranslationX(-dir * px(28)); hv.animate().translationX(0).setDuration(320).setInterpolator(dec).start();
-                if (hv instanceof TextView) Metro.decode((TextView) hv, ((TextView) hv).getText(), i * 60L);
             }
         }
         if (k == 0 && tree0.search != null) { tree0.search.setText(""); tree0.search.clearFocus(); }
@@ -1593,7 +1570,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         final Glass g = glass();
         LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
         final EditText lab = g.field(slot >= 0 && slot < cur.length ? cur[slot][1] : "");
-        lab.setHint("LABEL (OPTIONAL, MAX 12)"); lab.setSingleLine(true); Metro.shrinkable(lab);
+        lab.setHint(Calm.say("LABEL (OPTIONAL, MAX 12)")); lab.setSingleLine(true); Metro.shrinkable(lab);
         lab.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12), new android.text.InputFilter.AllCaps()});
         box.addView(g.padded(lab));
         Intent q = new Intent(Intent.ACTION_MAIN); q.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -1875,7 +1852,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     // ------------------------------------------------------------------ components
     TextView text(String t, float spSize, int color, boolean medium) {
         TextView v = new TextView(this);
-        v.setText(t); v.setTextColor(color); v.setTextSize(TypedValue.COMPLEX_UNIT_SP, spSize);
+        v.setText(Calm.say(t)); v.setTextColor(color); v.setTextSize(TypedValue.COMPLEX_UNIT_SP, spSize);
         MetroShade.fonts(this);                                      // the launcher's family, not the system's
         v.setTypeface(medium ? MetroShade.semi : MetroShade.regular);
         v.setLineSpacing(0, 1.15f);
@@ -1904,24 +1881,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     /** M3 filled card with title (titleMedium) and optional supporting text */
     final java.util.ArrayList<Object[]> sections = new java.util.ArrayList<Object[]>();   // {page index, title, card} for the jump chips
 
-    /** a section card in the launcher's look: black panel, a hairline edge with the top-right corner cut, an accent tick */
-    android.graphics.drawable.Drawable cutCard() {
-        return new android.graphics.drawable.Drawable() {
-            final android.graphics.Paint q = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            @Override public void draw(android.graphics.Canvas c) {
-                android.graphics.Rect r = getBounds();
-                android.graphics.Path p = Metro.ncShape(new android.graphics.Path(), r.left + 1, r.top + 1, r.right - 1, r.bottom - 1, 14 * dp, 4 * dp, 28 * dp);
-                q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(0xFF000000); c.drawPath(p, q);
-                q.setStyle(android.graphics.Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(0xFF1E2538); c.drawPath(p, q);
-                q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(primary); c.drawRect(r.left + 1, r.top + 1, Math.max(r.left + 1, r.right - 15 * dp), r.top + 2.5f * dp, q);
-                q.setStyle(android.graphics.Paint.Style.FILL); q.setColor(primary); c.drawRect(r.left + 1, r.top + 18 * dp, r.left + 1 + 2.5f * dp, r.top + 40 * dp, q);
-            }
-            @Override public void setAlpha(int a) { }
-            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
-            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-        };
-    }
-
     String installedLine() {
         int l = Updates.installed(this, Link.PKG), i = Updates.installed(this, Updates.ICONS);
         return "Installed: TN-HUD " + Updates.installed(this, getPackageName()) + (l >= 0 ? " \u00b7 Link " + l : "") + (i >= 0 ? " \u00b7 Icons " + i : "");
@@ -1930,19 +1889,17 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     LinearLayout card(String title, String supporting) {
         final LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(cutCard());
         sections.add(new Object[]{pageCols.size() - 1, title, c});
-        c.setPadding(px(16), px(14), px(16), px(12));
+        c.setPadding(px(8), px(14), px(4), px(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = px(12);
         col.addView(c, lp);
         LinearLayout hdr = new LinearLayout(this);
         hdr.setOrientation(LinearLayout.HORIZONTAL);
         hdr.setGravity(Gravity.CENTER_VERTICAL);
-        TextView ct0 = text("// " + title.toUpperCase(Locale.getDefault()), 14, Metro.BRIGHT, true);
-        ct0.setTypeface(MetroShade.mono(this));
-        ct0.setLetterSpacing(0.08f);
-        final TextView chev = text("\u25be", 14, primary, false);
+        TextView ct0 = text(title, 20, Metro.TEXT, false);
+        ct0.setTypeface(MetroShade.light);
+        final TextView chev = text("fold", 13, onSurfaceVar, false);
         chev.setTypeface(MetroShade.mono(this));
         chev.setPadding(px(12), 0, 0, 0);
         hdr.addView(ct0, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1950,8 +1907,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         final boolean[] collapsed = {false};
         hdr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             collapsed[0] = !collapsed[0];
-            chev.setText(collapsed[0] ? "\u25b8" : "\u25be");
-            chev.setTextColor(collapsed[0] ? onSurfaceVar : primary);
+            chev.setText(collapsed[0] ? "open" : "fold");
+            chev.setTextColor(collapsed[0] ? primary : onSurfaceVar);
             for (int i = 1; i < c.getChildCount(); i++) c.getChildAt(i).setVisibility(collapsed[0] ? View.GONE : View.VISIBLE);
         } });
         c.addView(hdr);
@@ -2005,16 +1962,13 @@ public class SetWallpaper extends Activity implements App.FullBleed {
 
     TextView button(String label, int kind, View.OnClickListener l) {
         // sleek Tokyo Night chamfered button (0 filled accent, 1 tinted tonal + accent border, 2 outlined)
-        int fgCol = kind == 0 ? onPrimary : kind == 1 ? primary : onSurface;
-        TextView b = text(label.toUpperCase(Locale.getDefault()), 11, fgCol, kind == 0);
+        TextView b = text(label, 15, kind == 2 ? onSurface : primary, false);
         b.setTypeface(MetroShade.mono(this));
-        b.setLetterSpacing(0.09f);
         b.setGravity(Gravity.CENTER);
         b.setMinHeight(px(38)); b.setMinimumHeight(px(38));
         b.setPadding(px(14), 0, px(16), 0);
-        int fill = kind == 0 ? primary : kind == 1 ? withAlpha(primary, 0.16f) : 0xFF000000;
-        int edge = kind == 0 ? 0 : kind == 1 ? primary : outlineVar;
-        b.setBackground(ripple(new Glass.Cut(fill, edge, px(6), Math.max(1, px(1)), 0, 0, 0), 0, kind == 0 ? onPrimary : primary));
+        int edge = kind == 2 ? outlineVar : primary;
+        b.setBackground(ripple(new Glass.Cut(0, edge, px(6), Math.max(1, px(1)), 0, 0, 0), 0, primary));
         b.setClickable(true); b.setFocusable(true);
         b.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(38));
@@ -2239,13 +2193,13 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     /** Chamfered filter chip: 34 dp, pure #000000 fill, accent border + pip when selected */
     View chip(final String label, final String key, boolean def) {
         final TextView c = text("", 11, onSurfaceVar, true);
-        c.setTypeface(MetroShade.mono(this)); c.setLetterSpacing(0.06f);
+        c.setTypeface(MetroShade.mono(this));
         c.setGravity(Gravity.CENTER);
         c.setPadding(px(10), 0, px(10), 0);
         final boolean[] on = {sp.getBoolean(key, def)};
         final Runnable paint = new Runnable() {
             public void run() {
-                c.setText((on[0] ? "\u25aa " : "") + label.toUpperCase(Locale.getDefault()));
+                c.setText(label);
                 c.setTextColor(on[0] ? primary : onSurfaceVar);
                 c.setBackground(ripple(new Glass.Cut(0xFF000000, on[0] ? primary : outlineVar, px(5), on[0] ? Math.max(2, Math.round(1.4f * dp)) : Math.max(1, px(1)), 0, 0, 0), 0, primary));
                 c.setContentDescription(label + (on[0] ? ", selected" : ", not selected"));
@@ -2290,60 +2244,21 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         return e;
     }
 
-    /**
-     * The settings switch, in the tiles' look: a plate with two corners cut (top left, bottom right). Off: a hairline
-     * plate, a grey block at the left and OFF on the right. On: the plate tinted and edged in the accent with a faint
-     * glow, the block at the right in the accent with two grip notches, ON on the left. 56 x 24 dp, 180 ms.
-     */
+    /** the settings switch: the word on, bright over a line, or off */
     class M3Switch extends View {
-        boolean on;
-        float t;
-        final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final android.graphics.Path pa = new android.graphics.Path();
+        boolean on; float t; final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        M3Switch(Context c, boolean initial) {
-            super(c); on = initial; t = initial ? 1 : 0; setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
+        M3Switch(Context c, boolean initial) { super(c); on = initial; t = initial ? 1 : 0; setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); }
 
         void set(boolean v) {
-            on = v;
-            ValueAnimator a = ValueAnimator.ofFloat(t, v ? 1 : 0);
-            a.setDuration(160);
-            a.setInterpolator(new android.view.animation.OvershootInterpolator(0.75f));
-            a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-                public void onAnimationUpdate(ValueAnimator an) { t = (Float) an.getAnimatedValue(); invalidate(); }
-            });
-            a.start();
-        }
-
-        /** crisp chamfered rectangle (4 corners cut by k) */
-        android.graphics.Path cut(float l, float tp0, float r, float b, float k) {
-            pa.reset();
-            pa.moveTo(l + k, tp0); pa.lineTo(r - k, tp0); pa.lineTo(r, tp0 + k);
-            pa.lineTo(r, b - k); pa.lineTo(r - k, b); pa.lineTo(l + k, b);
-            pa.lineTo(l, b - k); pa.lineTo(l, tp0 + k); pa.close();
-            return pa;
+            on = v; ValueAnimator a = ValueAnimator.ofFloat(t, v ? 1 : 0); a.setDuration(180);
+            a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(ValueAnimator an) { t = (Float) an.getAnimatedValue(); invalidate(); } }); a.start();
         }
 
         @Override protected void onDraw(Canvas c) {
-            float tc = Math.max(0f, Math.min(1f, t));
-            float w = 48 * dp, h = 26 * dp, x = (getWidth() - w) / 2f, y = (getHeight() - h) / 2f, k = 5 * dp, s1 = Math.max(1f, dp);
-            int edge = blend(outlineVar, primary, tc);
-            pt.setStyle(Paint.Style.FILL);
-            pt.setColor(tc > 0.01f ? withAlpha(primary, 0.22f * tc) : 0xFF000000);
-            c.drawPath(cut(x, y, x + w, y + h, k), pt);
-            pt.setStyle(Paint.Style.STROKE);
-            pt.setStrokeWidth(s1 * (1.1f + 0.35f * tc));
-            pt.setColor(edge);
-            c.drawPath(cut(x, y, x + w, y + h, k), pt);
-            float sz = 18 * dp, pad = 4 * dp, bx = x + pad + t * (w - 2 * pad - sz), by = y + (h - sz) / 2f;
-            pt.setStyle(Paint.Style.FILL);
-            pt.setColor(blend(0xFF565F89, primary, tc));
-            c.drawPath(cut(bx, by, bx + sz, by + sz, 3.5f * dp), pt);
-            if (tc > 0.35f) {
-                pt.setColor(withAlpha(0xFF000000, (tc - 0.35f) / 0.65f));
-                c.drawCircle(bx + sz / 2f, by + sz / 2f, 2.2f * dp, pt);
-            }
+            float r = getWidth() - 4 * dp, w = 30 * dp, y = getHeight() / 2f; pt.setTypeface(MetroShade.regular); pt.setTextSize(15 * getResources().getDisplayMetrics().scaledDensity); pt.setTextAlign(Paint.Align.RIGHT);
+            pt.setColor(blend(0xFF565F89, primary, t)); c.drawText(t > 0.5f ? "on" : "off", r, y + 5 * dp, pt); pt.setStrokeWidth(Math.max(1, 1.4f * dp)); pt.setColor(outlineVar); c.drawLine(r - w, y + 13 * dp, r, y + 13 * dp, pt);
+            pt.setColor(primary); if (t > 0.01f) c.drawLine(r - w, y + 13 * dp, r - w + w * t, y + 13 * dp, pt);
         }
     }
 
