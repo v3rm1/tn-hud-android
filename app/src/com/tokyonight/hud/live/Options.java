@@ -148,12 +148,12 @@ final class Options {
     // ================================================================ a figure that needs you
 
     static Opts row(final MetroStart ms, final HomeView owner, final HomeData.Row r) {
-        final Opts o = new Opts(); final Context c = ms.l; final android.content.SharedPreferences sp = Prefs.of(c); final int view = HomeViews.of(c); if (Said.is(r.key)) return Said.options(ms, r);
+        final Opts o = new Opts(); final Context c = ms.l; final android.content.SharedPreferences sp = Prefs.of(c); final int view = HomeViews.of(c); if (Said.is(r.key)) return Said.options(ms, r); if (r.key.equals("lasts")) return LastUntil.options(ms, HudBus.data);
         if (r.key.equals("chats")) {
             int newest = -1; for (int i = 0; i < Link.nKey.length; i++) if (HomeData.feedWorthy(i) && HomeData.comms(i) && (newest < 0 || Link.nWhen[i] > Link.nWhen[newest])) newest = i;
             if (newest >= 0) { final String k = Link.nKey[newest]; if (newest < Link.nReply.length && Link.nReply[newest]) o.add("reply to " + short0(Moments.str(Link.nTitle, newest)), new Runnable() { public void run() { int j = index(k); if (j >= 0) HomeOne.replySheet(ms, j); } }); }
             o.add("all of them", new Runnable() { public void run() { ms.l.openPanel(); } });
-        } else if (r.key.equals("cell") || r.key.equals("charging") || r.key.equals("battery")) o.add("battery saver", go1(c, new Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)));
+        } else if (r.key.equals("cell") || r.key.equals("charging") || r.key.equals("battery")) { o.add("last until", new Runnable() { public void run() { LastUntil.ask(ms); } }); o.add("battery saver", go1(c, new Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS))); }
         else if (r.key.equals("due")) o.add("new task", new Runnable() { public void run() { HomeDial d = HomeDial.last == null ? null : HomeDial.last.get(); if (d != null) d.openSchedAt((System.currentTimeMillis() + 3600000L) / 900000L * 900000L); } });
         else if (r.key.equals("rain")) { long[] n = Sky.rain; if (n != null && n[0] > System.currentTimeMillis() + 20 * 60000L) o.add("alarm before", alarm1(c, n[0] - 15 * 60000L, "rain")); }
         o.add(r.alert && r.key.equals("sec") ? "fix" : "open", r.open);

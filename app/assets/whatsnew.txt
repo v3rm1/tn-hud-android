@@ -1829,3 +1829,7 @@ Counters count with one tap at their right. Tap a row to count back, say it anew
 635
 Rides, deliveries, ovens and long copies travel the ring: a line from now to the time they arrive, in the app's colour, and a row on the thread that counts down. The lock's ring has the marks as well.
 This needs the new TN-HUD Link 16.0: update both apps.
+
+636
+Say how long the phone must last: "last until" at the charge, "last until 22:00" to Ask, or pull the thread aside at that time. TN-HUD's own parts then rest one after another, the ones that worked most today first, until it fits, and wake on the charger.
+The row "lasts" shows what rests; tap a part to keep it awake. Notifications, calls, alarms and the commute never rest.

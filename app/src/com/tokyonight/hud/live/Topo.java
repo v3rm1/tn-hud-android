@@ -556,7 +556,7 @@ final class Topo {
         @Override public void draw(Canvas cv) {
             android.graphics.Rect r = getBounds();
             cv.drawColor(0xFF000000);
-            if (!Prefs.of(c).getBoolean("msTopoHome", true)) return;
+            if (!Prefs.of(c).getBoolean("msTopoHome", true)) return; long t0 = System.nanoTime();
             int W = r.width(), H = r.height();
             Map0 m = ensure(c, W, H, Metro.ACCENT);
             if (m == null || W <= 0 || H <= 0) return;
@@ -590,7 +590,7 @@ final class Topo {
             p.setAlpha(Math.round(255 * a));
             cv.drawBitmap(still, 0, 0, p);
             overlay(c, cv, m, W, H, Metro.ACCENT, a, false, true, reveal);   // the walk going on now, and you
-            cv.restoreToCount(sv);
+            cv.restoreToCount(sv); Cost.bit(c, LastUntil.MAP, System.nanoTime() - t0);
         }
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(android.graphics.ColorFilter f) { }

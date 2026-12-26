@@ -181,10 +181,12 @@ final class HomeViews {
             { HomeData.Row pw = PageWatch.row(c); if (pw != null) R.add(pw); }                            // a watched page: its number and where it is going
             { HomeData.Row us = Usual.row(c); if (us != null && R.size() < 6) R.add(us); }                // the app you open at this hour
             { HomeData.Row tr = Trial.row(c); if (tr != null) R.add(tr); }                              // which day of the trial today is
+            { HomeData.Row ls = LastUntil.row(c, d); if (ls != null) R.add(ls); }                       // how long the charge must last, and what rests for it
             R.addAll(Said.rows(c, d));                                                                 // the rows you asked for in words
             R.addAll(Formula.rows(c, d));                                                              // your own sums
             R.addAll(Combine.rows(c, d));                                                              // pairs you kept, when their answer matters
             R.addAll(Smart.rows(c, d));                                                                 // battery forecast, baseline, the clipboard chip: only when they have something to say                        // from 19:00: what tomorrow looks like
+            if (LastUntil.on(c)) for (int i = R.size() - 1; i >= 0; i--) if (R.get(i).key.equals("battery")) R.remove(i);      // said in that row already
             try {
                 long now0 = System.currentTimeMillis();
                 ArrayList<String> soon = new ArrayList<String>();

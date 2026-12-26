@@ -80,7 +80,7 @@ final class Mind {
             Context c = (Context) q[1];
             Info f = info.get((String) q[0]);
             if (f == null) continue;
-            try { look(c, f, (String) q[2], (String) q[3], (String) q[4]); } catch (Throwable ignored) { }
+            long t0 = android.os.SystemClock.elapsedRealtime(); try { look(c, f, (String) q[2], (String) q[3], (String) q[4]); } catch (Throwable ignored) { } Cost.add(c, LastUntil.MODEL, android.os.SystemClock.elapsedRealtime() - t0);
             f.done = true;
             if (f.urgent) { Intent i = waiting.remove((String) q[2]); if (i != null) pop(i);  MetroFx.pattern(c, MetroFx.URGENT); }
             else waiting.remove((String) q[2]);
@@ -103,7 +103,7 @@ final class Mind {
      * minute, 1.5 cores busy for 10 hours). What you ask for yourself (readyNow) isn't limited.
      */
     static boolean ready(Context c) throws Exception {
-        if (!cool(c)) return false;
+        if (!cool(c) || LastUntil.rests(c, LastUntil.MODEL)) return false;
         synchronized (calls) {
             long now = System.currentTimeMillis();
             while (!calls.isEmpty() && now - calls.get(0) > 3600000L) calls.remove(0);

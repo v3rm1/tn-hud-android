@@ -18,6 +18,7 @@ final class Cost {
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("cost", Context.MODE_PRIVATE); }
 
     static void run(Context c, String what, Runnable r) {
+        if (!LastUntil.turn(c, what)) return;                       // it rests, so that the charge lasts
         long t0 = android.os.SystemClock.currentThreadTimeMillis();
         try { r.run(); } catch (Throwable ignored) { }
         add(c, what, android.os.SystemClock.currentThreadTimeMillis() - t0);
@@ -38,6 +39,10 @@ final class Cost {
         }
         synchronized (Cost.class) { Long v = pending.get("\u0001" + who); pending.put("\u0001" + who, (v == null ? 0 : v) + n); }
     }
+
+    private static final java.util.HashMap<String, long[]> bits = new java.util.HashMap<String, long[]>();
+    /** work too short to count by itself: added up, handed on once it makes a fifth of a second (drawing, on the main thread) */
+    static void bit(Context c, String what, long nanos) { long[] b = bits.get(what); if (b == null) bits.put(what, b = new long[1]); b[0] += nanos; if (b[0] >= 200000000L) { add(c, what, b[0] / 1000000L); b[0] = 0; } }
 
     /** ms of CPU for a feature today (kept in memory, written once a minute) */
     static synchronized void add(Context c, String what, long ms) {

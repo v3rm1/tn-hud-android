@@ -101,8 +101,9 @@ final class DayThread {
         return h;
     }
 
+    boolean rest;                                                 // it only moves while touched (LastUntil)
     /** how lively it is, 0..1: fully for a while after it was touched, then it comes to rest */
-    float alive(long now) { return woke < 0 ? 1 : Math.max(0, Math.min(1, 1 - (now - woke - LIVES) / 3000f)); }
+    float alive(long now) { return rest ? 0 : woke < 0 ? 1 : Math.max(0, Math.min(1, 1 - (now - woke - LIVES) / 3000f)); }
 
     /** where the light is on its way, 0..1, or -1 between two rounds: every nine seconds round the ring and on down the thread, every four and a half when something is due (pure) */
     static float glow(long t, boolean near, boolean ring) { float s = t % (near ? 4500 : 9000) / 1000f, u = ring ? s / 1.6f : (s - 1.5f) / 2.2f; return u >= 0 && u <= 1 ? u : -1; }

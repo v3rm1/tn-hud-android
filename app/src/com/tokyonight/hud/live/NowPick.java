@@ -36,7 +36,7 @@ final class NowPick {
 
     /** the heaviest first; minToNext: until you have to leave for the next event, or it starts (-1: none); lock: what is private stays so */
     static ArrayList<Subject> all(final Context c, final MetroStart ms, HudRenderer.Data d, long now, long minToNext, boolean lock) {
-        ArrayList<Subject> L = new ArrayList<Subject>(); if (d != null) { stage(c, d, now, L); charge(c, d, now, lock, L); } chat(c, ms, now, lock, L);
+        ArrayList<Subject> L = new ArrayList<Subject>(); if (d != null) { stage(c, d, now, L); charge(c, ms, d, now, lock, L); } chat(c, ms, now, lock, L);
         java.util.Collections.sort(L, new java.util.Comparator<Subject>() { public int compare(Subject a, Subject b) { return Float.compare(b.weight, a.weight); } });
         boolean route = false, hushed = FocusTimer.running(c) || d != null && Situ.meeting(d, now) >= 0 || now > Learn.bedtime(c, HomeData.dayStart()) || DayThread.hour(now) < 5; for (Subject s : L) route |= s.key.equals("stage" + Stage.NAV);
         for (int i = L.size() - 1; i >= 0; i--) if (!may(L.get(i).key, L.get(i).weight >= 78, d != null && d.battery <= 15, route, hushed)) L.remove(i);
@@ -71,7 +71,7 @@ final class NowPick {
     /** a charge that runs out before bed is only worth the top of the page when that is near: the forecast goes by the draw of this very moment, which a lit screen doubles (pure) */
     static boolean soon(int percent, long emptyIn) { return percent <= 30 || emptyIn < 180 * M; }
 
-    private static void charge(final Context c, HudRenderer.Data d, long now, boolean lock, ArrayList<Subject> L) {
+    private static void charge(final Context c, final MetroStart ms, HudRenderer.Data d, long now, boolean lock, ArrayList<Subject> L) {
         long e = d.charging ? -1 : HomeOne.emptyIn(c, d); boolean short0 = e > 0 && now + e < Learn.bedtime(c, HomeData.dayStart()) && soon(d.battery, e), low = d.battery <= 15;
         final long at0 = Math.max(now + 60000L, now + e - 30 * M);
         if (d.battery <= 0 || !d.charging && !short0 && !low) return;
@@ -79,7 +79,7 @@ final class NowPick {
         s.col = d.charging ? HomeData.GREEN : low ? HomeData.RED : HomeData.ORANGE;
         s.big = d.charging ? d.fullInMs > 0 ? "full " + Day.hm(now + d.fullInMs) : "charging" : e > 0 ? "flat " + Day.hm(now + e) : "low";
         s.line = d.charging ? Float.isNaN(d.pwrW) ? "charging" : String.format(java.util.Locale.US, "%.1f W in", Math.abs(d.pwrW)) : short0 ? "plug in by " + Day.hm(Math.max(now, now + e - 30 * M)) : "";
-        if (!lock) { if (!d.charging) s.act("battery saver", new Runnable() { public void run() { Options.go(c, new android.content.Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)); } }); if (short0) s.act("alarm to plug in", new Runnable() { public void run() { Options.alarm(c, at0, "plug in"); } }); s.act(d.charging ? "how it charges" : "what drains it", new Runnable() { public void run() { Options.go(c, new android.content.Intent(c, BatteryAct.class)); } }); }
+        if (!lock) { if (!d.charging && ms != null && !LastUntil.on(c)) s.act("last until", new Runnable() { public void run() { LastUntil.ask(ms); } }); if (!d.charging) s.act("battery saver", new Runnable() { public void run() { Options.go(c, new android.content.Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)); } }); if (short0) s.act("alarm to plug in", new Runnable() { public void run() { Options.alarm(c, at0, "plug in"); } }); s.act(d.charging ? "how it charges" : "what drains it", new Runnable() { public void run() { Options.go(c, new android.content.Intent(c, BatteryAct.class)); } }); }
         s.open = new Runnable() { public void run() { c.startActivity(new android.content.Intent(c, BatteryAct.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } }; L.add(s);
     }
 

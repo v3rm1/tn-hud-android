@@ -317,7 +317,7 @@ final class HomeDial extends HomeView {
     void openSchedAt(final long t) {
         final android.content.Context c = ms.l;
         String hm = Day.hm(t);
-        new Glass(c, true, null).list("Schedule at " + hm, "DIAL", new String[]{"New event at " + hm, "Add task due " + hm, "Set alarm for " + hm, "Something to see: say what"}, -1, new Glass.Pick() { public void on(int w) {
+        new Glass(c, true, null).list("Schedule at " + hm, "DIAL", new String[]{"New event at " + hm, "Add task due " + hm, "Set alarm for " + hm, "Something to see: say what", "The phone lasts until " + hm}, -1, new Glass.Pick() { public void on(int w) {
             if (w == 0) NewEvent.show(ms, HomeDial.this, t);
             else if (w == 1) {
                 final android.widget.EditText et = ms.l.glass().field("");
@@ -328,7 +328,7 @@ final class HomeDial extends HomeView {
                 } });
                 if (d.getWindow() != null) d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
                 d.show();
-            } else if (w == 3) Said.ask(ms, null);
+            } else if (w == 3) Said.ask(ms, null); else if (w == 4) { if (t > System.currentTimeMillis()) LastUntil.say(ms, t); }
             else if (w == 2) {
                 java.util.Calendar cal = java.util.Calendar.getInstance(); cal.setTimeInMillis(t);
                 android.content.Intent i = new android.content.Intent(android.provider.AlarmClock.ACTION_SET_ALARM)

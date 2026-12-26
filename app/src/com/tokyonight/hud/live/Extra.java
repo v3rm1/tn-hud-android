@@ -14,7 +14,7 @@ final class Extra {
 
     interface Out { void text(String s); void plate(String label, Runnable act); }
 
-    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW }
+    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST }
 
     /** the module a line is for, or null when it is none of these requests; the order matters: the first match wins */
     static Route route(String line) {
@@ -22,6 +22,7 @@ final class Extra {
         String l = low(line);
         long now = System.currentTimeMillis();
         if (Said.asked(line) != null) return Route.ROW;
+        if (LastUntil.parse(line) != -1) return Route.LAST;
         if (Why.topic(l) != null) return Route.WHY;
         if (Repair.is(l)) return Route.REPAIR;
         if (Demo.handles(line)) return Route.DEMO;
@@ -47,6 +48,7 @@ final class Extra {
             if (r == null) { o.text("Nothing to work out."); return; }
             switch (r) {
                 case ROW: o.text(Said.make(c, Said.asked(q))); return;
+                case LAST: o.text(LastUntil.answer(c, q)); return;
                 case WHY: o.text(Why.answer(c, low(q))); return;
                 case REPAIR: Repair.run(c, o); return;
                 case DEMO: Demo.run(c, q, o); return;

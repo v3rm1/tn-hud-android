@@ -191,7 +191,7 @@ final class MetroStart {
         boolean on = view.isShown() && sp.getBoolean("msTopoHome", true);
         int mv = on ? Topo.moving() : 0;                         // 2: a walk recording, 1: only your position
         long sig = (Tracker.rec == null ? -1 : Tracker.rec.size()) * 31L + (Places.fix == null ? 0 : Places.fix.getTime());
-        if (mv > 0 && mapView != null && sig != topoSig) { topoSig = sig; mapView.invalidate(); }   // redrawn only when the walk grew or the fix moved
+        if (mv > 0 && mapView != null && sig != topoSig && (mv == 2 || !LastUntil.rests(l, LastUntil.MAP))) { topoSig = sig; mapView.invalidate(); }   // redrawn only when the walk grew or the fix moved
         view.postDelayed(this, mv == 2 ? 1000 : 10000);               // a walk recording draws itself once a second; a position alone every ten
     } };
 
