@@ -14,6 +14,7 @@ final class ThreadLine extends Drawable {
 
     private final boolean lively;
     private ThreadLine(float dp, int top, boolean lively) { this.dp = dp; this.top = top; this.lively = lively; if (lively) thread.grow(); }
+    private final Runnable again = new Runnable() { public void run() { invalidateSelf(); } };
     private int wide() { return Math.round(26 * dp); }
 
     private static final java.util.Set<Activity> on = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<Activity, Boolean>());
@@ -29,7 +30,7 @@ final class ThreadLine extends Drawable {
 
     @Override public void draw(Canvas c) {
         DayThread.Marks m = new DayThread.Marks(); float now = DayThread.hour(System.currentTimeMillis()); m.add(top + 4 * dp, top + 84 * dp, 0.45f, now);
-        if (thread.draw(c, p, 6 * dp, top, getBounds().bottom, m, now, 23, lively, dp, Motion.now())) invalidateSelf();
+        if (thread.draw(c, p, 6 * dp, top, getBounds().bottom, m, now, 23, lively, dp, Motion.now())) { if (thread.quiet) scheduleSelf(again, android.os.SystemClock.uptimeMillis() + 28); else invalidateSelf(); }
     }
     @Override public void setAlpha(int a) { }
     @Override public void setColorFilter(android.graphics.ColorFilter f) { }

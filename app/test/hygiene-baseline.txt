@@ -54,7 +54,6 @@ Decide.java 1
 DeckCards.java 1
 DeskGlance.java 4
 Devices.java 13
-DialRings.java 3
 DialSky.java 1
 DialerAct.java 7
 Dict.java 1

@@ -11,13 +11,13 @@ import android.widget.ScrollView;
 import java.util.ArrayList;
 
 /**
- * The one home, hung on the day's thread (Threaded, DayThread), from the hour it is now at the top to bedtime at the foot:
- *   HomeDial      the time; a tap opens the dial's rings, for scrubbing and planning
+ * The one home: the ring of the day, and below it the day's thread (Threaded, DayThread), from now at its top to bedtime at the foot:
+ *   HomeDial      the ring of the day, with the time and the view's line in it
  *   HomeNow       what is happening: a track, a charge that won't last, a route, someone who just wrote
  *   facts         what is out of the ordinary, in one line
  *   HomeTimeline  the rest of the day, in a window of its own; a tap on the bright view's name puts all the figures there (HomeRows)
  *   needs         up to three figures that need you
- * The thread parts beside what matters now. ms.homeView is the timeline; its refresh refreshes the others (HomeTimeline.peers).
+ * The thread is brighter beside what matters now. ms.homeView is the timeline; its refresh refreshes the others (HomeTimeline.peers).
  * Also here: the short commands typed to Ask.
  */
 final class HomeOne {
@@ -76,9 +76,7 @@ final class HomeOne {
             }
         } };
         box.addOnLayoutChangeListener(fit);
-        dial.sized = new HomeDial.Sized() { public void by(int px) {      // the dial opens or closes: the windows give or take the same, in the same pass
-            wl.height = Math.max(ms.px(120), wl.height - px); tlp.height = wl.height; sv.setLayoutParams(wl); tsv.setLayoutParams(tlp);
-        } };
+        box.under = dial;                                            // the ring, then the thread
         dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); }
             public void leave(Depart.In in, long at) { term.leave(in, at); }
             public void lend(ArrayList<HomeData.Row> rows) { term.lend(rows); } };
@@ -87,7 +85,7 @@ final class HomeOne {
             if (win == sv) tl.plain.beside(in, sv.getTop() - sv.getScrollY()); else term.beside(in, tsv.getTop() - tsv.getScrollY());
             for (float[] k : in.at) m.add(Math.max(win.getTop(), k[0]), Math.min(win.getBottom(), k[1]), k[2], k[3]);
         } };
-        View.OnScrollChangeListener moved = new View.OnScrollChangeListener() { public void onScrollChange(View v, int x, int y, int ox, int oy) { box.invalidate(); } }; sv.setOnScrollChangeListener(moved); tsv.setOnScrollChangeListener(moved);
+        View.OnScrollChangeListener moved = new View.OnScrollChangeListener() { public void onScrollChange(View v, int x, int y, int ox, int oy) { box.tug(oy - y); } }; sv.setOnScrollChangeListener(moved); tsv.setOnScrollChangeListener(moved);
         tl.peers = new HomeView[]{dial, now, term};
         ms.homeView = tl;
         return box;
@@ -259,7 +257,7 @@ final class HomeOne {
         if (w.equals("help") || w.equals("?")) {
             HomeDial.showGuide();
             if (ms.homeView != null) ms.homeView.invalidate();
-            for (String[] g : DialPlayer.GUIDE) b.append(g[0].isEmpty() ? "" : g[0] + ": ").append(g[1]).append('\n');
+            for (String[] g : DialGuide.GUIDE) b.append(g[0].isEmpty() ? "" : g[0] + ": ").append(g[1]).append('\n');
             b.append("sums     cell at 22:00   steps to 10000 / free   margin = next - now - way (a row)\n");
             b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  doctor  trim  db [stn]  food <q>  recipe [q]  cook <q>  syn <w>  etym <w>  wiki <q>  netinfo  light  dof  nd  sunpath  npf  tl  dns  travel  awake  sleep  focus  timer  alarm  tz  dl  float  cal +  claude  gem  daily  obs  mail  drive  wa  tg  routines  history  (pipe: cmd1 | cmd2)");
         } else if (w.equals("free")) {

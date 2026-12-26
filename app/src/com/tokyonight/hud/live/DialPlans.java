@@ -122,7 +122,7 @@ final class DialPlans {
             }
             boolean flying = !back.still(0);
             if (flying) { back.to(0, Motion.now()); d.postInvalidateOnAnimation(); }
-            if (d.prof.scrub && !d.zoom && d.scrubAt < 0 && d.moving == null && beadEv == null) triangle(c, d.degAt(now) + back.v, 57, 50, Metro.ACCENT);
+            if (flying && d.day() && !d.zoom && d.scrubAt < 0 && d.moving == null && beadEv == null) triangle(c, d.degAt(now) + back.v, 57, 50, Metro.ACCENT);
             return;
         }
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(34 * dp); p.setColor(0xFF000000); c.drawCircle(cx, cy, 75 * dp, p);
@@ -287,7 +287,7 @@ final class DialPlans {
 
     /** the inner ring: the day as it is, and the threads to what was moved */
     private void drawApart(Canvas c, float cx, float cy, float sweep) {
-        float to = Fork.on() && d.prof.scrub ? 1 : 0;
+        float to = Fork.on() && d.day() ? 1 : 0;
         if (Motion.on(d.ms.l)) apart.to(to, Motion.now()); else apart.set(to);
         if (!apart.still(to)) d.postInvalidateOnAnimation();
         Paint p = d.p; float z = Math.max(0, apart.v);
@@ -314,7 +314,7 @@ final class DialPlans {
     }
 
     /** the day ring's other layers make room for the inner ring */
-    boolean crowded() { return Fork.on() && d.prof.scrub; }
+    boolean crowded() { return Fork.on() && d.day(); }
 
     void draw(Canvas c, float cx, float cy, float sweep) { drawApart(c, cx, cy, sweep); drawLeave(c, cx, cy); drawBeads(c); }
 }

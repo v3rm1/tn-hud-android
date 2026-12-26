@@ -10,15 +10,18 @@ class Threaded extends LinearLayout {
     static final int ROOM = 32, AT = 10;                           // dp: what the thread takes, where it runs
     interface Beside { void read(DayThread.Marks m); }             // what stands beside it now, in this view's pixels
 
-    final DayThread thread = new DayThread(); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final float dp; Beside beside; float first = -1, last = -1;   // the hours of its ends; below 0: now, and bedtime
+    final DayThread thread = new DayThread(); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final float dp; Beside beside; android.view.View under; float first = -1, last = -1;   // the hours of its ends; below 0: now, and bedtime. under: it begins below this one
 
     Threaded(Context c) { super(c); setOrientation(VERTICAL); dp = c.getResources().getDisplayMetrics().density; setPadding(Math.round(ROOM * dp), 0, 0, 0); setClipChildren(false); setClipToPadding(false); }
 
     @Override protected void dispatchDraw(Canvas c) {
         DayThread.Marks m = new DayThread.Marks(); if (beside != null) beside.read(m); long now = System.currentTimeMillis();
-        if (thread.draw(c, p, AT * dp, 0, getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? 23 : last, Motion.on(getContext()), dp, Motion.now())) postInvalidateOnAnimation();
+        if (thread.draw(c, p, AT * dp, under == null ? 0 : under.getBottom(), getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? 23 : last, Motion.on(getContext()), dp, Motion.now())) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
         super.dispatchDraw(c);
     }
+    void pluck(float y) { if (Motion.on(getContext())) { thread.pluck(y, dp); invalidate(); } }
+    void tug(int by) { if (Motion.on(getContext())) thread.tug(by, dp); invalidate(); }
+
     /** a scrolling window keeps to its own height: the column itself lets its children draw past their edges */
     @Override protected boolean drawChild(Canvas c, android.view.View v, long t) {
         if (!(v instanceof android.widget.ScrollView)) return super.drawChild(c, v, t);
@@ -26,5 +29,5 @@ class Threaded extends LinearLayout {
     }
     @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) { thread.grow(); invalidate(); } }
 
-    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && Motion.on(getContext())) { thread.pluck(e.getY(), dp); invalidate(); } return super.dispatchTouchEvent(e); }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) pluck(e.getY()); return super.dispatchTouchEvent(e); }
 }

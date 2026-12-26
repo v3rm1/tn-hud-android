@@ -73,14 +73,8 @@ final class HomeViews {
             if (sn != null && sn[1] > a && sn[1] < a + 86400000L) {
                 HomeData.Item it = new HomeData.Item(); it.kind = HomeData.SUN; it.col = HomeData.YELLOW; it.at = sn[1] - 50 * 60000L; it.title = "golden hour"; L.add(it);
             }
-            if (d != null && d.hrT != null && d.hrTemp != null) {                       // the hours ahead, every third one
-                int shown = 0;
-                for (int i = 0; i < d.hrT.length && shown < 5; i++) {
-                    if (d.hrT[i] < now || (i % 3) != 0 || d.hrT[i] > a + 86400000L) continue;
-                    HomeData.Item it = new HomeData.Item(); it.kind = HomeData.AURORA; it.col = HomeData.BLUE; it.at = d.hrT[i];
-                    it.title = Math.round(d.hrTemp[i]) + "°"; it.sub = d.hrPop == null || i >= d.hrPop.length ? "" : "rain " + Math.round(d.hrPop[i]) + "%";
-                    L.add(it); shown++;
-                }
+            if (d != null && d.hrT != null && d.hrTemp != null && !Float.isNaN(d.wxTemp)) for (Object[] h : turns(d.hrT, d.hrTemp, Math.round(d.wxTemp), now, a + 86400000L)) {
+                HomeData.Item it = new HomeData.Item(); it.kind = HomeData.AURORA; it.col = HomeData.BLUE; it.at = (Long) h[0]; it.title = (String) h[1]; L.add(it);
             }
             if (d != null && !Double.isNaN(d.kp) && d.kp >= 3) {
                 HomeData.Item it = new HomeData.Item(); it.kind = HomeData.AURORA; it.col = HomeData.VIOLET; it.at = now + 2000;
@@ -105,6 +99,16 @@ final class HomeViews {
         }
         Collections.sort(L, new Comparator<HomeData.Item>() { public int compare(HomeData.Item x, HomeData.Item y) { return Long.compare(x.at, y.at); } });
         return L;
+    }
+
+    /** the hours ahead that differ: {time, "warmer, 12\u00b0"}, each two degrees or more from the one said before, four at most (pure) */
+    static ArrayList<Object[]> turns(long[] t, float[] temp, int from, long now, long until) {
+        ArrayList<Object[]> R = new ArrayList<Object[]>();
+        for (int i = 0; i < t.length && i < temp.length && R.size() < 4; i++) {
+            if (t[i] < now || t[i] > until || Float.isNaN(temp[i])) continue; int v = Math.round(temp[i]); if (Math.abs(v - from) < 2) continue;
+            R.add(new Object[]{t[i], (v > from ? "warmer, " : "colder, ") + v + "\u00b0"}); from = v;
+        }
+        return R;
     }
 
     // ================================================================ the terminal's rows
@@ -289,58 +293,16 @@ final class HomeViews {
 
     /** what the dial shows for a view: three rings, the hero, five tiles and their decks */
     static final class Prof {
-        final float[] ring = new float[3];
-        final int[] ringCol = new int[3];
-        final String[] ringTag = {"", "", ""};
-        boolean scrub;                                            // the inner ring scrubs the day (NOW and FOCUS)
         String label = "", big = "--", sub = "";
         Runnable open;
         final String[] keys = new String[5], vals = new String[5], heads = new String[5];
         final int[] cols = new int[5], edges = new int[5];
-        final String[][] ringRead = new String[3][];                 // a tap on a ring: {label, big, sub} for the centre
-        final Runnable[] ringOpen = new Runnable[3];                 // a hold on a ring: its page
-        void read(int i, String label, String big, String sub, Runnable open) { ringRead[i] = new String[]{label, big, sub}; ringOpen[i] = open; }
         final ArrayList<ArrayList<Object[]>> decks = new ArrayList<ArrayList<Object[]>>();
         Prof() { for (int i = 0; i < 5; i++) decks.add(new ArrayList<Object[]>()); }
         void add(int i, String text, Runnable open, Runnable clear) { decks.get(i).add(new Object[]{text, open, clear}); }
     }
 
-    /** the cell ring's readout: the level, and when it is full or how long the charge lasts at the power drawn now */
-    static void cellRead(Prof p, int i, final Context c, final MetroStart ms, HudRenderer.Data d) {
-        String sub = "";
-        if (d != null) {
-            if (d.charging) sub = d.fullInMs > 0 ? "FULL IN " + Ops.dur(d.fullInMs).toUpperCase(Locale.ROOT) : "CHARGING";
-            else {
-                long e = HomeOne.emptyIn(c, d), now = System.currentTimeMillis();
-                sub = e > 0 ? "~" + Ops.dur(e).toUpperCase(Locale.ROOT) + " LEFT" : "ON BATTERY";
-                if (e > 0 && now + e < Learn.bedtime(c, HomeData.dayStart())) sub = "PLUG IN BY " + Day.hm(now + e - 30 * 60000L);   // runs out before your usual bedtime
-            }
-        }
-        p.read(i, "CELL", d == null ? "--" : d.battery + "%", sub, new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); } });
-    }
 
-    /** where your steps usually are by now (learnt per hour: pref stHr, 24 running averages of the count at each hour,
-     *  stHrN how many days each has; the count is taken once an hour), between this hour's and the next's; -1 before
-     *  five days of it */
-    static float usualSteps(Context c, HudRenderer.Data d) {
-        android.content.SharedPreferences sp = Prefs.of(c);
-        java.util.Calendar k = java.util.Calendar.getInstance();
-        int h = k.get(java.util.Calendar.HOUR_OF_DAY), mi = k.get(java.util.Calendar.MINUTE);
-        float[] avg = new float[25]; int[] n = new int[25];
-        String[] a = sp.getString("stHr", "").split(","), b = sp.getString("stHrN", "").split(",");
-        for (int i = 0; i < 24; i++) { try { avg[i] = Float.parseFloat(a[i]); n[i] = Integer.parseInt(b[i]); } catch (Throwable ignored) { } }
-        long mark = Days.day(System.currentTimeMillis()) * 24L + h;
-        if (d != null && d.steps >= 0 && sp.getLong("stHrAt", -1) != mark && mi < 20) {   // this hour's count, early in the hour
-            avg[h] = n[h] == 0 ? d.steps : avg[h] + (d.steps - avg[h]) / Math.min(n[h] + 1, 14);
-            n[h]++;
-            StringBuilder x = new StringBuilder(), y = new StringBuilder();
-            for (int i = 0; i < 24; i++) { x.append(i > 0 ? "," : "").append(Math.round(avg[i])); y.append(i > 0 ? "," : "").append(n[i]); }
-            sp.edit().putString("stHr", x.toString()).putString("stHrN", y.toString()).putLong("stHrAt", mark).apply();
-        }
-        if (n[h] < 5) return -1;
-        float next = h < 23 && n[h + 1] >= 5 ? avg[h + 1] : avg[h];
-        return avg[h] + (next - avg[h]) * mi / 60f;
-    }
 
     // ================================================================ relevance: what leads the terminal's rows
 
@@ -430,28 +392,6 @@ final class HomeViews {
         ArrayList<HomeData.Row> R = HomeData.rows(c, ms, d);
         ArrayList<HomeData.Item> E = HomeData.events(c);
         HomeData.Row sec = row(R, "sec"), chats = row(R, "chats"), due = row(R, "due"), next = row(R, "next");
-        p.scrub = true;
-        // NOW: Outer Month Horizon (MON), Mid Steps (STP), Inner 24h Day Ring (DAY)
-        java.util.Calendar mk = java.util.Calendar.getInstance(); mk.setTimeInMillis(now);
-        int dom = mk.get(java.util.Calendar.DAY_OF_MONTH), maxD = mk.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
-        p.ring[0] = dom / (float) Math.max(1, maxD); p.ringCol[0] = HomeData.CYAN; p.ringTag[0] = "MON";
-        p.ring[1] = d == null || d.steps < 0 ? 0 : Math.max(0, Math.min(1, d.steps / 10000f)); p.ringCol[1] = HomeData.GREEN; p.ringTag[1] = "STP";
-        p.ring[2] = HomeDial.dayMinutes(now) / 1440f; p.ringCol[2] = 0xFF565F89; p.ringTag[2] = "DAY";
-        p.read(0, "MONTH", dom + "/" + maxD, (maxD - dom) + " DAYS LEFT", calendar(c));
-        if (d != null && d.steps >= 0) {
-            float span = Math.max(0, Math.min(1, (HomeDial.dayMinutes(now) - 420) / 900f));
-            int byNow = Math.round(10000 * span), diff = d.steps - byNow;
-            float usual = usualSteps(c, d);
-            p.read(1, "STEPS", String.valueOf(d.steps), usual > 0 ? "USUALLY " + Math.round(usual) + " BY NOW" : "OF 10000 \u00b7 " + (span <= 0 ? "DAY NOT STARTED" : diff >= 0 ? "AHEAD " + diff : "BEHIND " + (-diff)),
-                    new Runnable() { public void run() { Actions.run(c, "paths"); } });
-        } else p.read(1, "STEPS", "--", "NO STEP COUNT", null);
-        {
-            ArrayList<HomeData.Item> timed = new ArrayList<HomeData.Item>(); int left = 0;
-            for (HomeData.Item e : E) if (!e.allDay) { timed.add(e); if (e.at > now) left++; }
-            long free = 0, end = HomeData.dayStart() + 22 * 3600000L;
-            if (now < end) for (long[] g : DayPlan.gaps(timed, now, end)) free += g[1] - g[0];
-            p.read(2, "TODAY", Ops.dur(free).toUpperCase(Locale.ROOT), "FREE \u00b7 " + left + (left == 1 ? " EVENT" : " EVENTS") + " LEFT", calendar(c));
-        }
         HomeData.Item hero = null;
         for (HomeData.Item e : E) if (e.at >= now) { hero = e; break; }
         p.label = hero == null ? "NOTHING NEXT" : hero.title.toUpperCase(Locale.getDefault()); p.big = hero == null ? "--:--" : Day.hm(hero.at); p.sub = hero == null ? "" : "IN " + Ops.dur(hero.at - now).toUpperCase(Locale.ROOT);
@@ -492,16 +432,8 @@ final class HomeViews {
 
     /** WORLD: the temperature in today's range, the cloud, the sun's day; the weather as the hero; rain, wind, sun, aurora, transit */
     static Prof world(Prof p, HudRenderer.Data d, long now) {
-        p.scrub = false;
         float t = d == null ? Float.NaN : d.wxTemp, hi = d == null ? Float.NaN : d.wxHi, lo = d == null ? Float.NaN : d.wxLo;
-        p.ring[0] = Float.isNaN(t) || Float.isNaN(hi) || hi <= lo ? 0.5f : Math.max(0, Math.min(1, (t - lo) / (hi - lo))); p.ringCol[0] = HomeData.YELLOW; p.ringTag[0] = "AZM";
-        p.ring[1] = d == null || Double.isNaN(d.cloud) ? 0 : (float) Math.max(0, Math.min(1, d.cloud / 100.0)); p.ringCol[1] = HomeData.BLUE; p.ringTag[1] = "RDR";
         long[] sn = Ops.sun(d);
-        p.ring[2] = sn == null || now < sn[0] || now > sn[1] ? 0 : (float) (now - sn[0]) / Math.max(1, sn[1] - sn[0]); p.ringCol[2] = HomeData.GREEN; p.ringTag[2] = "TRN";
-        p.read(0, "TEMPERATURE", Float.isNaN(t) ? "--" : Math.round(t) + "\u00b0", Float.isNaN(hi) ? "" : "TODAY " + Math.round(lo) + "\u00b0 TO " + Math.round(hi) + "\u00b0", null);
-        p.read(1, "CLOUD", d == null || Double.isNaN(d.cloud) ? "--" : Math.round(d.cloud) + "%", d == null || d.wxRh < 0 ? "" : "HUMIDITY " + d.wxRh + "%", null);
-        p.read(2, "DAYLIGHT", sn == null ? "--" : now < sn[0] ? Day.hm(sn[0]) : now < sn[1] ? Ops.dur(sn[1] - now).toUpperCase(Locale.ROOT) : "SET",
-                sn == null ? "NO POSITION YET" : now < sn[0] ? "SUNRISE" : now < sn[1] ? "LEFT \u00b7 SUNSET " + Day.hm(sn[1]) : "SUNRISE " + Day.hm(sn[0] + 86400000L), null);
         p.label = d == null ? "" : HudRenderer.wmo(d.wxCode); p.big = Float.isNaN(t) ? "--" : Math.round(t) + "°";
         p.sub = Float.isNaN(hi) ? "" : String.format(Locale.US, "H %.0f° L %.0f°", hi, lo);
         p.keys[0] = "RAIN"; p.keys[1] = "WIND"; p.keys[2] = "SUN"; p.keys[3] = "AURORA"; p.keys[4] = "TRANSIT";
@@ -537,24 +469,16 @@ final class HomeViews {
 
     /** FOCUS: the day's tasks and events as rings, the next event as the hero; events, tasks, bills, the focus timer and chats */
     static Prof focus(Prof p, final Context c, final MetroStart ms, HudRenderer.Data d, long now, ArrayList<HomeData.Item> E, ArrayList<HomeData.Row> R) {
-        p.scrub = false;                                              // FOCUS owns execution rings (no duplicate 24h day ring)
+        // FOCUS owns execution rings (no duplicate 24h day ring)
         for (int i = 0; i < 5; i++) p.decks.get(i).clear();
         ArrayList<String[]> G = Tasks.all(c);
         int done = 0; for (String[] g : G) if ("1".equals(g[0])) done++;
         int vaultOpen = Vault.on(c) ? Vault.todos(c).size() : 0;
         int totTasks = G.size() + vaultOpen;
-        p.ring[0] = totTasks == 0 ? 0 : done / (float) totTasks; p.ringCol[0] = HomeData.VIOLET; p.ringTag[0] = "WK7";
         boolean fOn = FocusTimer.running(c);
         Long fTodayMs = FocusTimer.perDay(FocusTimer.sessions(c)).get(Days.day(now));
         int fMin = fTodayMs == null ? 0 : (int) (fTodayMs / 60000L);
         long fPlanMs = Math.max(1, Prefs.num(Prefs.of(c), "ftPlan", 25)) * 60000L;
-        p.ring[1] = fOn ? Math.max(0.05f, Math.min(1f, (FocusTimer.until(c) - now) / (float) fPlanMs))
-                : Math.max(0f, Math.min(1f, fMin / 120f));
-        p.ringCol[1] = HomeData.CYAN; p.ringTag[1] = "FOC";
-        p.ring[2] = totTasks == 0 ? 0 : done / (float) totTasks; p.ringCol[2] = HomeData.GREEN; p.ringTag[2] = "TSK";
-        p.read(0, "WEEKLY", FocusTimer.streak(FocusTimer.perDay(FocusTimer.sessions(c)), Days.day(now)) + "D STREAK", "MON-SUN FOCUS CADENCE", null);
-        p.read(1, "FOCUS", fOn ? Ops.dur(Math.max(60000L, FocusTimer.until(c) - now)).toUpperCase(Locale.ROOT) : fMin + " MIN", fOn ? "SESSION LEFT" : "OF 120 MIN GOAL", null);
-        p.read(2, "TASKS", done + "/" + totTasks, (totTasks - done) + " OPEN", app(c, "com.google.android.apps.tasks"));
         p.keys[0] = "EVENTS"; p.keys[1] = "TASKS"; p.keys[2] = "BILLS"; p.keys[3] = "FOCUS"; p.keys[4] = "CHATS";
         p.edges[0] = HomeData.ORANGE; p.edges[1] = HomeData.CYAN; p.edges[2] = HomeData.RED; p.edges[3] = HomeData.VIOLET; p.edges[4] = HomeData.GREEN;
         for (HomeData.Item e : E) p.add(0, Day.hm(e.at) + "  " + e.title, e.open, null);
@@ -585,15 +509,6 @@ final class HomeViews {
 
     /** OPS: the cell, the memory and the storage as rings, the condition as the hero; security, network, memory, cell, log */
     static Prof ops(Prof p, final Context c, final MetroStart ms, HudRenderer.Data d) {
-        p.scrub = false;
-        p.ring[0] = d == null ? 0 : Math.max(0, Math.min(1, d.battery / 100f)); p.ringCol[0] = HudFrame.TEAL; p.ringTag[0] = "BAT";
-        p.ring[1] = d == null ? 0 : Math.max(0, Math.min(1, d.ramPct / 100f)); p.ringCol[1] = d != null && d.ramPct > 85 ? HomeData.RED : HomeData.BLUE; p.ringTag[1] = "RAM";
-        p.ring[2] = d == null || d.total <= 0 ? 0 : Math.max(0, Math.min(1, 1f - d.free / (float) d.total)); p.ringCol[2] = HomeData.VIOLET; p.ringTag[2] = "DSK";
-        cellRead(p, 0, c, ms, d);
-        p.read(1, "MEMORY", d == null ? "--" : String.format(Locale.US, "%.0f%%", d.ramPct), d == null || d.ramAvail < 0 ? "" : String.format(Locale.US, "%.1f G FREE", d.ramAvail / 1073741824.0),
-                new Runnable() { public void run() { if (ms != null) ms.openSys(); } });
-        p.read(2, "STORAGE", d == null || d.total <= 0 ? "--" : Math.round(100 * (1 - d.free / (double) d.total)) + "%", d == null || d.total <= 0 ? "" : String.format(Locale.US, "%.1f G FREE", d.free / 1073741824.0),
-                new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); } });
         Condition.State s = Condition.of(c, d);
         p.label = "CONDITION"; p.big = String.valueOf(s.level); p.sub = Condition.WORD[s.level];
         p.open = new Runnable() { public void run() { if (ms != null) ms.showCondition(); } };

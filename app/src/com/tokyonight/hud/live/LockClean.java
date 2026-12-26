@@ -91,7 +91,8 @@ final class LockClean {
         m.only = need(pins, Math.max(1, (int) ((limit - y) / 22)), told);
         float bottom = m.rows(c, d, x, wd, y, Math.max(30, limit - y));
         for (int i = 0; i < MetroLock.homeR.length; i++) { T.r.add(MetroLock.homeR[i]); T.op.add(MetroLock.homeOpen[i]); T.kind.add(MetroLock.homeKind[i]); T.key.add(MetroLock.homeKeys[i]); }
-        if (thread.draw(c, P, m.u(x0 + 6), m.u(top - 6), m.u(top - 6 + (Math.max(bottom, y) - top + 6) * m.wakeQ(0, 600)), marks, DayThread.hour(now), 23, m.fx(), un, t)) m.schedule(16);
+        if (m.wakeQ(0, 600) < 1) { thread.lives = 12000; thread.wake(); }
+        if (thread.draw(c, P, m.u(x0 + 6), m.u(top - 6), m.u(top - 6 + (Math.max(bottom, y) - top + 6) * m.wakeQ(0, 600)), marks, DayThread.hour(now), 23, m.fx(), un, t)) m.schedule(thread.quiet ? 50 : 16);
         m.setHome(T.r, T.op, T.kind, T.key); m.schedule(60000 - now % 60000);
         return Math.max(bottom, y);
     }

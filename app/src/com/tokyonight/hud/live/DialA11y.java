@@ -2,7 +2,6 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityEvent;
@@ -10,15 +9,10 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 
-import java.util.ArrayList;
-import java.util.Locale;
 
-/**
- * TalkBack virtual view hierarchy for HomeDial: the centre, the three rings
- * and the player's transport keys when music is active.
- */
+/** What TalkBack finds on the ring: its middle, said in full (HomeDial.heard). */
 final class DialA11y {
-    static final int A_CENTRE = 10, A_RING = 20, A_KEY = 30;
+    static final int A_CENTRE = 10;
 
     final HomeDial d;
     int focus = -1;
@@ -27,58 +21,19 @@ final class DialA11y {
     DialA11y(HomeDial d) { this.d = d; }
 
     Rect bounds(int id) {
-        float cx = d.cx(), cy = d.cy(), dp = d.dp;
-        RectF q = null;
-        if (id == A_CENTRE) q = new RectF(cx - 52 * dp, cy - 52 * dp, cx + 52 * dp, cy + 52 * dp);
-        else if (id >= A_RING && id < A_RING + 3) { float rr = (id == A_RING ? 100 : id == A_RING + 1 ? 84 : 68) * dp + 6 * dp; q = new RectF(cx - rr, cy - rr, cx + rr, cy + rr); }
-        else if (id >= A_KEY && id < A_KEY + 3 && d.musicBtn != null) q = d.musicBtn[id - A_KEY];
-        if (q == null) return null;
-        return new Rect(Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom));
+        if (id != A_CENTRE) return null; float r = 52 * d.grown.v * d.dp; return new Rect(Math.round(d.cx() - r), Math.round(d.cy() - r), Math.round(d.cx() + r), Math.round(d.cy() + r));
     }
 
-    String text(int id) {
-        if (id == A_CENTRE) return d.heard;
-        if (id >= A_RING && id < A_RING + 3) { String[] rd = d.prof == null ? null : d.prof.ringRead[id - A_RING]; return rd == null ? "ring" : (rd[0] + " " + rd[1] + " " + rd[2]).toLowerCase(Locale.getDefault()); }
-        if (id >= A_KEY && id < A_KEY + 3) return id == A_KEY ? "previous track" : id == A_KEY + 2 ? "next track" : Link.mState == 3 ? "pause" : "play";
-        return "";
-    }
+    String text(int id) { return id == A_CENTRE ? d.heard : ""; }
 
-    int[] ids() {
-        ArrayList<Integer> L = new ArrayList<Integer>();
-        L.add(A_CENTRE);
-        if (!d.one()) for (int i = 0; i < 3; i++) L.add(A_RING + i);
-        if (d.musicBtn != null) for (int i = 0; i < 3; i++) L.add(A_KEY + i);
-        int[] o = new int[L.size()]; for (int i = 0; i < o.length; i++) o[i] = L.get(i); return o;
-    }
+    int[] ids() { return new int[]{A_CENTRE}; }
 
     boolean click(int id) {
-        if (id >= A_RING && id < A_RING + 3) { d.readout(id - A_RING); return true; }
-        if (id >= A_KEY && id < A_KEY + 3) { Stage.media(d.ms.l, Stage.KEY_CMD[id - A_KEY]).run(); return true; }
-        if (id == A_CENTRE) {
-            Stage st0 = d.stage;
-            if (st0 != null && st0.open != null) { st0.open.run(); return true; }
-            Runnable op = d.prof == null ? null : d.prof.open;
-            if (d.prof != null && d.prof.scrub) { ArrayList<HomeData.Item> up = d.upcoming(); op = up.isEmpty() ? null : up.get(Math.min(d.heroIdx, up.size() - 1)).open; }
-            if (op != null) { op.run(); return true; }
-        }
-        return false;
+        if (id != A_CENTRE) return false; Runnable op = d.opens(); if (op != null) op.run(); return op != null;
     }
 
-    /** the part under a point, for explore by touch (keys first: they sit on the ring) */
-    int at(float x, float y) {
-        int[] all = ids();
-        for (int k = all.length - 1; k >= 0; k--) {
-            int id = all[k];
-            if (id >= A_RING && id < A_RING + 3) continue;
-            Rect b = bounds(id);
-            if (b != null && b.contains(Math.round(x), Math.round(y))) return id;
-        }
-        float rad = (float) Math.hypot(x - d.cx(), y - d.cy()), dp = d.dp;
-        if (rad >= 92 * dp && rad <= 108 * dp) return A_RING;
-        if (rad >= 76 * dp && rad < 92 * dp) return A_RING + 1;
-        if (rad >= 60 * dp && rad < 76 * dp) return A_RING + 2;
-        return -1;
-    }
+    /** the part under a point, for explore by touch */
+    int at(float x, float y) { return bounds(A_CENTRE).contains(Math.round(x), Math.round(y)) ? A_CENTRE : -1; }
 
     void event(int id, int type) {
         if (d.getParent() == null) return;

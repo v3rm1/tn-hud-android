@@ -70,7 +70,7 @@ final class TimelinePlain {
         t.nowY = t.stripH() + 16 * dp * k;
         for (int i = 0; i < n; i++) {
             HomeData.Item e = t.items.get(i); boolean o = i == open;
-            t.tops[i] = y; t.hs[i] = (o ? 46 + (e.line().isEmpty() ? 0 : 20) + 36 : HomeData.slim(e.kind) ? 34 : under(e) ? 58 : 42) * dp * k; y += t.hs[i] + 2 * dp * t.dens;
+            t.tops[i] = y; t.hs[i] = (o ? 46 + (e.line().isEmpty() ? 0 : 20) + 36 : under(e) ? 54 : 36) * dp * k; y += t.hs[i] + 2 * dp * t.dens;
         }
         return y + 28 * dp;
     }
@@ -85,7 +85,7 @@ final class TimelinePlain {
         for (int i = 0; i < t.items.size(); i++) {
             HomeData.Item e = t.items.get(i); boolean o = i == open, slim = HomeData.slim(e.kind), past = t.dayOff == 0 && (e.done || over(e, now)); String key = HomeSeen.key(e);
             float[] f = flow.go(t, key, t.tops[i], dp); keys.add(key); Object[] says = t.push.says(i);
-            float top = f[0] + t.push.offset(i), sw = i == t.swipeIdx && t.swipeX > 0 ? Math.min(96 * dp, t.swipeX) : 0, mid = top + (o ? 22 : slim ? 17 : 21) * dp * k;
+            float top = f[0] + t.push.offset(i), sw = i == t.swipeIdx && t.swipeX > 0 ? Math.min(96 * dp, t.swipeX) : 0, mid = top + (o ? 22 : 18) * dp * k;
             boolean dim = t.push.busy() && e.kind != HomeData.EVENT;
             float al = f[1] * Motion.boot(60 + Math.min(10, i) * 40L, 320) * (dim ? 0.22f : past ? 0.5f : 1);
             if (al <= 0) continue;

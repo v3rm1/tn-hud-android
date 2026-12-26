@@ -72,7 +72,7 @@ final class MetroShade {
 
     static void fonts(Context c) {
         if (light != null) return;
-        light = Typeface.create("sans-serif-light", Typeface.NORMAL); regular = Typeface.create("sans-serif", Typeface.NORMAL);
+        light = android.os.Build.VERSION.SDK_INT >= 28 ? Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 300, false) : Typeface.create("sans-serif-light", Typeface.NORMAL); regular = Typeface.create("sans-serif", Typeface.NORMAL);
         condM = semi = condS = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     }
 

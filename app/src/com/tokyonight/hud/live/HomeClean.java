@@ -103,7 +103,7 @@ final class HomeClean {
             invalidate();
         }
 
-        private float row() { return 34 * dp * Math.max(1f, sd / dp); }
+        private float row() { return 38 * dp * Math.max(1f, sd / dp); }
         int height() { return Math.round(rows.isEmpty() ? 0 : facts ? row() : rows.size() * row() + 8 * dp); }
 
         @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), height()); }

@@ -12,6 +12,11 @@ public class ThreadTest {
         ArrayList<float[]> m = new ArrayList<float[]>(); m.add(new float[]{100, 200, 1, 9}); m.add(new float[]{300, 400, 0, 12});
         is("it is brighter beside what matters only", DayThread.part(m, 150) + " " + DayThread.part(m, 50) + " " + DayThread.part(m, 350), "1.0 0.0 0.0");
         is("the nearer, the brighter", DayThread.pull(5) + " " + (DayThread.pull(30) > DayThread.pull(90)) + " " + (DayThread.pull(90) > DayThread.pull(500)) + " " + DayThread.pull(-1), "1.0 true true 0.2");
+        float most = 0; for (long t = 0; t < 30000; t += 130) for (int i = 0; i <= 20; i++) most = Math.max(most, Math.abs(DayThread.sway(i / 20f, t)));
+        is("it sways within its room, still at both ends", (most > 0.6f && most <= 1) + " " + (Math.abs(DayThread.sway(0, 4000)) + Math.abs(DayThread.sway(1, 4000)) < 0.001f), "true true");
+        is("the light: round the ring, then down the thread, then a rest", DayThread.glow(800, false, true) + " " + DayThread.glow(800, false, false) + " " + (Math.abs(DayThread.glow(2600, false, false) - 0.5f) < 0.001f) + " " + DayThread.glow(6000, false, false) + " " + (Math.abs(DayThread.glow(5300, true, true) - 0.5f) < 0.001f), "0.5 -1.0 true -1.0 true");
+        StringBuilder w = new StringBuilder(); for (Object[] h : HomeViews.turns(new long[]{1, 2, 3, 4, 5, 6}, new float[]{9, 9.4f, 11, 12, 14, 9}, 9, 2, 6)) w.append(h[0]).append(' ').append(h[1]).append("; ");
+        is("only the hours that differ", w, "3 warmer, 11\u00b0; 5 warmer, 14\u00b0; 6 colder, 9\u00b0; ");
         is("a route has the top to itself", NowPick.may("stage5", false, false, true, false) + " " + NowPick.may("cell", false, true, true, false) + " " + NowPick.may("chat", true, false, true, false), "false true false");
         is("in a meeting only those you marked", NowPick.may("chat", false, false, false, true) + " " + NowPick.may("chat", true, false, false, true) + " " + NowPick.may("chat", false, false, false, false) + " " + NowPick.may("stage5", false, false, false, true), "false true true true");
         is("the next event stays in sight", NowPick.most(10) + " " + NowPick.most(40) + " " + NowPick.most(-1), "1 2 2");
