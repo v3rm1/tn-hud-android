@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ask as the phone's assistant (AskOver). Android asks for a recogniser too: AskEars passes on to the on-device one -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="com.tokyonight.hud.live.AskOver$Sessions"
+    android:recognitionService="com.tokyonight.hud.live.AskEars"
+    android:settingsActivity="com.tokyonight.hud.live.SetWallpaper"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="true"/>

@@ -615,7 +615,7 @@ public class AskAct extends Activity {
         if ("listen".equals(mode)) { if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); } listen(); return; }
         if ("dump".equals(mode)) { startDump(); return; }
         if ("sort".equals(mode) && q != null && !q.trim().isEmpty()) { dump(q.trim(), false); return; }
-        if ("ocr".equals(mode)) { pickOcrImage(); return; }
+        if ("ocr".equals(mode)) { String shot = i.getStringExtra("file"); if (shot != null) runOcr(android.net.Uri.fromFile(new java.io.File(shot))); else pickOcrImage(); return; }
         if ("spar".equals(mode)) { startSpar(q); return; }
         if ("ghost_reply".equals(mode)) {
             ghostReply(i.getStringExtra("who"), q, i.getStringExtra("key"), i.getBooleanExtra("canReply", false));

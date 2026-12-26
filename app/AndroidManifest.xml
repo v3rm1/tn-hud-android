@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="649" android:versionName="62.2">
+    package="com.tokyonight.hud.live" android:versionCode="650" android:versionName="62.3">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -310,6 +310,16 @@
     <service android:name=".InCall" android:permission="android.permission.BIND_INCALL_SERVICE" android:exported="true">
       <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true"/>
       <intent-filter><action android:name="android.telecom.InCallService"/></intent-filter>
+    </service>
+    <!-- Ask as the phone's assistant, over the app in front -->
+    <service android:name=".AskOver" android:label="TN-HUD Ask" android:permission="android.permission.BIND_VOICE_INTERACTION" android:exported="true">
+      <meta-data android:name="android.voice_interaction" android:resource="@xml/assistant"/>
+      <intent-filter><action android:name="android.service.voice.VoiceInteractionService"/></intent-filter>
+    </service>
+    <service android:name=".AskOver$Sessions" android:permission="android.permission.BIND_VOICE_INTERACTION" android:exported="true"/>
+    <service android:name=".AskEars" android:label="TN-HUD (on this phone)" android:exported="true">
+      <meta-data android:name="android.speech" android:resource="@xml/ears"/>
+      <intent-filter><action android:name="android.speech.RecognitionService"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
     </service>
     <!-- a number you keep refusing is stopped before the phone rings; Android asks the phone app -->
     <service android:name=".Screening" android:permission="android.permission.BIND_SCREENING_SERVICE" android:exported="true">

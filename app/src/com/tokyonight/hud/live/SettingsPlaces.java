@@ -34,8 +34,9 @@ final class SettingsPlaces {
         r.addView(a.text("Ask as your assistant", 16, a.onSurface, false));
         String holder = android.provider.Settings.Secure.getString(a.getContentResolver(), "assistant");
         boolean ours = holder != null && holder.startsWith(a.getPackageName());
-        r.addView(a.text(ours ? "On: holding the side key, your earbuds' assistant press and the Ask tile in quick settings open Ask, listening"
-                : "Tap, then Digital assistant app \u203a TN-HUD: holding the side key and your earbuds' assistant press open Ask. Add the Ask tile to quick settings too.", 14, a.onSurfaceVar, false));
+        r.addView(a.text(AskOver.active(a) ? "On: holding the side key or your earbuds' assistant press brings Ask over the app you are in. It is given that screen's text and picture then (Android's own switches, \"Use text from screen\" and \"Use screenshot\"), but nothing of banking and password apps"
+                : ours ? "Half on: tap, choose another digital assistant app, then TN-HUD again. Ask then comes over the app you are in; now it opens as a page of its own"
+                : "Tap, then Digital assistant app \u203a TN-HUD: holding the side key and your earbuds' assistant press bring Ask over the app you are in. Add the Ask tile to quick settings too", 14, a.onSurfaceVar, false));
         r.setBackground(a.ripple(new ColorDrawable(Color.TRANSPARENT), 8, a.onSurface));
         r.setClickable(true);
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
