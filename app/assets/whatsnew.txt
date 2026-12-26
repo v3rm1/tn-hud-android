@@ -1871,3 +1871,6 @@ Focus, timed silence, quiet places, face down and the nightstand are modes of th
 Ending "TN-HUD focus" in Android's quick settings ends the focus session.
 New setting "Focus turns the screen grey" (off at first).
 These need Do Not Disturb access for TN-HUD: Insights, Setup, "Do Not Disturb access".
+
+645
+A number you refused three times or more, not a contact and never called or talked to, no longer rings. It still stands in the call log. Settings, "Numbers you keep refusing": label, silence (at first) or decline. Works while TN-HUD is the phone app.

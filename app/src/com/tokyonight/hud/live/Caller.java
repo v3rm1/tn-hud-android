@@ -68,9 +68,9 @@ final class Caller {
         return new String[]{rem, got[0] != null ? got[0] : got[1], got[2]};
     }
 
-    /** {calls from it, declined / missed / under 10 s, outgoing, minute of the last answered call (epoch minutes)} */
+    /** {calls from it, declined / missed / under 10 s, outgoing, minute of the last answered call (epoch minutes), refused by you, talked for 10 s or more} */
     static int[] history(Context c, String key) {
-        int[] r = new int[4];
+        int[] r = new int[6];
         if (key.isEmpty() || c.checkSelfPermission("android.permission.READ_CALL_LOG") != 0) return r;
         Cursor k = null;
         try {
@@ -84,6 +84,8 @@ final class Caller {
                 int ty = k.getInt(1); long dur = k.getLong(2), at = k.getLong(3);
                 if (ty == CallLog.Calls.OUTGOING_TYPE) r[2]++;
                 else { r[0]++; if (ty == CallLog.Calls.MISSED_TYPE || ty == 5 || ty == 6 || (ty == CallLog.Calls.INCOMING_TYPE && dur < 10)) r[1]++; }
+                if (ty != CallLog.Calls.OUTGOING_TYPE && (ty == 5 || ty == 6 || (ty == CallLog.Calls.INCOMING_TYPE && dur > 0 && dur < 10))) r[4]++;
+                if (ty == CallLog.Calls.INCOMING_TYPE && dur >= 10) r[5]++;
                 if (dur > 0 && r[3] == 0) r[3] = (int) (at / 60000L);
             }
         } catch (Throwable ignored) { } finally { if (k != null) k.close(); }

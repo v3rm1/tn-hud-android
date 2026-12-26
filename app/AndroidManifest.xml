@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="644" android:versionName="61.7">
+    package="com.tokyonight.hud.live" android:versionCode="645" android:versionName="61.8">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -309,6 +309,10 @@
     <service android:name=".InCall" android:permission="android.permission.BIND_INCALL_SERVICE" android:exported="true">
       <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true"/>
       <intent-filter><action android:name="android.telecom.InCallService"/></intent-filter>
+    </service>
+    <!-- a number you keep refusing is stopped before the phone rings; Android asks the phone app -->
+    <service android:name=".Screening" android:permission="android.permission.BIND_SCREENING_SERVICE" android:exported="true">
+      <intent-filter><action android:name="android.telecom.CallScreeningService"/></intent-filter>
     </service>
     <!-- after an update: bring the pull-down service back if Android left it marked crashed -->
     <receiver android:name=".Updates$Rx" android:exported="false"/>
