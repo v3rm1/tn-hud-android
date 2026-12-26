@@ -31,6 +31,7 @@ final class HomeData {
 
     static final int LIVE = 23;                                   // something on its way, at the time it arrives (Live)
     static final int LATER = 24;                                  // a notification you put off, at the time it comes back (Snoozed)
+    static final int SCRIPT = 25;                                 // a row a script in Termux put there (CtlDo)
     static final int FOUND = 22;                                  // something that belongs to the thing the home is about (Gather)
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
@@ -48,6 +49,7 @@ final class HomeData {
         String line() { return note == null ? sub : note + (sub.isEmpty() ? "" : " \u00b7 " + sub); }
         Runnable open, clear;
         String note0;                                             // a conversation's notification key
+        String script;                                            // the name a script gave its row
         String when, side; Options.Opts own;                      // said by the thread and at the right in place of the time and how long until; its own options
     }
 

@@ -153,6 +153,7 @@ final class Trigger {
     static void fire(final Context c0, String event) {
         final Context c = c0.getApplicationContext() != null ? c0.getApplicationContext() : c0;
         final String ev = event.toLowerCase(Locale.ROOT);
+        if (!ev.startsWith("app")) Ctl.event(ev);               // for a script that waits; the app in front comes from the service
         try { saw(c, ev); } catch (Throwable ignored) { }
         ArrayList<String[]> L;
         try { L = rules(c); } catch (Throwable t) { return; }

@@ -1938,3 +1938,7 @@ An open row now has one leaf, to what it says. The options below it have no line
 660
 App rules have four new switches: open floating, screen stays on, hold other pop-ups back, no network while open. They end when you leave the app. Calls and alarms still come through.
 Fixed: TN-HUD was never told which app is in front. App rules now start at once instead of within three seconds and end when you go home, and the focus shield works: during a focus session it covers the apps you scroll in.
+
+661
+New: scripts. The command "tnhud" in Termux reads the phone's state, does anything TN-HUD can do, puts its own rows on the thread and waits for events such as arriving home, a new song or an app opening.
+Switch it on under Settings, Scripts, then tap Set up in Termux. "tnhud help" lists everything.

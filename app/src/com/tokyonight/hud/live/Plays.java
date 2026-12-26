@@ -45,6 +45,7 @@ final class Plays {
         if (key == null || !key.equals(curKey)) {
             finish(c);
             curKey = key; curPkg = Link.mPkg; curArtist = Link.mArtist; curTitle = title; curAlbum = Link.mAlbum; curDur = Link.mDur; playedMs = 0;
+            if (title != null) Ctl.event("song:" + CtlDo.song());
         }
         lastState = title == null ? 0 : Link.mState;
     }

@@ -169,6 +169,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         aboutPage(host);
         keyboardCard();
         pcHomeCard();
+        scriptsCard();
         feelCard();
         backupCard();
         diagnosticsCard();
@@ -1122,6 +1123,21 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         } }));
         r.addView(button("New key", 1, new View.OnClickListener() { public void onClick(View v) { PcHome.newKey(SetWallpaper.this); Metro.toast(SetWallpaper.this, "The old key no longer works: pair again"); paint.run(); } }));
         pc.addView(r);
+    }
+
+    private void scriptsCard() {
+        LinearLayout sc = card("Scripts", "The command \"tnhud\" in Termux: a script reads the phone's state and the home's rows, does what TN-HUD can do, puts rows of its own on the thread and waits for things to happen (arriving, a song, an app). Off until you switch it on. It works on the phone itself, never over a network, and only with the key the set-up puts into Termux. Sign-in codes, the clipboard and messages' words are not told.");
+        final TextView state = body(CtlDo.on(this) ? "On." : "Off.");
+        sc.addView(switchItem("Let scripts in Termux talk to TN-HUD", "Whoever has the key can do anything TN-HUD's actions can.", "ctlOn", false, new Runnable() { public void run() { CtlDo.tick(SetWallpaper.this); state.setText(CtlDo.on(SetWallpaper.this) ? "On." : "Off."); } }));
+        sc.addView(state);
+        LinearLayout r = row();
+        r.addView(button("Set up in Termux", 1, new View.OnClickListener() { public void onClick(View v) {
+            if (!CtlDo.on(SetWallpaper.this)) { state.setText("Switch it on first."); return; }
+            state.setText("Setting up\u2026");
+            CtlDo.install(SetWallpaper.this, new Vault.Done() { public void on(final String said) { runOnUiThread(new Runnable() { public void run() { state.setText(said); } }); } });
+        } }));
+        r.addView(button("New key", 1, new View.OnClickListener() { public void onClick(View v) { CtlDo.newKey(SetWallpaper.this); CtlDo.tick(SetWallpaper.this); state.setText("The old key no longer works: set up in Termux again."); } }));
+        sc.addView(r);
     }
 
     private void keyboardCard() {

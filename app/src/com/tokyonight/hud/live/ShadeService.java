@@ -722,7 +722,7 @@ OverThread.open(this);
             CharSequence p0 = e.getPackageName();
             if (p0 != null) {
                 String pk = p0.toString();
-                if (!pk.equals("com.android.systemui") && !pk.contains("inputmethod") && !pk.equals(getPackageName())) fgPkg = pk;   // the app in front: the switcher opens on the one before it
+                if (!pk.equals("com.android.systemui") && !pk.contains("inputmethod") && !pk.equals(getPackageName()) && !pk.equals(fgPkg)) { fgPkg = pk; Ctl.event("app:" + pk); }   // the app in front: the switcher opens on the one before it
                 FocusShield.intercept(this, pk);
                 AppRules.onForegroundFast(this, pk, e.getClassName() == null ? null : e.getClassName().toString());
             }
@@ -761,7 +761,7 @@ OverThread.open(this);
         instance = null;
         Carry.sync();
         WatchServer.stop();
-        PcHome.stop();
+        PcHome.stop(); CtlDo.stop();
         Devices.stop(this);
         Situ.watchSteps(this, false); Tracker.disarm(this); AppRules.gone(this);
         Priv.listeners.remove(privL);
