@@ -1907,3 +1907,8 @@ While Ask speaks, the volume keys change its voice. The volume rail, opened wide
 "Add to home screen" from other apps now works. Before, only Samsung's launcher answered it.
 A sheet asks where it goes: among the apps, or also under the home in place of the dialler, messages or mail shortcut.
 It stands in the app list under its own name. Hold it for remove, rename or hide it.
+
+653
+A number can be blocked. When a stranger rings: BLOCK, twice. Later: hold the call in the dialler, or open it on the thread.
+Android turns blocked calls away before the phone rings, and their text messages too.
+Settings, Phone, Blocked numbers shows the list. A tap unblocks.

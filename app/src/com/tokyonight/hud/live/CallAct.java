@@ -72,7 +72,8 @@ public class CallAct extends Activity implements App.FullBleed {
         final RectF[] plates = {new RectF(), new RectF()};
         final RectF[] chips = new RectF[5];
         final RectF[] keys = new RectF[12];
-        final RectF[] later = {new RectF(), new RectF()};          // incoming: decline, "I'll call you back", remind me
+        final RectF[] later = {new RectF(), new RectF(), new RectF()};   // incoming: decline, "I'll call you back", remind me; from a stranger also: block
+        String stranger = ""; boolean mayBlock; long blockAt;      // blockAt: the first of the two taps "block" takes
         static final String KEYS = "123456789*0#";
         boolean keypad; String dtmf = "";
         int holdBar = -1; long holdAt; boolean fired;
@@ -91,6 +92,13 @@ public class CallAct extends Activity implements App.FullBleed {
                 return v == 1 ? "   \u00b7 VERIFIED" : v == 2 ? "   \u00b7 SPOOF RISK" : "";
             } catch (Throwable t) { return ""; }
         }
+
+        /** a caller who is not in the contacts can be blocked from here; looked up once for a number */
+        boolean blockable(String num) {
+            if (!num.equals(stranger)) { stranger = num; blockAt = 0; mayBlock = Blocked.can(getContext(), num) && getContext().checkSelfPermission("android.permission.READ_CONTACTS") == 0 && People.nameOf(getContext(), num) == null; }
+            return mayBlock;
+        }
+        boolean sure() { return blockAt > 0 && SystemClock.uptimeMillis() - blockAt < 3000; }
 
         Call ringing() { for (Call c : InCall.calls) if (c.getState() == Call.STATE_RINGING) return c; return null; }
 
@@ -170,8 +178,9 @@ public class CallAct extends Activity implements App.FullBleed {
                 np.draw(c, plates[0], Metro.GREEN, "ACCEPT", InCall.calls.size() > 1 ? "HOLD · THE OTHER LINK WAITS" : "HOLD · ESTABLISH LINK", holdBar == 0 ? prog : 0, t, 0);
                 np.draw(c, plates[1], Metro.RED, "REJECT", "HOLD · SEVER CONNECTION", holdBar == 1 ? prog : 0, t, 1);
                 if (prog >= 1 && !fired) { fired = true; act(holdBar, ring); }
-                float lw = (W - 2 * x - 8 * dp) / 2, ly = plates[0].top - 26 * dp - 48 * dp;
-                for (int i = 0; i < 2; i++) { later[i].set(x + i * (lw + 8 * dp), ly, x + i * (lw + 8 * dp) + lw, ly + 48 * dp); np.chip(c, later[i], Metro.ORANGE, i == 0 ? "LATER \u00b7 30 MIN" : "LATER \u00b7 1 H", false); }
+                boolean blk = blockable(num); int ln = blk ? 3 : 2; if (!blk) later[2].setEmpty();
+                float lw = (W - 2 * x - (ln - 1) * 8 * dp) / ln, ly = plates[0].top - 26 * dp - 48 * dp;
+                for (int i = 0; i < ln; i++) { later[i].set(x + i * (lw + 8 * dp), ly, x + i * (lw + 8 * dp) + lw, ly + 48 * dp); if (i == 2) np.chip(c, later[i], Metro.RED, sure() ? "SURE?" : "BLOCK", sure()); else np.chip(c, later[i], Metro.ORANGE, (blk ? "IN " : "LATER \u00b7 ") + (i == 0 ? "30 MIN" : "1 H"), false); }
             } else {
                 plates[1].set(x - 4 * dp, bottom - ph, W - x + 4 * dp, bottom);
                 np.draw(c, plates[1], Metro.RED, "END", "TAP · SEVER CONNECTION", 0, t, 1);
@@ -226,6 +235,12 @@ public class CallAct extends Activity implements App.FullBleed {
                 case MotionEvent.ACTION_UP:
                     if (downRinging && ring == null) { downRinging = false; holdBar = -1; return true; }   // the finger that answered lifts: not a tap on the call's chips (it put calls on hold)
                     if (ring != null) {
+                        if (holdBar < 0 && later[2].contains(x, y)) {
+                            if (!sure()) { blockAt = SystemClock.uptimeMillis(); performHapticFeedback(1); invalidate(); return true; }
+                            MetroFx.pattern(getContext(), MetroFx.BREACH);
+                            Blocked.set(getContext(), InCall.number(ring), true); ring.reject(false, null);
+                            return true;
+                        }
                         for (int i = 0; i < 2; i++) if (holdBar < 0 && later[i].contains(x, y)) {   // decline with "I'll call you back at …" and a reminder
                             MetroFx.pattern(getContext(), MetroFx.BREACH);
                             Caller.later(getContext(), ring, InCall.number(ring), InCall.name(getContext(), ring), i == 0 ? 30 : 60);

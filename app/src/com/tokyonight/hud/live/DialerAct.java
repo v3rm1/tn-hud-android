@@ -456,6 +456,7 @@ public class DialerAct extends Activity {
             items.add("copy number"); acts.add(new Runnable() { public void run() {
                 ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("number", num));
                 Metro.toast(DialerAct.this, "Number copied"); } });
+            if (Blocked.can(this, num)) { final boolean was = Blocked.is(this, num); items.add(was ? "unblock" : "block"); acts.add(Blocked.go(this, num, !was)); }
         }
         if (items.isEmpty()) return;
         new Glass(this, true, null).list(name, items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { acts.get(w).run(); } }).show();

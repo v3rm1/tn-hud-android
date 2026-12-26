@@ -565,6 +565,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                     }
                 } }));
         phone.addView(chipItem("Numbers you keep refusing", "A number not in your contacts that you declined or cut short three times or more, and never called or talked to: labelled on the call screen, silenced before the phone rings, or declined. It stays in the call log. Works while TN-HUD is the phone app, beside Samsung's own spam protection.", "spamDo", Screening.SILENCE, new int[]{0, 1, 2}, new String[]{"Label", "Silence", "Decline"}));
+        phone.addView(button("Blocked numbers", 1, new View.OnClickListener() { public void onClick(View v) { Blocked.list(SetWallpaper.this); } }));
         cards.addView(switchItem("Cards over fullscreen apps", "As Android's own pop-ups. Off: games and videos that hide the status bar aren't interrupted, but for calls and alarms.", "popFull", true, null));
         secu.addView(switchItem("Privacy alerts", "A subtle dot in the status bar while any app has the camera or the microphone open.", "msNetwatch", true, null));
         secu.addView(switchItem("Security checks in Termux", "Every six hours, when Termux allows TN-HUD to run commands: new devices on your Wi-Fi (nmap), the VPN leaking through your own provider, a pinned site signed by another issuer (openssl), and files that start things in Termux changing (sha256sum). Alerts reach the security row. Install the tools with \"$ sectools\".", "gdTermux", true, null));
