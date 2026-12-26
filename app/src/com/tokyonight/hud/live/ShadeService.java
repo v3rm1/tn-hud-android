@@ -143,7 +143,7 @@ public class ShadeService extends AccessibilityService {
                 // most of TN-HUD's main-thread CPU and made frames late; what shows a card stays here
                 minuteH().post(new Runnable() { public void run() {
                 Cost.run(cx, "quiet routines", new Runnable() { public void run() { Habits.routineTick(cx); } });
-                Cost.run(cx, "paths and climbing", new Runnable() { public void run() { Tracker.tick(cx); TurnBack.tick(cx); AutoFlight.tick(cx); Below.flight(cx); Signal.tick(cx); if (((android.os.PowerManager) cx.getSystemService(POWER_SERVICE)).isInteractive()) Rooms.tick(cx); } });
+                Cost.run(cx, "paths and climbing", new Runnable() { public void run() { Tracker.tick(cx, minuteH()); TurnBack.tick(cx); AutoFlight.tick(cx); Below.flight(cx); Signal.tick(cx); if (((android.os.PowerManager) cx.getSystemService(POWER_SERVICE)).isInteractive()) Rooms.tick(cx); } });
                 Cost.run(cx, "self-healing", new Runnable() { public void run() { Care.heal(cx); } });
                 try { LastUntil.tick(cx); } catch (Throwable e) { Incidents.fail(cx, "last until", e); }
                 Cost.run(cx, "signal", new Runnable() { public void run() { Senses.signal(cx); } });
@@ -747,7 +747,7 @@ OverThread.open(this);
         WatchServer.stop();
         PcHome.stop();
         Devices.stop(this);
-        Situ.watchSteps(this, false);
+        Situ.watchSteps(this, false); Tracker.disarm(this);
         Priv.listeners.remove(privL);
         if (swipe != null) swipe.stop();
         Priv.takeovers(this);                                      // without the panel, the shade goes back to One UI

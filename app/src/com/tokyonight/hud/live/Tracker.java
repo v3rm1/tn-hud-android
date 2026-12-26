@@ -128,12 +128,12 @@ final class Tracker {
         return false;
     }
 
-    /** every minute (ShadeService): start a path when you set off, end it after four still minutes */
-    static void tick(final Context c) {
-        if (!on(c)) { if (rec != null) end(c); return; }
+    /** every minute (ShadeService; h: its handler, for the look when you set off) and when the phone starts moving: start a path when you set off, end it after four still minutes */
+    static void tick(final Context c, android.os.Handler h) {
+        if (!on(c)) { disarm(c); if (rec != null) end(c); return; }
         start(c);
-        int md = Habits.mode();
-        boolean active = Situ.cadence() >= 60 || md == Habits.M_WALK || md == Habits.M_BIKE;
+        if (h != null) arm(c.getApplicationContext(), h);
+        boolean active = active();
         long now = System.currentTimeMillis();
         if (active) stillSince = 0; else if (stillSince == 0) stillSince = now;
         if (manual) { if (rec == null) begin(c); else if (gps == null) gpsOn(c); return; }   // a trail started by hand runs until the tile ends it
@@ -142,6 +142,46 @@ final class Tracker {
         else if (rec != null && !active && now - stillSince > 4 * 60000L) end(c);
         else if (rec != null) rest(c, active, now);
     }
+
+    // ---- setting off: the phone's motion sensor wakes it (TYPE_SIGNIFICANT_MOTION, once each time it is armed), so a path need not wait
+    //      for the next minute, which with the screen off may come late
+    private static android.hardware.TriggerEventListener off; private static volatile boolean armed;
+    private static int looks; private static long lookAt;          // looks one soon after another; the last one (elapsed ms)
+    static final int LOOK = 17000;                                 // ms from the first movement until the steps tell walking from picking the phone up
+
+    /** each look keeps the phone awake: three one after another (still on the Wi-Fi of where you left, or in a car), then none for ten minutes (pure) */
+    static boolean mayLook(int looks, long since) { return looks < 3 || since >= 10 * 60000L; }
+    /** the count with one more look, this long after the last (pure) */
+    static int count(int looks, long since) { return since < 3 * 60000L ? looks + 1 : 1; }
+
+    private static synchronized void arm(final Context c, final android.os.Handler h) {
+        if (armed || rec != null || !mayLook(looks, android.os.SystemClock.elapsedRealtime() - lookAt)) return;
+        final SensorManager sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
+        Sensor s = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION);
+        if (s == null) return;
+        if (off == null) off = new android.hardware.TriggerEventListener() { @Override public void onTrigger(android.hardware.TriggerEvent e) { armed = false; look(c, h); } };
+        armed = sm.requestTriggerSensor(off, s);
+    }
+
+    static void disarm(Context c) {
+        if (!armed) return;
+        armed = false;
+        ((SensorManager) c.getSystemService(Context.SENSOR_SERVICE)).cancelTriggerSensor(off, null);
+    }
+
+    /** something set the phone moving: awake for LOOK, then the steps are read and a path starts if they say so */
+    private static void look(final Context c, final android.os.Handler h) {
+        long now = android.os.SystemClock.elapsedRealtime(); looks = count(looks, now - lookAt); lookAt = now;
+        android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        final android.os.PowerManager.WakeLock w = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "tnhud:setoff");
+        w.setReferenceCounted(false); w.acquire(LOOK + 10000);
+        h.postDelayed(new Runnable() { public void run() { Situ.flushSteps(c); } }, LOOK - 2000);
+        h.postDelayed(new Runnable() { public void run() {
+            try { tick(c, h); } finally { w.release(); }
+        } }, LOOK);
+    }
+
+    private static boolean active() { int md = Habits.mode(); return Situ.cadence() >= 60 || md == Habits.M_WALK || md == Habits.M_BIKE; }
 
     /** a path under way: the GPS off while it finds nothing, back on now and then */
     static void rest(Context c, boolean active, long now) {
