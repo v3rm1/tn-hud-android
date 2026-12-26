@@ -55,7 +55,7 @@ final class HomeTimeline extends HomeView {
 
     /** the week from the sampler's month grid (HudSampler.calRange: the 6 weeks around this month) */
     void readWeek(HudRenderer.Data d) {
-        if (view != HomeViews.FOCUS || dayOff != 0 || d == null) { week = null; return; }
+        if (view != HomeViews.FOCUS || dayOff != 0 || about != null || d == null) { week = null; return; }
         long a = HomeData.dayStart(), now = System.currentTimeMillis();
         byte[][] w = new byte[7][24]; String[][] what = new String[7][24];
         for (int day = 0; day < 7; day++) for (int h = 0; h < 24; h++) if (a + day * 86400000L + (h + 1) * 3600000L <= now) w[day][h] = 3;
@@ -143,6 +143,20 @@ final class HomeTimeline extends HomeView {
         return plain.layout();
     }
 
+    // ---- the home about one thing (Gather), in place of the day
+    Gather.About about;
+    void about(final HomeData.Item e) {
+        final HomeThread th = ms.homeBox instanceof HomeThread ? (HomeThread) ms.homeBox : null; performHapticFeedback(1); final Runnable in = new Runnable() { public void run() {
+            about = e == null ? null : Gather.start(ms, HomeTimeline.this, e, new Runnable() { public void run() { if (about != null) refresh(true); } });
+            HomeDial d = HomeDial.last == null ? null : HomeDial.last.get(); if (d != null) d.glance(e == null ? 0 : e.id); if (own != null) own.scrollTo(0, 0); refresh(true); if (ms.term != null) ms.term.beside(e == null);
+        } }; if (th != null && Motion.on(ms.l) && isShown()) th.away(in); else in.run();
+    }
+    /** the ring's line while the home is about something */
+    private void tellAbout() {
+        HomeThread th = HomeThread.of(ms); if (th == null || th.listing()) return; if (about == null) { th.told(null); return; } HomeData.Item e = about.of; long now = System.currentTimeMillis();
+        if (e.kind == HomeData.EVENT && !e.allDay && now > e.end + 30 * 60000L) { about(null); return; } th.told(e.kind != HomeData.EVENT || e.allDay ? TimelinePlain.calm(e.title) : e.at > now ? e.title + " in " + Depart.span((e.at - now + 59999L) / 60000L) : e.title + " until " + Day.hm(e.end));
+    }
+
     /** read the day again; the view relays out only when something changed */
     void refresh(boolean force) {
         if (push != null && push.busy()) return;                    // the cards hold still under a dragged one
@@ -150,13 +164,14 @@ final class HomeTimeline extends HomeView {
         HudRenderer.Data d = HudBus.data;
         view = HomeViews.of(ms.l);
         readWeek(d);
-        ArrayList<HomeData.Item> L = dayOff == 0 ? HomeMenu.arrangeItems(ms.l, HomeViews.items(ms.l, ms, d, view)) : HomeData.dayOff(ms.l, dayOff);
+        tellAbout(); if (about != null && !about.looking && (Link.nKey.length != about.links || System.currentTimeMillis() - about.at > 10 * 60000L)) { final HomeData.Item of = about.of; about = Gather.start(ms, this, of, new Runnable() { public void run() { if (about != null) refresh(true); } }); }
+        ArrayList<HomeData.Item> L = about != null ? new ArrayList<HomeData.Item>(about.rows) : dayOff == 0 ? HomeMenu.arrangeItems(ms.l, HomeViews.items(ms.l, ms, d, view)) : HomeData.dayOff(ms.l, dayOff);
         L = plain.items(L);
         long now = System.currentTimeMillis();
         seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;
         StringBuilder b = new StringBuilder();
         for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.title).append('|').append(it.line()).append('|').append(Odds.today.get(it.id)).append('|').append(it.done).append(';');
-        b.append(now / 60000).append('#').append(view).append('#').append(dayOff);
+        b.append(about == null ? 0 : about.looking ? 1 : 2).append(now / 60000).append('#').append(view).append('#').append(dayOff);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; items = L;
@@ -224,7 +239,7 @@ final class HomeTimeline extends HomeView {
     boolean held;
     /** a hold on the NOW line: the zoom steps from the day to the week, the month and back */
     final Runnable holdNow = new Runnable() { public void run() {
-        held = true; onNow = false; ms.homeBusy = false;
+        if (about != null) return; held = true; onNow = false; ms.homeBusy = false;
         setZoom((zoomLvl + 1) % 3);
     } };
 
@@ -315,8 +330,8 @@ final class HomeTimeline extends HomeView {
                 if (!onNow && Math.hypot(dx, dy) <= slop && tapWeek(x0, y0)) return true;   // the FOCUS view's week strip
                 if (onNow) {                                                              // the NOW line: a swipe steps the day, a tap comes back to now
                     onNow = false; ms.homeBusy = false;
-                    if (Math.abs(dx) > 50 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { stepDay(dx < 0 ? 1 : -1); return true; }
-                    if (Math.hypot(dx, dy) <= slop) { if (dayOff != 0) { dayOff = 0; refresh(true); } else if (plain.done > 0) { plain.unfolded = !plain.unfolded; performHapticFeedback(1); refresh(true); } scrollToNow(); }
+                    if (about == null && Math.abs(dx) > 50 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { stepDay(dx < 0 ? 1 : -1); return true; }
+                    if (Math.hypot(dx, dy) <= slop) { if (about != null) { about(null); return true; } if (dayOff != 0) { dayOff = 0; refresh(true); } else if (plain.done > 0) { plain.unfolded = !plain.unfolded; performHapticFeedback(1); refresh(true); } scrollToNow(); }
                     return true;
                 }
                 if (Math.hypot(dx, dy) <= slop && plain.tap(x0, y0)) return true;

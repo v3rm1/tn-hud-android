@@ -1820,3 +1820,8 @@ The control centre's open notification and the player hang off its thread the sa
 632
 Tap "apps" and the thread becomes the app list: slide down the letters and let go to open; move across to pick another name; or tap a letter. Search and the full list are the last line, or a swipe up as before.
 Hold a name there, or a shortcut at the foot of the home, and it opens in its place: newest messages, the app's own shortcuts, how long you used it today, and what you usually open after it. "another app here" changes the shortcut.
+
+634
+Say what you want to see and it is a row on the home: "glasses of water, 8 a day", "days until Norway, 12 Feb", "days since the haircut", "tram 5", "tea, 4 minutes", "steps to 8000".
+Pull the thread aside and choose "Something to see", or tell Ask "add a row for ...". Words that fit no shape are read once by the model on the phone; after that it is a plain row.
+Counters count with one tap at their right. Tap a row to count back, say it anew or remove it.

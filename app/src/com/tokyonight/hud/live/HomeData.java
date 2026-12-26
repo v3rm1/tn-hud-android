@@ -29,6 +29,8 @@ final class HomeData {
     static final int COOK = 21;                                   // a running kitchen timer, dinner step, or ferment check (Kitchen.cues)
     static final int MOMENT = 19;                                 // a moment worth it now (the pivots' tiles: film recipe, photo assignment, peaks, skyline, golden hour)
 
+    static final int FOUND = 22;                                  // something that belongs to the thing the home is about (Gather)
+
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
     static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG || kind == LEAVE || kind == MOMENT; }
     /** a moment that is worked out or forecast, not known: its marker is hollow (Sure) */
@@ -44,6 +46,7 @@ final class HomeData {
         String line() { return note == null ? sub : note + (sub.isEmpty() ? "" : " \u00b7 " + sub); }
         Runnable open, clear;
         String note0;                                             // a conversation's notification key
+        String when, side; Options.Opts own;                      // said by the thread and at the right in place of the time and how long until; its own options
     }
 
     /** a row of the terminal: key, value, right-hand note, a sparkline, and detail lines {text, Runnable or null} */

@@ -92,7 +92,8 @@ final class NowPick {
         if (lock && (Prefs.bool(c, "lkCompactNotes", true) || !Prefs.bool(c, "lkNames", false) || Prefs.bool(c, "lkPrivate", false))) { who = n == 1 ? "1 chat" : n + " chats"; text = "waiting for you"; }
         long age = j < Link.nWhen.length ? now - Link.nWhen[j] : 60 * M; boolean vip = Vip.is(c, Link.nTitle[j]); if (age > (vip ? 60 : 10) * M) return;      // later it is one of the figures
         Subject s = new Subject("chat", vip ? 78 : 64); s.title = who; s.line = text == null ? "" : text; s.at = Day.hm(now - age); s.big = n > 1 ? n + " waiting" : ""; s.col = lock ? HomeData.GREEN : MetroIcons.app(c, j < Link.nPkg.length ? Link.nPkg[j] : null); s.rows.add("chats"); final int k = j;
-        if (!lock && ms != null) { s.note = Link.nKey[k]; s.opts = Options.note(ms, s.note); for (int q = 0; q < s.opts.size(); q++) s.act(s.opts.word.get(q), s.opts.does.get(q)); s.open = new Runnable() { public void run() { ms.openNote(k); } }; }
+        if (!lock && ms != null) { s.note = Link.nKey[k]; s.opts = Options.note(ms, s.note); if (ms.homeView instanceof HomeTimeline) { final HomeData.Item e = new HomeData.Item(); e.kind = HomeData.CHAT; e.at = Link.nWhen[k]; e.title = s.title; e.note0 = s.note; s.opts.add("all about it", new Runnable() { public void run() { ((HomeTimeline) ms.homeView).about(e); } }); }
+            for (int q = 0; q < s.opts.size(); q++) s.act(s.opts.word.get(q), s.opts.does.get(q)); s.open = new Runnable() { public void run() { ms.openNote(k); } }; }
         else s.open = k < Link.nIntent.length && Link.nIntent[k] != null ? Stage.openNote(c, k) : null;
         L.add(s);
     }

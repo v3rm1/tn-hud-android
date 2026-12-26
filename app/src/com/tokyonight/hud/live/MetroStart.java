@@ -112,7 +112,7 @@ final class MetroStart {
     /** the home shows another view: NOW, WORLD, FOCUS or OPS (pref homeSector) */
     void showView(int v) {
         if (v == HomeViews.of(l) || homeView == null) return;
-        sp.edit().putInt("homeSector", v).apply();
+        sp.edit().putInt("homeSector", v).apply(); if (homeView instanceof HomeTimeline && ((HomeTimeline) homeView).about != null) { ((HomeTimeline) homeView).about = null; if (term != null) term.beside(true); }
         words(); hud(HudBus.data);                                // the header follows the view: the condition
         final HomeThread th = HomeThread.of(this); final Runnable in = new Runnable() { public void run() {
             scroll.scrollTo(0, 0); homeView.refresh(true); bootFx(); switchedAt = Motion.bootAt;                         // the new view's rows come in; the ring is the same day and stays

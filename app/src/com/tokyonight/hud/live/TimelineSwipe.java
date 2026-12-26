@@ -21,7 +21,7 @@ final class TimelineSwipe {
     static final Pattern URL = Pattern.compile("https?://[^\\s)]+", Pattern.CASE_INSENSITIVE);
 
     static String label(HomeData.Item it, boolean deep) {
-        if (it == null || HomeData.slim(it.kind)) return null;
+        if (it == null || HomeData.slim(it.kind) || it.kind == HomeData.FOUND) return null;
         if (it.kind == HomeData.COOK) return "+5 MIN";
         if (it.kind == HomeData.TASK || it.kind == HomeData.PLAN) return deep ? "TOMORROW" : "DEFER +1H";
         if (it.kind == HomeData.EVENT) {
@@ -44,7 +44,7 @@ final class TimelineSwipe {
     }
 
     static boolean run(MetroStart ms, HomeView owner, HomeData.Item it, boolean deep) {
-        if (it == null || HomeData.slim(it.kind)) return false;
+        if (it == null || HomeData.slim(it.kind) || it.kind == HomeData.FOUND) return false;
         Context c = ms.l;
         if (it.kind == HomeData.COOK) {
             if (Kitchen.extend(c, (int) it.id, 5)) { Metro.toast(c, it.title + " +5 min"); owner.refresh(true); return true; }

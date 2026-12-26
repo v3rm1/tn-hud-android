@@ -58,7 +58,7 @@ final class HomeThread extends Threaded {
     /** one app's name opened in its place; slot: the shortcut under the home it is, or -1 */
     void app(HudLauncher.App a, int slot) { apps.show(a, slot); list(true); told(a.label); }
     private void list(boolean on) { if (on && isApart()) apart(false); aTo = on ? 1 : 0; told(on ? "apps" : null); if (bare()) requestLayout(); performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); thread.grow(); invalidate(); }
-    void told(String s) { dial.told = s; dial.invalidate(); }
+    void told(String s) { if (s == null ? dial.told == null : s.equals(dial.told)) return; dial.told = s; dial.invalidate(); }
     @Override void marks(DayThread.Marks m) { if (shows) apps.marks(m, Math.max(0, Math.min(1, aV.v))); else super.marks(m); }
 
     /** the rows go into the thread, the nearest the finger first, then in runs */

@@ -47,7 +47,7 @@ final class Options {
         if (k == CODE) o.add("copy " + code, new Runnable() { public void run() { OtpHelper.copySensitive(c, code); } });
         if (k == MISSED) {                                                                // the number, or (a name only) the call list, where a tap calls
             final String from = caller(title, text); Runnable call = digits(from) ? dial(c, from) : null;
-            o.add("call back", call != null ? call : go1(c, new Intent(c, DialerAct.class).putExtra("tab", "recent"))); o.add("text back", new Runnable() { public void run() { Metro.toast(c, Integrations.chatJump(c, true, from + " I'll call you right back.")); } });
+            o.add("call back", call != null ? call : go1(c, new Intent(c, DialerAct.class).putExtra("tab", "recent"))); o.add("text back", new Runnable() { public void run() { Metro.toast(c, Integrations.write(c, from, "I'll call you right back.")); } });
         }
         if (replies) o.add("reply", new Runnable() { public void run() { int j = index(key); if (j >= 0) HomeOne.replySheet(ms, j); } });
         final Mind.Info mi = Mind.of(i); if (mi != null && mi.plan != null) o.add(Mind.planLabel(mi).toLowerCase(Locale.getDefault()), new Runnable() { public void run() { Mind.addPlan(c, mi); } });
@@ -99,7 +99,13 @@ final class Options {
     }
 
     static Opts item(final MetroStart ms, final HomeTimeline owner, final HomeData.Item e) {
-        final Opts o = new Opts(); final Context c = ms.l; final long now = System.currentTimeMillis(); if (e.note0 != null) return note(ms, e.note0);
+        final Opts o = new Opts(); final Context c = ms.l; final long now = System.currentTimeMillis(); if (e.own != null) return e.own; if (e.note0 != null) return owner.about == null && owner.dayOff == 0 ? with(note(ms, e.note0), owner, e) : note(ms, e.note0);
+        if (owner.about == null && about(e.kind)) return with(item0(ms, owner, e, o, c, now), owner, e); return item0(ms, owner, e, o, c, now);
+    }
+    /** what the home can be about (Gather) */
+    static boolean about(int kind) { return kind == HomeData.EVENT || kind == HomeData.TASK || kind == HomeData.PLAN || kind == HomeData.CALL || kind == HomeData.PARCEL || kind == HomeData.BILL; }
+    private static Opts with(Opts o, final HomeTimeline tl, final HomeData.Item e) { o.add("all about it", new Runnable() { public void run() { tl.about(e); } }); return o; }
+    private static Opts item0(final MetroStart ms, final HomeTimeline owner, final HomeData.Item e, final Opts o, final Context c, final long now) {
         switch (e.kind) {
             case HomeData.EVENT: {
                 final String url = TimelineSwipe.meetingUrl(e); final boolean place = EventSheet.isPhysicalLoc(e.loc);
@@ -142,7 +148,7 @@ final class Options {
     // ================================================================ a figure that needs you
 
     static Opts row(final MetroStart ms, final HomeView owner, final HomeData.Row r) {
-        final Opts o = new Opts(); final Context c = ms.l; final android.content.SharedPreferences sp = Prefs.of(c); final int view = HomeViews.of(c);
+        final Opts o = new Opts(); final Context c = ms.l; final android.content.SharedPreferences sp = Prefs.of(c); final int view = HomeViews.of(c); if (Said.is(r.key)) return Said.options(ms, r);
         if (r.key.equals("chats")) {
             int newest = -1; for (int i = 0; i < Link.nKey.length; i++) if (HomeData.feedWorthy(i) && HomeData.comms(i) && (newest < 0 || Link.nWhen[i] > Link.nWhen[newest])) newest = i;
             if (newest >= 0) { final String k = Link.nKey[newest]; if (newest < Link.nReply.length && Link.nReply[newest]) o.add("reply to " + short0(Moments.str(Link.nTitle, newest)), new Runnable() { public void run() { int j = index(k); if (j >= 0) HomeOne.replySheet(ms, j); } }); }
@@ -199,7 +205,7 @@ final class Options {
     private static Runnable go1(final Context c, final Intent i) { return new Runnable() { public void run() { go(c, i); } }; }
     private static Runnable view(Context c, String uri) { return go1(c, new Intent(Intent.ACTION_VIEW, Uri.parse(uri))); }
     private static Runnable dial(Context c, String num) { String n = num == null ? "" : Integrations.cleanPhone(num); return n == null || n.isEmpty() ? null : go1(c, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(n)))); }
-    private static Runnable copy(final Context c, final String s) { return new Runnable() { public void run() { ((android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("TN-HUD", s)); Metro.toast(c, "Copied"); } }; }
+    static Runnable copy(final Context c, final String s) { return new Runnable() { public void run() { ((android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("TN-HUD", s)); Metro.toast(c, "Copied"); } }; }
     private static Runnable snooze(final MetroStart ms, final HomeView owner, final HomeData.Item e) { return new Runnable() { public void run() { HomeMenu.snoozeMenu(ms, owner, "it:" + HomeSeen.key(e), e.sub, e.title); } }; }
     private static void focus(Context c, int min) { Metro.toast(c, FocusTimer.start(c, Math.max(5, min)) ? "Focus until " + Day.hm(FocusTimer.until(c)) : "Focus needs the Do Not Disturb permission"); }
     private static Runnable alarm1(final Context c, final long t, final String s) { return new Runnable() { public void run() { alarm(c, t, s); } }; }

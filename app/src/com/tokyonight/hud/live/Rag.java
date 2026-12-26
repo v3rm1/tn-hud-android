@@ -146,6 +146,12 @@ final class Rag {
         return use;
     }
 
+    /** what goes best with these words, whatever the question's bar; blocking (Gather) */
+    static ArrayList<RagIndex.Hit> related(Context c, String q, int k) { if (!on(c) || q.trim().length() < 3) return new ArrayList<RagIndex.Hit>(); RagLearn L = learn(c); refresh(c, false); RagIndex x = ix; return x == null ? new ArrayList<RagIndex.Hit>() : x.search(q, k, L, System.currentTimeMillis()); }
+    static boolean cold() { return ix == null; }
+    /** out of memory again, until something is asked */
+    static synchronized void release() { ix = null; per.clear(); built.clear(); cache.clear(); }
+
     /** the prompt text around the snippets */
     static String prompt(Result r) {
         return "[FROM YOUR PHONE: " + r.sourceLine() + "]\n" + r.text

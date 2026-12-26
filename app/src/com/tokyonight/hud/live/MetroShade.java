@@ -894,7 +894,7 @@ final class MetroShade {
             } }));
             mcr.addView(chip("text back", new Runnable() { public void run() {
                 host.closeShade();
-                Metro.toast(c, Integrations.chatJump(c, true, whoCall + " I'll call you right back."));
+                Metro.toast(c, Integrations.write(c, whoCall, "I'll call you right back."));
             } }));
             item.addView(mcr);
         }

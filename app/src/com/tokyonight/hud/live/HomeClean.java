@@ -34,10 +34,10 @@ final class HomeClean {
 
     /** the rows for the line of facts (facts), or those that need you */
     static ArrayList<HomeData.Row> pick(ArrayList<HomeData.Row> all, java.util.Set<String> pins, boolean facts, boolean lowCell) {
-        ArrayList<HomeData.Row> out = new ArrayList<HomeData.Row>();
+        ArrayList<HomeData.Row> out = new ArrayList<HomeData.Row>(); int said = 0;
         for (HomeData.Row x : all) {
             if (CONTEXT.contains(x.key) != facts || x.key.equals("next") || x.value.isEmpty()) continue;      // (what is next is the day's first row)
-            if (matters(x, pins.contains(x.key)) || lowCell && x.key.equals("cell")) out.add(x);
+            if (matters(x, pins.contains(x.key)) || lowCell && x.key.equals("cell")) out.add(Said.is(x.key) ? said++ : out.size(), x);       // yours come first
         }
         return out;
     }
@@ -95,8 +95,8 @@ final class HomeClean {
 
         void feed(ArrayList<HomeData.Row> all, boolean lowCell, java.util.Set<String> told) {
             ArrayList<HomeData.Row> L = pick(all, HomeMenu.set(Prefs.of(ms.l), "hmPin_" + HomeViews.of(ms.l)), facts, lowCell); for (int i = L.size() - 1; i >= 0; i--) if (told.contains(L.get(i).key) || L.get(i).stage) L.remove(i);
-            int was = height(); more = facts ? 0 : Math.max(0, L.size() - MOST);
-            rows = facts || more == 0 ? L : new ArrayList<HomeData.Row>(L.subList(0, MOST));
+            int was = height(), yours = 0; for (HomeData.Row x : L) if (Said.is(x.key)) yours++; int most = Math.max(MOST, yours + 1); more = facts ? 0 : Math.max(0, L.size() - most);
+            rows = facts || more == 0 ? L : new ArrayList<HomeData.Row>(L.subList(0, most));
             if (chosen != null) { HomeData.Row at = null; for (HomeData.Row x : rows) if (x.key.equals(chosen)) at = x; if (at == null) { chosen = null; opts = null; } else opts = Options.row(ms, term, at); }
             StringBuilder b = new StringBuilder(); for (HomeData.Row x : rows) b.append(x.label()).append(' ').append(x.value).append(' ').append(x.right).append(". ");
             setContentDescription(b.toString());
@@ -144,8 +144,8 @@ final class HomeClean {
                 for (int i = 0; i < rows.size(); i++) {
                     HomeData.Row r = rows.get(i); float[] f = flow.go(this, r.key, topOf(i), dp); keys.add(r.key); long late = ms.comes(this, topOf(i), i); int a = Math.round(255 * f[1] * Motion.boot(late, 320)); if (Motion.booting()) postInvalidateOnAnimation(); int sv = c.save(); c.translate(-(1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp, 0);
                     tp.setTextSize(13 * sd); base = Metro.mid(tp, f[0] + row() / 2);
-                    String side = i == rows.size() - 1 && more > 0 ? more + " more" : r.right; tp.setTextSize(10 * sd); float rw = side.isEmpty() ? 0 : Math.min(w * 0.32f, tp.measureText(side)) + 10 * dp;
-                    if (rw > 0) { tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(Metro.shrink(tp, side, w * 0.32f), w, base, tp); tp.setTextAlign(Paint.Align.LEFT); }
+                    boolean acts = Said.is(r.key) && r.keys != null; String side = acts ? r.keys[0] : i == rows.size() - 1 && more > 0 ? more + " more" : r.right; tp.setTextSize((acts ? 14 : 10) * sd); float rw = side.isEmpty() ? 0 : Math.min(w * 0.32f, tp.measureText(side)) + 10 * dp;
+                    if (rw > 0) { tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(HomeTimeline.withA(acts ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : Metro.DIM, a)); if (acts) { final Runnable k0 = r.keyRun[0]; hits.add(new Object[]{new android.graphics.RectF(w - rw - 10 * dp, f[0], w, f[0] + row()), new Runnable() { public void run() { k0.run(); if (ms.homeView != null) ms.homeView.refresh(true); } }}); } c.drawText(Metro.shrink(tp, side, w * 0.32f), w, base, tp); tp.setTextAlign(Paint.Align.LEFT); }
                     tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); String name = Metro.shrink(tp, r.label(), w * 0.36f); c.drawText(name, 0, base, tp); float X = Threaded.TIME * sd, kw = Math.max(X, tp.measureText(name) + 12 * dp);
                     tp.setTextSize(15 * sd); tp.setColor(HomeTimeline.withA(colour(r), a)); String v = Metro.shrink(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
                     Sure.rule(c, p, kw, kw + tp.measureText(v), base + 6 * dp, HomeTimeline.withA(colour(r), a), Sure.of(r), dp);

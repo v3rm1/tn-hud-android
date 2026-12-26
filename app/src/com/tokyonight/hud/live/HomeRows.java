@@ -50,6 +50,9 @@ final class HomeRows extends HomeView {
     boolean wanted() { return chosen = Prefs.of(ms.l).getBoolean("hmTerminal", false); }
     void choose(boolean terminal) { Prefs.of(ms.l).edit().putBoolean("hmTerminal", terminal).apply(); chosen = terminal; setTerm(terminal); }
 
+    /** the day's own figures and facts beside it, or (the home is about one thing) not */
+    void beside(boolean on) { if (termOn || now == null) return; int v = on ? android.view.View.VISIBLE : android.view.View.GONE; now.setVisibility(v); facts.setVisibility(v); needs.setVisibility(v); }
+
     /** all the figures in place of the day and its thread, or the day again */
     void setTerm(boolean on) {
         boolean anim = termWin != null && timeWin != null && termOn != on && Motion.on(ms.l) && isAttachedToWindow();
