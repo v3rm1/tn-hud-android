@@ -1104,6 +1104,9 @@ final class MetroStart {
         public void open(ShardView s) { for (int i = 0; i < Link.nKey.length; i++) if (s.key.equals(Link.nKey[i])) { openNote(i); break; } }
         public void clear(ShardView s) { if (!"breach".equals(s.key)) Link.send(l, "dismiss", s.key, 0); }
         public void gone(ShardView s) { view.removeView(s); if (shard == s) shard = null; }
+        public void grow(ShardView s) { ViewGroup.LayoutParams p = s.getLayoutParams(); if (p != null) { p.height = s.heightPx(); s.setLayoutParams(p); } }
+        public void away(ShardView s) { }
+        public void settings(ShardView s) { int i = Options.index(s.key); if (i >= 0) startIntent(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, Link.nPkg[i])); }
     };
 
     /** breach log (BreachAdmin): failed unlock attempts since the last unlock, once, as a red shard */

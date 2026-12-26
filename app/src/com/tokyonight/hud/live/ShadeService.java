@@ -42,7 +42,7 @@ public class ShadeService extends AccessibilityService {
     View sideStrip;                                                // swipe in from the left or right edge (shSide 2 / 3)
     float dp;
 
-    final Link.Listener linkL = new Link.Listener() { public void onLink() { if (shade != null) shade.fill(); if (bar != null) bar.invalidate(); } };
+    final Link.Listener linkL = new Link.Listener() { public void onLink() { if (shade != null) shade.fill(); if (bar != null) bar.invalidate(); hh.post(popWatch); } };
     final SharedPreferences.OnSharedPreferenceChangeListener prefL = new SharedPreferences.OnSharedPreferenceChangeListener() {
         public void onSharedPreferenceChanged(SharedPreferences s, String k) {
             if ("shOn".equals(k) || "shEdge".equals(k) || "shShow".equals(k) || "msSysSize".equals(k)) { addStrip(); addBar(); }
@@ -254,7 +254,7 @@ public class ShadeService extends AccessibilityService {
     // ---- shards over every app, in place of the system pop-up: on while system pop-ups are off
     //      (Settings.Global heads_up_notifications_enabled = 0) and pref popShards is on. TN-HUD Link sends each
     //      notification that would have popped up (LINK_POP); the lock screen shows its own shard, and fullscreen
-    //      apps are left alone unless popFull is on.
+    //      apps are left alone when popFull is off. It does what Android's pop-up does: Peek (which), ShardView (how).
     /**
      * After an update Android may mark the pull-down service as crashed and leave it unbound (no panel, no status bar,
      * no takeovers). With WRITE_SECURE_SETTINGS, switch it off and on again in the accessibility list so it binds anew.
@@ -290,51 +290,91 @@ public class ShadeService extends AccessibilityService {
     HudToast hudToast;
     final java.util.HashMap<String, Object[]> popData = new java.util.HashMap<String, Object[]>();   // key -> {PendingIntent, clearable}
 
+    private final java.util.ArrayList<Intent> popNext = new java.util.ArrayList<Intent>(); private final java.util.HashMap<String, Long> popQuiet = new java.util.HashMap<String, Long>();      // waiting for the one that shows; swiped up: quiet for a minute
+    private static final java.util.HashSet<String> MUST = new java.util.HashSet<String>(java.util.Arrays.asList("alarm", "reminder", "event", "call", "missed_call", "navigation"));      // what isn't held back as noise
+    static final long POP_LEAST = 2500;
+
     void pop(Intent i) {
-        if (!popsActive(this) || popView != null && popView.rings) return;      // a call keeps its place
-        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (km != null && km.isKeyguardLocked() || pm != null && !pm.isInteractive()) return;   // the lock screen has its own shard
-        if (fullscreen && !sp.getBoolean("popFull", false)) return;
-        String key = i.getStringExtra("key");
-        if (key == null) return;
-        if (Learn.quietSender(this, i.getStringExtra("pkg"))) return;   // you nearly always swipe these away: no pop-up
-        if (Flow.hold(this, i)) return;                           // busy: it waits for the next break
-        if (!i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && Prefs.of(this).getBoolean("lnNoteLearn", true)
-                && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
-        String[] smart = i.getStringArrayExtra("smart");
-        if (smart != null && smart.length > 0) Moments.popSmart.put(key, smart); else Moments.popSmart.remove(key);
-        final String key0 = key; ShardView s = new ShardView(this, popHost, key, i.getStringExtra("app"), i.getStringExtra("title"), i.getStringExtra("text"), i.getLongExtra("when", System.currentTimeMillis())); s.col = ShardView.appColour(this, i.getStringExtra("pkg"));
-        s.message(new Runnable() { public void run() { hh.postDelayed(new Runnable() { public void run() { open(); if (shade != null) { shade.metro.replyKey = key0; shade.fill(); } } }, 220); } }, i.getBooleanExtra("reply", false), i.getBooleanExtra("clear", true) && !key.startsWith("tnhud:"));
-        if (pop(s, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true), i.getStringExtra("pkg")})) Feel.pop(this, i.getStringExtra("pkg"));
+        if (!popsActive(this) || win != null || panelUp) return; String key = i.getStringExtra("key"), pkg = i.getStringExtra("pkg"), cat = i.getStringExtra("cat"); if (key == null) return;
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE); android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null && !pm.isInteractive()) return; boolean locked = km != null && km.isKeyguardLocked(); if (locked) { String f = front(); if (f == null || f.equals("com.android.systemui") || f.equals(getPackageName())) return; i.putExtra("locked", true); }      // the lock screen has its own; an app over it (the camera, a map) has not
+        if (fullscreen && !sp.getBoolean("popFull", true)) return; boolean own = key.startsWith("tnhud:"), must = cat != null && MUST.contains(cat) || i.getBooleanExtra("stays", false) || getPackageName().equals(pkg);
+        Long q = popQuiet.get(pkg); if (q != null && q > System.currentTimeMillis() && !must) return;
+        if (Learn.muted(this, pkg) || sp.getBoolean("lnNq_" + pkg, false) || !must && Learn.quietSender(this, pkg)) return;          // you nearly always swipe these away: no pop-up
+        if (!must && Flow.hold(this, i)) return;                    // busy: it waits for the next break
+        if (!must && !i.getBooleanExtra("reply", false) && !own && Prefs.of(this).getBoolean("lnNoteLearn", true) && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
+        for (int k = popNext.size() - 1; k >= 0; k--) if (key.equals(popNext.get(k).getStringExtra("key"))) popNext.remove(k);
+        if (popView != null && !popView.key.equals(key) && (popView.rings || popView.stays || popView.big || popView.busy || popView.shownFor() < POP_LEAST)) { popNext.add(i); if (popNext.size() > 4) popNext.remove(0); hh.removeCallbacks(popTurn); if (!popView.rings) hh.postDelayed(popTurn, POP_LEAST); return; }
+        popShow(i);
+    }
+    /** the next one's turn: the one that shows had its time */
+    private final Runnable popTurn = new Runnable() { public void run() {
+        if (popView != null && (popView.rings || popView.stays || popView.big || popView.busy)) return;      // it comes when that one goes (gone)
+        while (!popNext.isEmpty()) { Intent i = popNext.remove(0); String k = i.getStringExtra("key"); if (!k.startsWith("tnhud:") && Options.index(k) < 0) continue; popShow(i); if (!popNext.isEmpty()) hh.postDelayed(this, POP_LEAST); return; }
+    } };
+
+    private void popShow(Intent i) {
+        final String key = i.getStringExtra("key"), pkg = i.getStringExtra("pkg"); boolean locked = i.getBooleanExtra("locked", false); int at = Options.index(key); String[] smart = i.getStringArrayExtra("smart"); if (smart != null && smart.length > 0) Moments.popSmart.put(key, smart); else Moments.popSmart.remove(key);
+        String title = i.getStringExtra("title"), text = i.getStringExtra("text"); if (locked) { title = at < 0 ? i.getStringExtra("app") : Link.lockTitle(this, at); text = at < 0 ? "" : Link.lockText(this, at); }
+        if (i.hasExtra("prog")) text = (text == null || text.isEmpty() ? "" : text + ", ") + i.getIntExtra("prog", 0) + " %";
+        final ShardView s = new ShardView(this, popHost, key, i.getStringExtra("app"), title, text, i.getLongExtra("when", System.currentTimeMillis())); s.col = ShardView.appColour(this, pkg); s.stays = i.getBooleanExtra("stays", false); s.sealed = locked; boolean clears = i.getBooleanExtra("clear", true);
+        if (!locked) {
+            String full = i.getStringExtra("full"); if (full != null && full.trim().length() > s.body.length() && !i.hasExtra("prog")) s.full = full.replace('\n', ' ').trim(); byte[] pic = i.getByteArrayExtra("pic"); if (pic != null) s.pic = android.graphics.BitmapFactory.decodeByteArray(pic, 0, pic.length);
+            s.own = i.getStringArrayExtra("actT"); android.os.Parcelable[] a = i.getParcelableArrayExtra("actI"); if (s.own != null && a != null && a.length == s.own.length) { s.its = new android.app.PendingIntent[a.length]; for (int k = 0; k < a.length; k++) s.its[k] = a[k] instanceof android.app.PendingIntent ? (android.app.PendingIntent) a[k] : null; } else s.own = null;
+            s.message(new Runnable() { public void run() { popAnswer(s); } }, i.getBooleanExtra("reply", false), clears && !key.startsWith("tnhud:"));
+        }
+        if (!pop(s, new Object[]{i.getParcelableExtra("intent"), i.hasExtra("auto") ? i.getBooleanExtra("auto", false) && clears : clears, pkg, i.getStringExtra("channel")})) return; Feel.pop(this, pkg); if (locked) return;
         if (Prefs.bool(sp, "tkEdgePulse", false)) {
             if (edgePulse == null) edgePulse = new EdgePulse(this, wm);
             int c0 = MetroIcons.app(this, i.getStringExtra("pkg"));
             edgePulse.fire(c0 != 0 ? c0 : Metro.ACCENT);
-        }
-    }
+        }    }
 
-    /** under the status bar, as wide as the screen; data: what a tap opens, whether that clears it, its app. False when it can't be shown */
+    /** under the status bar, as wide as the screen; data: what a tap opens, whether that clears it, its app and channel. False when it can't be shown */
     boolean pop(ShardView s, Object[] data) {
-        popData.clear(); popData.put(s.key, data); if (popView != null) popHost.gone(popView);
+        final ShardView was = popView; boolean same = was != null && was.key.equals(s.key); popData.clear(); popData.put(s.key, data); popView = s; if (was != null) { popClose(); try { wm.removeView(was); } catch (IllegalArgumentException e) { Incidents.fail(this, "pop-up", e); } }
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, s.heightPx(), TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | (s.rings ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0), PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.START; lp.y = statusBarHeight(); coverBars(lp);
-        try { wm.addView(s, lp); } catch (RuntimeException e) { Incidents.fail(this, "pop-up", e); return false; } popView = s; s.drop(); return true;
+        lp.gravity = Gravity.TOP | Gravity.START; lp.y = fullscreen ? 0 : statusBarHeight(); coverBars(lp); s.setLayoutParams(lp);
+        try { wm.addView(s, lp); } catch (RuntimeException e) { popView = null; Incidents.fail(this, "pop-up", e); return false; } if (same) s.stay(s.life()); else s.drop(); hh.removeCallbacks(popWatch); hh.postDelayed(popWatch, 1500); return true;
     }
+    /** its notification changed or went (read on the watch, taken back by its app): so does the pop-up */
+    private final Runnable popWatch = new Runnable() { public void run() { ShardView s = popView; if (s == null || s.rings || s.key.startsWith("tnhud:") || s.busy) return; int i = Options.index(s.key); if (i < 0 && Link.live()) s.leave(0, -1); else if (i >= 0 && !popData.isEmpty() && s.shownFor() > 1200 && !s.sealed) { int pc = i < Link.nProg.length ? Link.nProg[i] : -1; String x = Moments.str(Link.nText, i); s.update(Moments.str(Link.nTitle, i), pc < 0 ? x : (x.isEmpty() ? "" : x + ", ") + Math.round(pc / 10f) + " %"); } } };
+
+    // ---- an answer typed right under the pop-up
+    private View popField;
+    private void popClose() { if (popField == null) return; View f = popField; popField = null; if (popView != null) popView.busy = false; try { wm.removeView(f); } catch (IllegalArgumentException e) { Incidents.fail(this, "pop-up answer", e); } }
+    void popAnswer(final ShardView s) {
+        if (popView != s || popField != null) return; s.busy = true; s.stay(0); final android.content.Context t = new android.view.ContextThemeWrapper(this, android.R.style.Theme_Material); final android.widget.EditText e = new android.widget.EditText(t);
+        final android.widget.LinearLayout r = new android.widget.LinearLayout(t) { @Override public boolean dispatchKeyEvent(KeyEvent k) { if (k.getKeyCode() == KeyEvent.KEYCODE_BACK) { if (k.getAction() == KeyEvent.ACTION_UP) { popClose(); s.stay(4000); } return true; } return super.dispatchKeyEvent(k); } };
+        r.setBackgroundColor(0xFF000000); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(Math.round((6 + Threaded.ROOM + Threaded.TIME) * dp), 0, Math.round(16 * dp), Math.round(10 * dp)); e.setTypeface(MetroShade.regular); e.setTextColor(Metro.TEXT); e.setHintTextColor(Metro.DIM); e.setTextSize(16); e.setHint("reply to " + s.title); e.setText(ShadeExtras.getDraft(s.key)); e.setSelection(e.length()); e.setMaxLines(4); e.setBackground(new Motion.Rule(s.col, Math.max(1, Math.round(dp))));
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT); e.setHorizontallyScrolling(false); e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        final Runnable send = new Runnable() { public void run() { String a = e.getText().toString().trim(); if (a.isEmpty()) return; Link.reply(ShadeService.this, s.key, a); ShadeExtras.clearDraft(s.key); MetroFx.pattern(ShadeService.this, MetroFx.SENT); popClose(); s.leave(0, -1); } };
+        e.addTextChangedListener(new android.text.TextWatcher() { public void beforeTextChanged(CharSequence x, int a, int b, int n) { } public void onTextChanged(CharSequence x, int a, int b, int n) { } public void afterTextChanged(android.text.Editable x) { ShadeExtras.saveDraft(s.key, x.toString()); } });
+        e.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() { public boolean onEditorAction(android.widget.TextView v, int id, KeyEvent k) { send.run(); return true; } }); r.addView(e, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        android.widget.TextView go = new android.widget.TextView(t); go.setText("send"); go.setTypeface(MetroShade.regular); go.setTextColor(s.col); go.setTextSize(16); go.setGravity(Gravity.CENTER); go.setPadding(Math.round(18 * dp), 0, 0, 0); go.setMinHeight(Math.round(48 * dp)); go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { send.run(); } }); r.addView(go);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, TYPE_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT); lp.gravity = Gravity.TOP | Gravity.START; lp.y = (fullscreen ? 0 : statusBarHeight()) + s.heightPx() - Math.round(14 * dp); lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING; coverBars(lp);
+        try { wm.addView(r, lp); popField = r; } catch (RuntimeException x) { s.busy = false; Incidents.fail(this, "pop-up answer", x); return; } App.backOn(r, new Runnable() { public void run() { popClose(); s.stay(4000); } });
+        e.post(new Runnable() { public void run() { e.requestFocus(); ((android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(e, 0); } });
+    }
+
+    /** the app in front, or null */
+    String front() { android.view.accessibility.AccessibilityNodeInfo r = getRootInActiveWindow(); return r == null || r.getPackageName() == null ? null : r.getPackageName().toString(); }
 
     final ShardView.Host popHost = new ShardView.Host() {
         public void open(ShardView s) {
-            Object[] o = popData.get(s.key);
-            try {
-                android.app.PendingIntent pi = o == null ? null : (android.app.PendingIntent) o[0];
-                if (o != null) Shade.open(ShadeService.this, o.length > 2 ? (String) o[2] : null, (Boolean) o[1], pi);
-                if (o != null && (Boolean) o[1]) Link.send(ShadeService.this, "dismiss", s.key, 0);
-            } catch (Throwable ignored) { }
+            Object[] o = popData.get(s.key); if (o == null) return;
+            try { Shade.open(ShadeService.this, (String) o[2], (Boolean) o[1], (android.app.PendingIntent) o[0]); if ((Boolean) o[1]) Link.send(ShadeService.this, "dismiss", s.key, 0); } catch (Exception e) { Incidents.fail(ShadeService.this, "pop-up open", e); }
         }
-        public void clear(ShardView s) { Link.send(ShadeService.this, "dismiss", s.key, 0); }
-        public void gone(ShardView s) { try { wm.removeView(s); } catch (Throwable ignored) { } if (popView == s) popView = null; }
+        public void clear(ShardView s) { if (!s.key.startsWith("tnhud:")) Link.send(ShadeService.this, "dismiss", s.key, 0); }
+        public void grow(ShardView s) { if (popView != s) return; WindowManager.LayoutParams lp = (WindowManager.LayoutParams) s.getLayoutParams(); lp.height = s.heightPx(); try { wm.updateViewLayout(s, lp); } catch (IllegalArgumentException e) { Incidents.fail(ShadeService.this, "pop-up", e); } }
+        public void away(ShardView s) { Object[] o = popData.get(s.key); if (o != null && o[2] != null) popQuiet.put((String) o[2], System.currentTimeMillis() + 60000L); }
+        public void settings(ShardView s) {
+            Object[] o = popData.get(s.key); if (o == null || o[2] == null) return; boolean ch = o.length > 3 && o[3] != null; Intent i = new Intent(ch ? android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS : android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, (String) o[2]); if (ch) i.putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, (String) o[3]); Options.go(ShadeService.this, i);
+        }
+        public void gone(ShardView s) { if (popView != s) return; popClose(); popView = null; try { wm.removeView(s); } catch (IllegalArgumentException e) { Incidents.fail(ShadeService.this, "pop-up", e); } hh.removeCallbacks(popTurn); hh.postDelayed(popTurn, 150); }
     };
+
 
     // fullscreen detector: an invisible 1 px column laid out under the system bars; when an app hides the status bar its
     // top inset drops to 0. Trusted only after it has once reported a real inset.

@@ -72,24 +72,25 @@ public class LinkListener extends NotificationListenerService {
         send(i);
     }
 
-    @Override public void onNotificationPosted(StatusBarNotification sbn, RankingMap rm) { schedule(); pop(sbn, rm); call(sbn); ring(sbn, rm); }
+    @Override public void onNotificationPosted(StatusBarNotification sbn, RankingMap rm) { schedule(); if (!ring(sbn, rm)) pop(sbn, rm); call(sbn); }
 
     // ---- ring: an incoming call or an alarm. Android opens its screen by itself only on the lock; in use it would be a pop-up, and
     //      TN-HUD can have those switched off: it opens the screen then (Ring). Once for each time it rings.
     static final String RING = "com.tokyonight.hud.LINK_RING"; static final int FSI_DENIED = 0x4000;      // Notification.FLAG_FSI_REQUESTED_BUT_DENIED, API 34
     final java.util.HashSet<String> rung = new java.util.HashSet<String>();
 
-    void ring(StatusBarNotification sbn, RankingMap rm) {
+    /** true when it is one that rings, passed on now or before */
+    boolean ring(StatusBarNotification sbn, RankingMap rm) {
         Notification n = sbn.getNotification(); String key = sbn.getKey(), pk = sbn.getPackageName(); boolean call = Notification.CATEGORY_CALL.equals(n.category);
-        if (!call && !Notification.CATEGORY_ALARM.equals(n.category) || HUD.equals(pk) || getPackageName().equals(pk) || rung.contains(key)) return;
-        Bundle x = n.extras; int type = x == null ? 0 : x.getInt("android.callType", 0); if (type == 2) return;                      // CallStyle: 1 incoming, 2 going on, 3 screened
-        boolean denied = (n.flags & FSI_DENIED) != 0; PendingIntent pi = n.fullScreenIntent != null ? n.fullScreenIntent : denied || type == 1 ? n.contentIntent : null; if (pi == null) return;
-        Ranking r = new Ranking(); if (rm != null && rm.getRanking(key, r)) { int imp = importance(r); if (!r.matchesInterruptionFilter() || imp >= 0 && imp < 4) return; }
+        if (!call && !Notification.CATEGORY_ALARM.equals(n.category) || call && HUD.equals(pk) || getPackageName().equals(pk)) return false; if (rung.contains(key)) return true;
+        Bundle x = n.extras; int type = x == null ? 0 : x.getInt("android.callType", 0); if (type == 2) return false;                      // CallStyle: 1 incoming, 2 going on, 3 screened
+        boolean denied = (n.flags & FSI_DENIED) != 0; PendingIntent pi = n.fullScreenIntent != null ? n.fullScreenIntent : denied || type == 1 ? n.contentIntent : null; if (pi == null) return false;
+        Ranking r = new Ranking(); if (rm != null && rm.getRanking(key, r)) { int imp = importance(r); if (!r.matchesInterruptionFilter() || imp >= 0 && imp < 4) return true; }
         rung.add(key); CharSequence t = x == null ? null : x.getCharSequence(Notification.EXTRA_TITLE), b = x == null ? null : x.getCharSequence(Notification.EXTRA_TEXT);
         ArrayList<String> at = new ArrayList<String>(); ArrayList<Parcelable> ai = new ArrayList<Parcelable>(); if (n.actions != null) for (Notification.Action a : n.actions) if (a != null && a.actionIntent != null && a.title != null && (a.getRemoteInputs() == null || a.getRemoteInputs().length == 0)) { at.add(clip(a.title.toString(), 24)); ai.add(a.actionIntent); }
         send(new Intent(RING).setComponent(new ComponentName(HUD, HUD + ".LinkRx")).putExtra("v", 1).putExtra("key", key).putExtra("pkg", pk).putExtra("app", label(pk, new HashMap<String, String>())).putExtra("title", t == null ? "" : clip(t.toString(), 120)).putExtra("text", b == null ? "" : clip(b.toString(), 300))
                 .putExtra("when", sbn.getPostTime()).putExtra("clear", false).putExtra("intent", pi).putExtra("denied", denied).putExtra("call", call).putExtra("answer", x == null ? null : (Parcelable) x.getParcelable("android.answerIntent")).putExtra("decline", x == null ? null : (Parcelable) x.getParcelable("android.declineIntent"))
-                .putExtra("actT", at.toArray(new String[0])).putExtra("actI", ai.toArray(new Parcelable[0])));
+                .putExtra("actT", at.toArray(new String[0])).putExtra("actI", ai.toArray(new Parcelable[0]))); return true;
     }
 
     // ---- caller: the dialer's incoming-call notification names the caller the way the dialer does (contact name or
@@ -123,8 +124,7 @@ public class LinkListener extends NotificationListenerService {
     }
 
     // ---- pop: a notification the system would show as a pop-up (heads-up) goes to TN-HUD at once, which shows it as
-    //      a data shard. Same rules as heads-up: importance high, passes Do Not Disturb, not ongoing or a group summary,
-    //      and an update marked "alert once" doesn't pop again.
+    //      its own pop-up. Which ones: Android's rules (Peek).
     static final String POP = "com.tokyonight.hud.LINK_POP";
     final java.util.LinkedHashSet<String> alerted = new java.util.LinkedHashSet<String>();
 
@@ -136,17 +136,8 @@ public class LinkListener extends NotificationListenerService {
         try {
             Notification n = sbn.getNotification();
             String key = sbn.getKey(), pk = sbn.getPackageName();
-            if (HUD.equals(pk) || getPackageName().equals(pk)) return;
-            if ((n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_GROUP_SUMMARY)) != 0) return;
-            if (Notification.CATEGORY_CALL.equals(n.category) || Notification.CATEGORY_ALARM.equals(n.category)) return;   // full-screen screens of their own
-            boolean seen = alerted.contains(key);
-            if (seen && (n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0) return;
-            Ranking r = new Ranking();
-            if (rm != null && rm.getRanking(key, r)) {
-                if (!r.matchesInterruptionFilter()) return;          // Do Not Disturb holds it back
-                int imp = importance(r);
-                if (imp >= 0 && imp < 4) return;                    // below IMPORTANCE_HIGH: no pop-up
-            } else if (n.priority < Notification.PRIORITY_HIGH) return;
+            if (HUD.equals(pk) && Notification.CATEGORY_CALL.equals(n.category) || getPackageName().equals(pk)) return;      // (its calls have a screen; its timers and reminders pop up like any)
+            if (!Peek.of(this, sbn, rm, alerted.contains(key))) return;
             if (System.currentTimeMillis() - sbn.getPostTime() > 15000) return;
             Bundle x = n.extras;
             CharSequence t = x == null ? null : x.getCharSequence(Notification.EXTRA_TITLE);
@@ -170,10 +161,13 @@ public class LinkListener extends NotificationListenerService {
                     .putExtra("title", t == null ? "" : clip(t.toString(), 120)).putExtra("text", b == null ? "" : clip(b.toString(), 300))
                     .putExtra("when", n.when > 0 ? n.when : sbn.getPostTime()).putExtra("clear", sbn.isClearable()).putExtra("reply", ra != null)
                     .putExtra("intent", n.contentIntent).putExtra("smart", sm.toArray(new String[0]));
+            ArrayList<String> at = new ArrayList<String>(); ArrayList<Parcelable> ai = new ArrayList<Parcelable>(); if (n.actions != null) for (Notification.Action a : n.actions) if (a != null && a.actionIntent != null && a.title != null && (a.getRemoteInputs() == null || a.getRemoteInputs().length == 0)) { at.add(clip(a.title.toString(), 24)); ai.add(a.actionIntent); }
+            i.putExtra("full", b == null ? "" : clip(b.toString(), 2000)).putExtra("actT", at.toArray(new String[0])).putExtra("actI", ai.toArray(new Parcelable[0])).putExtra("auto", (n.flags & Notification.FLAG_AUTO_CANCEL) != 0).putExtra("stays", n.fullScreenIntent != null).putExtra("cat", n.category).putExtra("channel", n.getChannelId()).putExtra("pic", Peek.picture(this, n));
+            if (x != null && x.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0) i.putExtra("prog", Math.round(100f * x.getInt(Notification.EXTRA_PROGRESS, 0) / x.getInt(Notification.EXTRA_PROGRESS_MAX, 0)));
             send(i);
         } catch (Throwable ignored) { }
     }
-    @Override public void onNotificationRemoved(StatusBarNotification sbn) { rung.remove(sbn.getKey()); schedule(); }
+    @Override public void onNotificationRemoved(StatusBarNotification sbn) { rung.remove(sbn.getKey()); alerted.remove(sbn.getKey()); schedule(); }
     @Override public void onInterruptionFilterChanged(int f) { schedule(); }
 
     /** prefer pinned session, else the playing session, else the first one */

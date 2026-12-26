@@ -33,11 +33,10 @@ final class Ring {
         PendingIntent yes = i.getParcelableExtra("answer"), no = i.getParcelableExtra("decline"); if (yes != null) v.add("answer", HomeData.GREEN, press(s, yes), true); if (no != null) v.add("decline", HomeData.RED, press(s, no), true);
         String[] t = i.getStringArrayExtra("actT"); android.os.Parcelable[] a = i.getParcelableArrayExtra("actI");
         if (t != null && a != null) for (int want : new int[]{YES, NO, OTHER}) for (int n = 0; n < t.length && n < a.length; n++) { int r = role(t[n]); if (r != want || !(a[n] instanceof PendingIntent) || call && (r == YES && yes != null || r == NO && no != null)) continue; v.add(t[n].toLowerCase(Locale.getDefault()), !call ? n == 0 ? v.col : Metro.TEXT : r == YES ? HomeData.GREEN : r == NO ? HomeData.RED : Metro.TEXT, press(s, (PendingIntent) a[n]), true); }
-        if (v.words.size() < 3) v.add("open", Metro.TEXT, press(s, open), true); if (!s.pop(v, new Object[]{open, false, null})) { press(s, open).run(); return; }
+        if (v.words.size() < 3) v.add("open", Metro.TEXT, press(s, open), true); if (!s.pop(v, new Object[]{open, false, pkg})) { press(s, open).run(); return; }
         final long since = System.currentTimeMillis(); s.hh.postDelayed(new Runnable() { public void run() {
-            if (s.popView != v) return; boolean over = System.currentTimeMillis() - since > 2500 && Options.index(key) < 0; if (over || front(s, pkg) && call) v.leave(0, -1); else s.hh.postDelayed(this, 700); } }, 700);      // over, answered elsewhere, or its own screen is there
+            if (s.popView != v) return; boolean over = System.currentTimeMillis() - since > 2500 && Options.index(key) < 0; if (over || call && pkg != null && pkg.equals(s.front())) v.leave(0, -1); else s.hh.postDelayed(this, 700); } }, 700);      // over, answered elsewhere, or its own screen is there
     }
 
     private static Runnable press(final Context c, final PendingIntent pi) { return new Runnable() { public void run() { try { if (pi != null) Shade.sendPending(c, pi); } catch (Exception e) { Incidents.fail(c, "call button", e); Metro.toast(c, "That button no longer works"); } } }; }
-    private static boolean front(ShadeService s, String pkg) { android.view.accessibility.AccessibilityNodeInfo r = s.getRootInActiveWindow(); return r != null && pkg != null && r.getPackageName() != null && pkg.contentEquals(r.getPackageName()); }
 }
