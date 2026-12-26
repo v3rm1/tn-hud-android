@@ -20,17 +20,20 @@ import java.util.TimeZone;
 
 /**
  * Recorded paths as GPX 1.1 files, shared to Strava, Komoot, Google Fit or anything that takes a file. The files are
- * written to cache/gpx and served by this provider (not exported; the share grants read access to the one file).
+ * written to cache/out and served by this provider (not exported; the share grants read access to the one file), as are the
+ * pieces of the screen taken with Region.
  */
 public final class Gpx extends ContentProvider {
-    static final String AUTH = "com.tokyonight.hud.live.gpx";
+    static final String AUTH = "com.tokyonight.hud.live.gpx", DIR = "out";
+
+    static Uri uri(File f) { return Uri.parse("content://" + AUTH + "/" + Uri.encode(f.getName())); }
 
     /** writes the paths as one GPX file (one track each) and opens the share sheet */
     static void share(Context c, ArrayList<Tracker.Track> L, String name) {
         if (L.isEmpty()) { Metro.toast(c, "No paths to share"); return; }
         try {
-            File d = new File(c.getCacheDir(), "gpx"); d.mkdirs();
-            File[] old = d.listFiles(); if (old != null) for (File o : old) o.delete();
+            File d = new File(c.getCacheDir(), DIR); d.mkdirs();
+            File[] old = d.listFiles(); if (old != null) for (File o : old) if (o.getName().endsWith(".gpx")) o.delete();
             File f = new File(d, name + ".gpx");
             SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US); iso.setTimeZone(TimeZone.getTimeZone("UTC"));
             StringBuilder b = new StringBuilder();
@@ -49,7 +52,7 @@ public final class Gpx extends ContentProvider {
             }
             b.append("</gpx>\n");
             Disk.write(f, b.toString());
-            Uri u = Uri.parse("content://" + AUTH + "/" + Uri.encode(f.getName()));
+            Uri u = uri(f);
             Intent i = new Intent(Intent.ACTION_SEND).setType("application/gpx+xml").putExtra(Intent.EXTRA_STREAM, u)
                     .putExtra(Intent.EXTRA_SUBJECT, name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             i.setClipData(android.content.ClipData.newRawUri(name, u));
@@ -62,13 +65,13 @@ public final class Gpx extends ContentProvider {
     File file(Uri u) throws FileNotFoundException {
         String n = u.getLastPathSegment();
         if (n == null || n.contains("/") || n.contains("..")) throw new FileNotFoundException();
-        File f = new File(new File(getContext().getCacheDir(), "gpx"), n);
+        File f = new File(new File(getContext().getCacheDir(), DIR), n);
         if (!f.exists()) throw new FileNotFoundException();
         return f;
     }
 
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri u) { return "application/gpx+xml"; }
+    @Override public String getType(Uri u) { return String.valueOf(u.getLastPathSegment()).endsWith(".png") ? "image/png" : "application/gpx+xml"; }
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
         return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY);
     }

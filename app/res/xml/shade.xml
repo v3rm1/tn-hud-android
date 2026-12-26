@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TN-HUD pull-down: overlay strip + optional hardware volume-key filter (tkVol) + optional toast mirror (tkToast) + the app in front (app rules, focus shield) + on-demand screen context for Ask -->
+<!-- TN-HUD pull-down: overlay strip + optional hardware volume-key filter (tkVol) + optional toast mirror (tkToast) + the app in front (app rules, focus shield) + on-demand screen context for Ask + a picture of the screen when a region is picked (Region) -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeAnnouncement|typeNotificationStateChanged|typeWindowStateChanged|typeViewClicked|typeViewTextChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
@@ -7,4 +7,5 @@
     android:canRequestFilterKeyEvents="true"
     android:notificationTimeout="1000"
     android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
     android:description="@string/shade_desc"/>

@@ -178,6 +178,7 @@ final class Metro {
     static final int BRIGHT = 0xFFE2E8FF;
 
     static void toast(android.content.Context c, String msg) {
+        if (msg != null && msg.isEmpty()) return;
         if (!(c instanceof android.app.Activity)) {
             if (ShadeService.instance != null) { ShadeService.instance.showHudToast(msg); return; }
             android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show();

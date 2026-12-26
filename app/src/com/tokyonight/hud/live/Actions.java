@@ -98,6 +98,7 @@ final class Actions {
             new A(DO, "scene_door", "Scene: Front door", "what you usually carry that isn't with you, when to leave, open to-dos", "door leaving nfc"),
             new A(DO, "scene_desk", "Scene: Desk", "focus for 90 minutes and the FOCUS view; again: off", "desk focus nfc"),
             new A(DO, "access", "Access audit", "apps that can read your screen or notifications, act as device admin or draw over apps", "security spyware stalkerware accessibility admin"),
+            new A(DO, "region", "Pick a region", "a piece of the screen: copy its text, translate, ask, take a colour, drag the picture out", "screenshot crop snip ocr colour picker select area text copy"),
             new A(DO, "yesterday", "Replay: yesterday", "where you were and what you used yesterday, in stretches (the replay, 14 days; ask \"what was I doing tuesday around 3\" for a moment)", "replay history timeline day what did i do"),
             new A(DO, "leaveat", "What if I leave\u2026", "which of today's events you would make or miss if you left in 20 minutes (ask \"what if I leave at 8:40\" for a time)", "what if planner leave late early miss make"),
             new A(DO, "fork", "Fork the day", "day B: drag today's events on the dial and compare free time, clashes, rain and the way with the day as it is; keep it or drop it", "plan try out what if alternative day b compare rearrange schedule"),
@@ -238,6 +239,7 @@ final class Actions {
                     if (FocusTimer.running(c)) { FocusTimer.finish(c, false); return "Focus ended"; }
                     FocusTimer.start(c, 25); return "Focus for 25 minutes";
                 }
+                case "region": return Region.start();       // nothing to say when it works: a toast would be in the picture
                 case "map": if (ms == null) return null; ms.view.post(new Runnable() { public void run() { ms.showMap(); } }); return "The map";
                 case "sys": if (ms == null) return null; ms.view.post(new Runnable() { public void run() { ms.openSys(); } }); return "Sys sheet";
                 case "view_now": case "view_world": case "view_focus": case "view_ops": {

@@ -1942,3 +1942,7 @@ Fixed: TN-HUD was never told which app is in front. App rules now start at once 
 661
 New: scripts. The command "tnhud" in Termux reads the phone's state, does anything TN-HUD can do, puts its own rows on the thread and waits for events such as arriving home, a new song or an app opening.
 Switch it on under Settings, Scripts, then tap Set up in Termux. "tnhud help" lists everything.
+
+662
+New: pick a region of any screen. Draw a box, then copy its text, translate it, ask about it, or copy or share the picture. Hold the box to drag it into the app below. Touch instead of drawing to take a colour.
+It is in search as "Pick a region", can be put on a gesture, and stands in the thread over an app.
