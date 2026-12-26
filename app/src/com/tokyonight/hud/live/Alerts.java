@@ -87,6 +87,12 @@ public final class Alerts {
 
     static final String LIVE = "live";
 
+    static void liveChannel(Context c) {
+        android.app.NotificationChannel ch = new android.app.NotificationChannel(LIVE, "Live guidance", 2 /* IMPORTANCE_LOW */);
+        ch.setDescription("What is running: timers, focus, the way to an event, buzz guidance, what is below the plane");
+        ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(ch);
+    }
+
     /** a quiet, ongoing notification that is updated in place (guidance, what is below): no sound, no buzz.
      *  open: what a tap starts (null: nothing); stop: a STOP action (null: none) */
     @SuppressWarnings("deprecation")
@@ -96,9 +102,7 @@ public final class Alerts {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             Notification.Builder b;
             try {
-                android.app.NotificationChannel ch = new android.app.NotificationChannel(LIVE, "Live guidance", 2 /* IMPORTANCE_LOW */);
-                ch.setDescription("Buzz guidance and what is below the plane, updated as you go");
-                nm.createNotificationChannel(ch);
+                liveChannel(c);
                 b = new android.app.Notification.Builder(c, LIVE);
             } catch (Throwable t) { b = new Notification.Builder(c); }
             b.setSmallIcon(c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName())).setContentTitle(title).setContentText(text)

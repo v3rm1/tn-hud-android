@@ -943,7 +943,8 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             plc.addView(switchItem("Commute", "TN-HUD learns the stop you leave from and when, per weekday. On those mornings the lock screen shows its next departures before you leave, and a notification warns when they run late.", "cmOn", true, null));
             plc.addView(cm0);
             plc.addView(switchItem("Tomorrow card", "From 19:00 the home and lock screen show tomorrow: the first event, when you usually leave, overlapping events, what to wear and rain when you leave, and the first free hour. Needs calendar access.", "tmOn", true, null));
-            plc.addView(switchItem("Leave-by alert", "A notification \"Leave in 6 min\" for the next connection to your destination, at home and at work: the departure minus the walk to the stop. Needs a destination (below, or guessed from the time) in Norway or Baden-W\u00fcrttemberg.", "lbOn", true, null));
+            plc.addView(switchItem("Live Updates", "Kitchen timers, a focus session and the way to an event (from half an hour before you have to leave) count down in Android's Live Updates: Samsung's Now Bar, the lock screen and its status bar. Needs Android 16.", "luOn", true, new Runnable() { public void run() { LiveUp.focus(SetWallpaper.this); Kitchen.running(SetWallpaper.this); } }));
+        plc.addView(switchItem("Leave-by alert", "A notification \"Leave in 6 min\" for the next connection to your destination, at home and at work: the departure minus the walk to the stop. Needs a destination (below, or guessed from the time) in Norway or Baden-W\u00fcrttemberg.", "lbOn", true, null));
             final LinearLayout trd = new LinearLayout(this);
             trd.setOrientation(LinearLayout.VERTICAL);
             trd.setPadding(0, px(10), 0, px(10));

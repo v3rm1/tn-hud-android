@@ -31,7 +31,7 @@ final class FocusTimer {
         long end = System.currentTimeMillis() + minutes * 60000L;
         if (!Moments.focus(c, end)) return false;
         Prefs.of(c).edit().putLong("ftUntil", end).putLong("ftStart", System.currentTimeMillis()).putInt("ftPlan", minutes).putInt("ftUnlocks", 0).putInt("ftBreak", 0).putBoolean("ftInBreak", false).apply();
-        QuietDigest.markStart(c);
+        QuietDigest.markStart(c); LiveUp.focus(c);
         if (h == null) h = new android.os.Handler(android.os.Looper.getMainLooper());
         h.removeCallbacksAndMessages(null);
         h.postDelayed(new Runnable() { public void run() { finish(c, true); } }, minutes * 60000L);
@@ -75,6 +75,7 @@ final class FocusTimer {
             try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, bend + 1000, pi(c)); } catch (Throwable t) { am.set(AlarmManager.RTC_WAKEUP, bend + 1000, pi(c)); }
             Alerts.notify(c, 7951, "Break · " + brk + " min", "Focus block done — take " + brk + " minutes");
         } else if (timedOut) Alerts.notify(c, 7951, wasBreak ? "Break over" : "Focus done", wasBreak ? "Ready for the next focus block" : (at != null && !at.isEmpty() ? "Back to " + at + "'s settings" : "Do Not Disturb is off again"));
+        LiveUp.focus(c);
         final MetroStart ms = MetroStart.self;
         if (ms != null) ms.view.post(new Runnable() { public void run() { ms.refresh(); } });   // the home's focus timer ends
     }

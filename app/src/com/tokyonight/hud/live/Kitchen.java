@@ -152,12 +152,10 @@ final class Kitchen {
             for (int k = 0; k < 10; k++) {
                 if (k >= T.size() || Long.parseLong(T.get(k)[1]) <= now) { nm.cancel(RUN_ID + k); continue; }
                 String[] f = T.get(k);
-                Alerts.live(c, RUN_ID + k, f[3], "", null, null);      // makes the live channel; replaced at once below
-                Notification.Builder b = builder(c, Alerts.LIVE).setContentTitle(f[3]).setContentText("Ends " + Days.hm(Long.parseLong(f[1])))
-                        .setOngoing(true).setOnlyAlertOnce(true).setWhen(Long.parseLong(f[1])).setShowWhen(true).setUsesChronometer(true)
+                Alerts.liveChannel(c);
+                Notification.Builder b = LiveUp.live(builder(c, Alerts.LIVE).setContentTitle(f[3]).setContentText("Ends " + Days.hm(Long.parseLong(f[1]))), c, Long.parseLong(f[1]))
                         .setContentIntent(PendingIntent.getActivity(c, RUN_ID + k, new Intent(c, KitchenAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
                         .addAction(0, "CANCEL", stopPi(c, Integer.parseInt(f[0])));
-                if (android.os.Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(true);
                 nm.notify(RUN_ID + k, Subs.tag(b.build(), "Kitchen"));
             }
         } catch (Throwable ignored) { }

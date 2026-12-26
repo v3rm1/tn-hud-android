@@ -1879,3 +1879,8 @@ A number you refused three times or more, not a contact and never called or talk
 A message you put off now stands on the thread at the hour it comes back. Open the row for "back now" (needs Shizuku) or "open".
 The song on the thread shows what comes next: "then ..." with up to three songs of the queue. Tap one to go there. Only for players that share their queue.
 Update TN-HUD Link to 16.4 for both.
+
+647
+Kitchen timers, a focus session and the way to your next event now count down in Android's Live Updates: Samsung's Now Bar and the status bar. A focus session can be ended from there.
+The way to an event comes half an hour before you have to leave and goes once you are there. Settings, "Live Updates" switches it off.
+Under TN-HUD's own status bar and lock screen Samsung's aren't seen; there TN-HUD shows these itself.
