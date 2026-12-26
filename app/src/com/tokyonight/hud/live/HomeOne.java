@@ -15,7 +15,7 @@ import java.util.ArrayList;
  *   HomeDial      the ring of the day, with the time and the view's line in it
  *   HomeNow       what is happening: a track, a charge that won't last, a route, someone who just wrote
  *   facts         what is out of the ordinary, in one line
- *   HomeTimeline  the rest of the day, in a window of its own; a tap on the bright view's name puts all the figures there (HomeRows)
+ *   HomeTimeline  the rest of the day, in a window of its own; a tap on the bright view's name swaps the thread for the terminal: all the figures (HomeRows), and stays so
  *   needs         up to three figures that need you
  * The thread is brighter beside what matters now. ms.homeView is the timeline; its refresh refreshes the others (HomeTimeline.peers).
  * Also here: the short commands typed to Ask.
@@ -27,7 +27,7 @@ final class HomeOne {
         final HomeDial dial = new HomeDial(ms);
         final HomeNow now = new HomeNow(ms);
         final HomeTimeline tl = new HomeTimeline(ms);
-        final Threaded box = new Threaded(ms.l);
+        final HomeThread box = new HomeThread(ms, dial); box.day = tl;      // the ring, then the thread
         box.addView(dial, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         box.addView(now, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         HomeClean.Rows facts = new HomeClean.Rows(ms, true), needs = new HomeClean.Rows(ms, false);
@@ -57,7 +57,7 @@ final class HomeOne {
         ms.term = term;
         facts.term = needs.term = term; term.facts = facts; term.needs = needs;
         box.addView(needs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        term.setTerm(false);   // the timeline first, until the figures are asked for
+        term.home = box; term.setTerm(term.wanted());   // the thread or the terminal, as chosen
 
         // the window (the day's, or the figures') takes what the screen has left, so everything fits without scrolling
         final LinearLayout.LayoutParams wl = slp;
@@ -76,7 +76,6 @@ final class HomeOne {
             }
         } };
         box.addOnLayoutChangeListener(fit);
-        box.under = dial;                                            // the ring, then the thread
         dial.scrubL = new HomeDial.Scrub() { public void at(long dayMs, int day) { tl.scrubTo(dayMs, day); term.at(dayMs, day); }
             public void leave(Depart.In in, long at) { term.leave(in, at); }
             public void lend(ArrayList<HomeData.Row> rows) { term.lend(rows); } };

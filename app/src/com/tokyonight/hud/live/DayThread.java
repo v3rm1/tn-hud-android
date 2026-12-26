@@ -11,7 +11,7 @@ import java.util.ArrayList;
  * The day as a thread: one vertical line down the left, coloured by the hour each stretch of it stands for, from the morning's
  * yellow to the night's blue. Beside what matters now it is brighter. It sways a little, a light runs down it now and then, a touch or a scroll sets it swinging, and
  * left alone for a while it rests. Drawn on the home, the lock and beside the panel's
- * notifications. hue(), part(), glow() and sway() are pure (ThreadTest).
+ * notifications. hue(), part(), hourAt(), glow() and sway() are pure (ThreadTest).
  */
 final class DayThread {
     static final int N = 72;
@@ -34,8 +34,6 @@ final class DayThread {
 
     /** it runs down from the top, as when a page opens or the home comes back */
     void grow() { from = -1; growing = true; woke = -1; }
-    /** it lives on for a while */
-    void wake() { woke = -1; }
 
     /** a finger beside it: plucked there, the swing runs along it to both ends and comes back */
     void pluck(float y, float dp) { if (!made) return; woke = -1; for (int i = 1; i < N - 1; i++) { float d = (yOf(i) - y) / (40 * dp); v[i] += 260 * dp * (float) Math.exp(-d * d); } }
@@ -44,11 +42,25 @@ final class DayThread {
     void tug(float by, float dp) { if (!made) return; woke = -1; by = Math.max(-30 * dp, Math.min(30 * dp, by)); for (int i = 1; i < N - 1; i++) v[i] += 2.2f * by * (float) Math.sin(Math.PI * i / (N - 1)); }
 
     private boolean growing; private long from, woke = -1; private float top, foot;
-    boolean near, quiet; long lives = 45000;                       // near: something is due now; quiet: only swaying, a slower beat will do; lives: ms it stays lively after the last touch
+    static final long LIVES = 45000;                              // ms it stays lively after the last touch
+    boolean near, quiet;                                          // near: something is due now; quiet: only swaying, a slower beat will do
     private float yOf(int i) { return top + (foot - top) * i / (N - 1); }
 
+    /** held by a finger at a height, pulled so many pixels aside; let go (y below 0) it springs back */
+    void hold(float y, float aside) { holdY = y; holdX = aside; woke = -1; }
+    private float holdY = -1, holdX;
+
+    /** the hour it stands for at a height (as last drawn), between the marks beside it (pure: hourAt) */
+    float hourAt(float y) { return hourAt(stops, foot <= top ? 0 : (y - top) / (foot - top)); }
+    private ArrayList<float[]> stops = new ArrayList<float[]>();
+    static float hourAt(ArrayList<float[]> s, float q) {
+        if (s.isEmpty()) return -1; float[] a = s.get(0); float h = a[1]; if (q <= a[0]) return h;
+        for (int i = 1; i < s.size(); i++) { float[] b = s.get(i); float to = Math.max(h, b[1]); if (q <= b[0]) return h + (to - h) * (q - a[0]) / Math.max(0.0001f, b[0] - a[0]); a = b; h = to; }
+        return h;
+    }
+
     /** how lively it is, 0..1: fully for a while after it was touched, then it comes to rest */
-    float alive(long now) { return woke < 0 ? 1 : Math.max(0, Math.min(1, 1 - (now - woke - lives) / 3000f)); }
+    float alive(long now) { return woke < 0 ? 1 : Math.max(0, Math.min(1, 1 - (now - woke - LIVES) / 3000f)); }
 
     /** where the light is on its way, 0..1, or -1 between two rounds: every nine seconds round the ring and on down the thread, every four and a half when something is due (pure) */
     static float glow(long t, boolean near, boolean ring) { float s = t % (near ? 4500 : 9000) / 1000f, u = ring ? s / 1.6f : (s - 1.5f) / 2.2f; return u >= 0 && u <= 1 ? u : -1; }
@@ -63,15 +75,16 @@ final class DayThread {
     boolean draw(Canvas c, Paint p, float x, float y0, float y1, Marks m, float first, float last, boolean fx, float dp, long now) {
         if (y1 - y0 < 4 * dp) return false;
         top = y0; foot = y1; float dt = at < 0 ? 0.016f : Math.min(0.034f, Math.max(0, now - at) / 1000f), move = 0, px = 0, py = 0; at = now;
-        if (growing) { if (from < 0) from = now; } float down = !fx || !growing ? 1 : Motion.out((now - from) / 640f); if (down >= 1) growing = false; c.save(); c.clipRect(x - 30 * dp, y0 - 4 * dp, x + 30 * dp, y0 + (y1 - y0) * down + 2 * dp);
+        if (growing) { if (from < 0) from = now; } float down = !fx || !growing ? 1 : Motion.out((now - from) / 640f); if (down >= 1) growing = false; c.save(); c.clipRect(x - 40 * dp, y0 - 4 * dp, x + 160 * dp, y0 + (y1 - y0) * down + 2 * dp);
         colour(m, y0, y1, first, last); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT); p.setStrokeWidth(2 * dp); p.setColor(0xFFFFFFFF); p.setShader(shade);
         near = false; for (float[] k : m.at) near |= k[2] > 0.97f; if (woke < 0) woke = now; float live = fx ? alive(now) : 0, light = live > 0 ? glow(now, near, false) : -1, ly = y0 + (y1 - y0) * light, la = 190 * live * (float) Math.sin(Math.PI * Math.max(0, light));
         if (fx) for (int s = 0; s < 4; s++) {                                      // a string held at both ends: what moves in one place runs along it
-            for (int i = 1; i < N - 1; i++) v[i] += (6400 * (off[i - 1] - 2 * off[i] + off[i + 1]) - 26 * off[i] - 3.6f * v[i]) * dt / 4;
+            for (int i = 1; i < N - 1; i++) v[i] += (6400 * (off[i - 1] - 2 * off[i] + off[i + 1]) - 26 * off[i] - (holdY >= 0 ? 22 : 3.6f) * v[i]) * dt / 4;
             for (int i = 1; i < N - 1; i++) off[i] += v[i] * dt / 4;
+            if (holdY >= 0) { int i = Math.max(1, Math.min(N - 2, Math.round((holdY - top) / (foot - top) * (N - 1)))); off[i] = holdX; v[i] = 0; }
         } else { java.util.Arrays.fill(off, 0); java.util.Arrays.fill(v, 0); }
         for (int i = 0; i < N; i++) {
-            float y = yOf(i), g = part(m.at, y); if (fx && made) { lit[i] += (g - lit[i]) * (1 - (float) Math.exp(-dt * 9)); move = Math.max(move, 6 * dp * Math.abs(g - lit[i])); } else lit[i] = g;
+            float y = yOf(i), g = part(m.at, y); if (holdY >= 0) { float q = (y - holdY) / (40 * dp); g = Math.max(g, (float) Math.exp(-q * q)); } if (fx && made) { lit[i] += (g - lit[i]) * (1 - (float) Math.exp(-dt * 9)); move = Math.max(move, 6 * dp * Math.abs(g - lit[i])); } else lit[i] = g;
             move = Math.max(move, Math.abs(v[i])); float nx = x + off[i] + (live > 0 ? 2.8f * dp * live * sway(i / (float) (N - 1), now) : 0);
             if (i > 0) {
                 p.setAlpha(140 + Math.round(115 * lit[i])); c.drawLine(px, py, nx, y, p);
@@ -79,14 +92,14 @@ final class DayThread {
             }
             px = nx; py = y;
         }
-        made = true; c.restore(); p.setShader(null); p.setAlpha(255); quiet = !growing && move < 6 * dp;
-        return fx && (growing || move > 0.6f * dp || live > 0);
+        made = true; c.restore(); p.setShader(null); p.setAlpha(255); quiet = !growing && holdY < 0 && move < 6 * dp;
+        return fx && (growing || holdY >= 0 || move > 0.6f * dp || live > 0);
     }
 
     /** each mark's hour at its middle, the ends' at the ends */
     private void colour(Marks m, float y0, float y1, float first, float last) {
         ArrayList<float[]> s = new ArrayList<float[]>(); s.add(new float[]{0, first}); float was = 0;
-        for (float[] k : m.at) { float q = ((k[0] + k[1]) / 2 - y0) / (y1 - y0); if (k[3] >= 0 && q > was + 0.004f && q < 0.99f) { s.add(new float[]{q, k[3]}); was = q; } } s.add(new float[]{1, last});
+        for (float[] k : m.at) { float q = ((k[0] + k[1]) / 2 - y0) / (y1 - y0); if (k[3] >= 0 && q > was + 0.004f && q < 0.99f) { s.add(new float[]{q, k[3]}); was = q; } } s.add(new float[]{1, last}); stops = s;
         StringBuilder b = new StringBuilder().append((int) y0).append('|').append((int) y1); for (float[] e : s) b.append('|').append(Math.round(e[0] * 200)).append(':').append(Math.round(e[1] * 4)); if (b.toString().equals(shadeOf)) return;
         shadeOf = b.toString(); int[] col = new int[s.size()]; float[] pos = new float[s.size()]; for (int i = 0; i < col.length; i++) { col[i] = hue(s.get(i)[1]); pos[i] = s.get(i)[0]; }
         shade = new LinearGradient(0, y0, 0, y1, col, pos, Shader.TileMode.CLAMP);

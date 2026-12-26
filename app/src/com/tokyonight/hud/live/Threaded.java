@@ -10,15 +10,20 @@ class Threaded extends LinearLayout {
     static final int ROOM = 32, AT = 10;                           // dp: what the thread takes, where it runs
     interface Beside { void read(DayThread.Marks m); }             // what stands beside it now, in this view's pixels
 
-    final DayThread thread = new DayThread(); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final float dp; Beside beside; android.view.View under; float first = -1, last = -1;   // the hours of its ends; below 0: now, and bedtime. under: it begins below this one
+    final DayThread thread = new DayThread(); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final float dp; Beside beside; android.view.View under; private boolean bare; float first = -1, last = -1;   // the hours of its ends; below 0: now, and bedtime. under: it begins below this one
 
     Threaded(Context c) { super(c); setOrientation(VERTICAL); dp = c.getResources().getDisplayMetrics().density; setPadding(Math.round(ROOM * dp), 0, 0, 0); setClipChildren(false); setClipToPadding(false); }
 
     @Override protected void dispatchDraw(Canvas c) {
+        if (bare) { super.dispatchDraw(c); return; }
         DayThread.Marks m = new DayThread.Marks(); if (beside != null) beside.read(m); long now = System.currentTimeMillis();
-        if (thread.draw(c, p, AT * dp, under == null ? 0 : under.getBottom(), getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? 23 : last, Motion.on(getContext()), dp, Motion.now())) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
+        if (thread.draw(c, p, AT * dp, under == null ? 0 : under.getBottom(), getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? Math.max(23, Math.min(24, DayThread.hour(now) + 0.5f)) : last, Motion.on(getContext()), dp, Motion.now())) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
         super.dispatchDraw(c);
     }
+    /** without the thread and the room it takes */
+    void bare(boolean on) { if (bare == on) return; bare = on; setPadding(on ? 0 : Math.round(ROOM * dp), 0, 0, 0); if (!on) thread.grow(); invalidate(); }
+    boolean bare() { return bare; }
+
     void pluck(float y) { if (Motion.on(getContext())) { thread.pluck(y, dp); invalidate(); } }
     void tug(int by) { if (Motion.on(getContext())) thread.tug(by, dp); invalidate(); }
 

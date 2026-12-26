@@ -1,0 +1,52 @@
+package com.tokyonight.hud.live;
+
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.SweepGradient;
+
+import java.util.List;
+
+/** The day as a ring in the hours' colours (DayThread.hue), drawn for the home (HomeDial) and the lock (LockClean). Angles run clockwise from where it begins; turn: where that is, from the top. */
+final class DayRing {
+    float cx, cy, rad, turn, dp; long from, span;
+    private final RectF r = new RectF(); private Shader hours; private String hoursOf = "";
+
+    /** where it stands, and which time it shows */
+    void at(float cx, float cy, float rad, float dp, long from, long span, float turn) { this.cx = cx; this.cy = cy; this.rad = rad; this.dp = dp; this.from = from; this.span = span; this.turn = turn; }
+
+    private Shader hours() {
+        String k = from + "|" + span + "|" + turn + "|" + cx + "|" + cy; if (hours != null && k.equals(hoursOf)) return hours;
+        int[] col = new int[25]; float h0 = DayThread.hour(from); for (int i = 0; i < 25; i++) col[i] = DayThread.hue(h0 + i * span / 3600000f / 24);
+        Matrix m = new Matrix(); m.setRotate(turn - 90, cx, cy); hours = new SweepGradient(cx, cy, col, null); hours.setLocalMatrix(m); hoursOf = k; return hours;
+    }
+
+    /** a stretch of the day: how wide (dp), how bright, in its hours' colours or (col) one; sweep: how much of the ring is drawn yet */
+    void stretch(Canvas c, Paint p, float width, int alpha, int col, long t0, long t1, float sweep) {
+        t0 = Math.max(t0, from); t1 = Math.min(t1, from + span); if (t1 <= t0) return;
+        float s0 = (t0 - from) * 360f / span, s1 = Math.min(sweep, (t1 - from) * 360f / span); if (s1 <= s0) return;
+        r.set(cx - rad, cy - rad, cx + rad, cy + rad); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(width * dp);
+        p.setColor(col == 0 ? 0xFFFFFFFF : col); p.setShader(col == 0 ? hours() : null); p.setAlpha(alpha); c.drawArc(r, s0 + turn - 90, s1 - s0, false, p); p.setShader(null); p.setAlpha(255);
+    }
+
+    /** a mark across it at a time */
+    void mark(Canvas c, Paint p, long t, float half, int col, float width, float sweep) {
+        float a = (t - from) * 360f / span; if (a < 0 || a > sweep) return; double q = Math.toRadians(a + turn); float s = (float) Math.sin(q), k = (float) Math.cos(q);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(width * dp); p.setColor(col); c.drawLine(cx + (rad - half * dp) * s, cy - (rad - half * dp) * k, cx + (rad + half * dp) * s, cy - (rad + half * dp) * k, p);
+    }
+
+    /** the day at rest: what is over dim, its events thicker, a mark at now */
+    void day(Canvas c, Paint p, List<HomeData.Item> events, long now, float sweep) {
+        stretch(c, p, 1.8f, 0x50, 0, from, now, sweep); stretch(c, p, 2, 0xFF, 0, now, from + span, sweep);
+        for (HomeData.Item e : events) if (e.kind == HomeData.EVENT && !e.allDay) { long end = Math.max(e.end, e.at + 16 * 60000L); stretch(c, p, 6, end <= now ? 0x5A : 0xFF, e.due ? HomeData.RED : 0, e.at, end, sweep); }
+        mark(c, p, now, 9.5f, Metro.TEXT, 2.4f, sweep);
+    }
+
+    /** the light on its way from now to the day's end; g: how far (DayThread.glow); alive: how bright */
+    void light(Canvas c, Paint p, long now, float g, float alive) {
+        float a0 = (now - from) * 360f / span, a = a0 + (360 - a0) * g, fade = alive * (float) Math.sin(Math.PI * Math.min(1, g * 1.15f + 0.02f)); r.set(cx - rad, cy - rad, cx + rad, cy + rad); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.6f * dp);
+        for (int i = 0; i < 9; i++) { float at = a - i * 2.2f; if (at < a0) break; p.setColor(HomeTimeline.withA(0xFFFFFFFF, Math.round(210 * fade * (1 - i / 9f)))); c.drawArc(r, at + turn - 90, 2.3f, false, p); }
+    }
+}

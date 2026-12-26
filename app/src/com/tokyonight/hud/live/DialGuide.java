@@ -16,7 +16,8 @@ final class DialGuide {
         {"now", "drag the mark: what if I leave then"},
         {"middle", "hold: Ask  \u00b7  swipe: next  \u00b7  up: what now"},
         {"world", "drag: the sky at that hour"},
-        {"view name", "tap the bright one: all figures"},
+        {"view name", "tap the bright one: thread or terminal"},
+        {"thread", "slide: the time there  \u00b7  pull out: something new"},
         {"rows", "hold, drag: another time"},
     };
 

@@ -45,10 +45,15 @@ final class HomeRows extends HomeView {
     java.util.HashSet<String> alerts;
     boolean termOn;                                               // the rows in place of the timeline (a tap on the bright view's name, or the prompt line)
     View termWin, timeWin;                                        // their window, and the day's
-    /** all the figures in place of the day, or the day again */
+    HomeThread home; private boolean chosen;
+    /** the user's choice of what stands below the ring (pref hmTerminal): the terminal, or the thread with the day */
+    boolean wanted() { return chosen = Prefs.of(ms.l).getBoolean("hmTerminal", false); }
+    void choose(boolean terminal) { Prefs.of(ms.l).edit().putBoolean("hmTerminal", terminal).apply(); chosen = terminal; setTerm(terminal); }
+
+    /** all the figures in place of the day and its thread, or the day again */
     void setTerm(boolean on) {
         boolean anim = termWin != null && timeWin != null && termOn != on && Motion.on(ms.l) && isAttachedToWindow();
-        termOn = on;
+        termOn = on; if (home != null) { home.bare(on); facts.setVisibility(on ? View.GONE : View.VISIBLE); needs.setVisibility(on ? View.GONE : View.VISIBLE); }      // (they are among the figures)
         if (anim) {                                                   // one gives way to the other
             final View out = on ? timeWin : termWin, in = on ? termWin : timeWin;
             MetroFx.cue(ms.l, MetroFx.FOLD);
@@ -181,6 +186,7 @@ final class HomeRows extends HomeView {
 
     @Override void refresh(boolean force) {
         if (held != null || join != null) return;                  // the rows hold still under a held one and beside an answer; letGo() and unjoin catch up
+        if (home != null && chosen != Prefs.of(ms.l).getBoolean("hmTerminal", false)) { setTerm(wanted()); return; }      // chosen in Settings
         int view = HomeViews.of(ms.l);
         ArrayList<HomeData.Row> L;
         if (departAt >= 0) {

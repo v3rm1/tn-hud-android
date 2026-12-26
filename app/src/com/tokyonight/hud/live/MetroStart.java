@@ -262,7 +262,7 @@ final class MetroStart {
         view.addView(netwatch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    /** the four views as words at the header's right: a tap goes there, a tap on the bright one swaps the day and all the figures, a hold opens the panel */
+    /** the four views as words at the header's right: a tap goes there, a tap on the bright one swaps the thread and the terminal, a hold opens the panel */
     private void viewWords(LinearLayout row) {
         words = new TextView[HomeViews.NAMES.length];
         for (int i = 0; i < words.length; i++) {
@@ -270,7 +270,7 @@ final class MetroStart {
             t.setTypeface(MetroShade.mono(l)); t.setMinHeight(px(44)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(8), 0, i == words.length - 1 ? 0 : px(8), 0);
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 v.performHapticFeedback(1); MetroFx.sound(l, MetroFx.TICK);
-                if (HomeViews.of(l) != k) setHomeView(k); else if (term != null) term.setTerm(!term.termOn);
+                if (HomeViews.of(l) != k) setHomeView(k); else if (term != null) term.choose(!term.termOn);
             } });
             t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); l.openPanel(); return true; } });
             row.addView(t);

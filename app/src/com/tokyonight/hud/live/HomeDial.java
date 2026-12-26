@@ -139,7 +139,7 @@ final class HomeDial extends HomeView {
     static final float TALL = 272, BIG = 1.72f, APART = 1.3f;     // its height; how much larger than reckoned (68 dp) the ring is drawn, and with the plans' own rings round it
     final Spring grown = new Spring(BIG, 190, 21);
 
-    float cx() { return (getWidth() - Threaded.ROOM * dp) / 2f; }   // the middle of the page, not of what the thread leaves
+    float cx() { return (getWidth() - (getParent() instanceof Threaded ? ((Threaded) getParent()).getPaddingLeft() : 0)) / 2f; }   // the middle of the page, not of what the thread leaves
     float cy() { return TALL / 2 * dp; }
     /** the ring is the day's (in WORLD the sky's) */
     boolean day() { return shownView != HomeViews.WORLD; }
@@ -195,25 +195,12 @@ final class HomeDial extends HomeView {
     float px(float a, float rad) { return cx() + rad * (float) Math.sin(Math.toRadians(a + turn())); }
     float py(float a, float rad) { return cy() - rad * (float) Math.cos(Math.toRadians(a + turn())); }
 
-    /** the hours' colours round the ring, or (red) one that clashes */
-    private android.graphics.Shader hours; private long hoursOf = -1; private float hoursAt;
-    private android.graphics.Shader hours() {
-        long k = ringFrom() + (zoom ? 1 : 0); if (hours != null && hoursOf == k && hoursAt == cx()) return hours;
-        int[] col = new int[25]; float h0 = DayThread.hour(ringFrom()); for (int i = 0; i < 25; i++) col[i] = DayThread.hue(h0 + i * ringSpan() / 3600000f / 24);
-        android.graphics.Matrix m = new android.graphics.Matrix(); m.setRotate(turn() - 90, cx(), cy()); hours = new android.graphics.SweepGradient(cx(), cy(), col, null); hours.setLocalMatrix(m); hoursOf = k; hoursAt = cx(); return hours;
-    }
-
-    /** a stretch of the day on the ring: how wide, how bright, in its hours' colours or (col) one */
-    private void stretch(Canvas c, float width, int alpha, int col, long t0, long t1, float sweep) {
-        long a = ringFrom(), b = a + ringSpan(); t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t1 <= t0) return;
-        float s0 = (t0 - a) * 360f / ringSpan(), s1 = Math.min(sweep, (t1 - a) * 360f / ringSpan()); if (s1 <= s0) return;
-        r.set(cx() - 68 * dp, cy() - 68 * dp, cx() + 68 * dp, cy() + 68 * dp); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(width * dp);
-        p.setColor(col == 0 ? 0xFFFFFFFF : col); p.setShader(col == 0 ? hours() : null); p.setAlpha(alpha); c.drawArc(r, s0 + turn() - 90, s1 - s0, false, p); p.setShader(null); p.setAlpha(255);
-    }
+    private final DayRing ring = new DayRing();
+    private void stretch(Canvas c, float width, int alpha, int col, long t0, long t1, float sweep) { ring.stretch(c, p, width, alpha, col, t0, t1, sweep); }
 
     /** the ring at rest and scrubbed: the day, its events, now */
     private void drawDay(Canvas c, long now, float sweep) {
-        boolean other = scrubAt >= 0 || zoom; long a = ringFrom(), b = a + ringSpan();
+        boolean other = scrubAt >= 0 || zoom; long a = ringFrom(), b = a + ringSpan(); ring.at(cx(), cy(), 68 * dp, dp, a, b - a, turn());
         if (other) stretch(c, 1.2f, 0xC0, 0, a, b, sweep); else { stretch(c, 1, 0x50, 0, a, now, sweep); stretch(c, 1.2f, 0xFF, 0, now, b, sweep); }
         if (day() || plans.crowded()) for (HomeData.Item e : other ? ringEvents() : events) {
             if (e.allDay) continue;
@@ -229,8 +216,7 @@ final class HomeDial extends HomeView {
         if (!(getParent() instanceof Threaded) || mode != 0 || scrubAt >= 0 || zoom || !Motion.on(ms.l)) return;
         float alive = ((Threaded) getParent()).thread.alive(Motion.now()); if (alive <= 0) return;
         float g = DayThread.glow(Motion.now(), ((Threaded) getParent()).thread.near, true); if (g < 0) { postInvalidateDelayed(120); return; }
-        float a0 = degAt(now), a = a0 + (360 - a0) * g, fade = alive * (float) Math.sin(Math.PI * Math.min(1, g * 1.15f + 0.02f));
-        for (int i = 0; i < 9; i++) { float at = a - i * 2.2f; if (at < a0) break; arc(c, cx(), cy(), 68, 1.5f, HomeTimeline.withA(0xFFFFFFFF, Math.round(210 * fade * (1 - i / 9f))), at, 2.3f); }
+        ring.light(c, p, now, g, alive);
         postInvalidateDelayed(24);
     }
 
@@ -269,10 +255,10 @@ final class HomeDial extends HomeView {
             Backward.Step b = plans.first();
             label = plans.steps == null ? "working back" : plans.steps.isEmpty() ? "nothing before" : b == null ? "pull" : Calm.say(b.name) + (b.wrong != null ? " doesn't fit" : " by");
             big = Day.hm(b == null ? plans.beadEv.at : b.at); sub = "for " + plans.beadEv.title;
-        } else if (worldSnap != null) { label = Calm.say(worldSnap.phase); big = Day.hm(worldSnap.at); sub = Calm.say(worldSnap.detail()); }
+        } else if (worldSnap != null) { label = said != null ? said : Calm.say(worldSnap.phase); big = Day.hm(worldSnap.at); sub = Calm.say(worldSnap.detail()); }
         else if (scrubAt >= 0) {
             HomeData.Item next = null; long at = HomeData.dayAt(scrubDay) + scrubAt; for (HomeData.Item e : ringEvents()) if (!e.allDay && e.at >= at) { next = e; break; }
-            label = dayWord(); big = Day.hm(at); sub = next == null ? "nothing after" : next.title + " " + Day.hm(next.at);
+            label = said != null ? said : dayWord(); big = Day.hm(at); sub = next == null ? "nothing after" : next.title + " " + Day.hm(next.at);
         } else if (moving != null) {
             label = moveEdge == 0 ? "move" : moveEdge < 0 ? "start" : "end"; big = Day.hm(moveEdge > 0 ? moveEnd : moveBegin);
             sub = (moveEdge > 0 ? "from " + Day.hm(moveBegin) : "until " + Day.hm(moveEnd)) + ", " + moving.title;
@@ -424,6 +410,16 @@ final class HomeDial extends HomeView {
     }
 
     private int showTok;
+    /** the thread under a finger (HomeThread): the ring goes to that time of today; word: what letting go does, null for nothing; t below 0: back to now */
+    void follow(long t, String word) {
+        showTok++; said = word;
+        if (t < 0) { scrubAt = -1; scrubDay = 0; worldSnap = null; worldScrubT = -1; SkyTint.preview = 0; }
+        else if (day()) { scrubDay = 0; offEvents = null; scrubAt = Math.max(0, Math.min(86399000L, t - HomeData.dayStart())); }
+        else updateWorldScrub(degAt(t));
+        invalidate();
+    }
+    private String said;
+
     /** "show yesterday" (Show, from Ask): the scrub goes to a day and a time of it, the timeline and the dock follow, and it lets go after ten seconds
      *  unless a touch comes first (a touch on the dial ends it as any scrub's lifting does) */
     void showDay(int day, long atMs) {

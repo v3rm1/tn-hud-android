@@ -1790,3 +1790,8 @@ The ops view folds what is over into one line, as now and focus do: "12 done". A
 The ring is back on the home, in every view: the whole day, noon on top and midnight at the foot, in the hours' colours; what is over is dim, events are thicker, a mark shows now. Inside: the time and one line for the view. Drag along it to scrub the day, tap an event to open it, hold it to move it, drag the mark at now for "what if I leave then". There is one ring only: the three old rings, their readings and the round player are gone.
 The thread begins below the ring and lives: it sways a little, a light runs round the ring and on down the thread (twice as often when something is due), a tap runs along it to both ends and back, and it bows as you scroll. After 45 seconds untouched it rests.
 World lists the hours that differ ("warmer, 12°") in place of every third one. The home's rows stand at one distance. Titles ask Android for the thin letters by weight.
+
+628
+The lock has the ring too, with the time and what is next inside; below it only what plays (its words, and a line to seek along) and the terminal: all the view's figures that fit, those that need you first.
+The home's thread answers a finger. Slide along it: the ring goes to the time there. Pull it aside and let go: something new at that time (event, task or alarm). A tap shows the time for a moment; a hold plans the free time there or opens the event.
+Below the home's ring: the thread or the terminal. A tap on the bright view's name swaps them and the choice stays (Settings, Home, "Terminal below the ring").

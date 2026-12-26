@@ -487,7 +487,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         java.util.ArrayList<HomeData.Row> all = new java.util.ArrayList<HomeData.Row>();
         HomeData.Row nw = newRow(d);                               // a notification that just came in types itself in on top
         if (nw != null) all.add(0, nw);
-        for (HomeData.Row r0 : only) if (!r0.stage) all.add(r0);
+        all.addAll(only);
         java.util.HashSet<String> al = new java.util.HashSet<String>();
         for (HomeData.Row r0 : all) if (r0.alert) al.add(r0.key);
         if (lockAlerts != null) for (String k0 : al) if (!lockAlerts.contains(k0)) { lockPingAt = android.os.SystemClock.uptimeMillis(); schedule(16); MetroFx.cue(ctx, MetroFx.PING); break; }
