@@ -30,7 +30,7 @@ final class HomeOne {
         final HomeThread box = new HomeThread(ms, dial); box.day = tl;      // the ring, then the thread
         box.addView(dial, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         box.addView(now, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        HomeClean.Rows facts = new HomeClean.Rows(ms, true), needs = new HomeClean.Rows(ms, false);
+        final HomeClean.Rows facts = new HomeClean.Rows(ms, true), needs = new HomeClean.Rows(ms, false);
         box.addView(facts, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(ms.l);                      // the timeline's window
@@ -84,6 +84,7 @@ final class HomeOne {
             now.now.beside(m, now.getTop(), now.getSd(), DayThread.hour(System.currentTimeMillis())); View win = term.termWin.getVisibility() == View.VISIBLE ? tsv : sv; DayThread.Marks in = new DayThread.Marks();
             if (win == sv) tl.plain.beside(in, sv.getTop() - sv.getScrollY()); else term.beside(in, tsv.getTop() - tsv.getScrollY());
             for (float[] k : in.at) m.add(Math.max(win.getTop(), k[0]), Math.min(win.getBottom(), k[1]), k[2], k[3]);
+            for (DayThread.Tree k : in.trees) { k.top = win.getTop(); k.foot = win.getBottom(); m.trees.add(k); } if (needs.getVisibility() == View.VISIBLE) needs.beside(m, needs.getTop());
         } };
         View.OnScrollChangeListener moved = new View.OnScrollChangeListener() { public void onScrollChange(View v, int x, int y, int ox, int oy) { box.tug(oy - y); } }; sv.setOnScrollChangeListener(moved); tsv.setOnScrollChangeListener(moved);
         tl.peers = new HomeView[]{dial, now, term};

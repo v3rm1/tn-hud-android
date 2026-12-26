@@ -107,10 +107,20 @@ final class HomeClean {
         private float row() { return 38 * dp * Math.max(1f, sd / dp); }
         // ---- one unfolded in its place: its lines, and what can be done (Options)
         private static final int LINES = 3; private String chosen; private Options.Opts opts; private final ArrayList<Object[]> hits = new ArrayList<Object[]>();
+        private boolean every; private long outAt = -1;
+        private float out() { float g = outAt < 0 || !Motion.on(ms.l) ? 1 : Motion.out((Motion.now() - outAt) / 300f); if (g >= 1) outAt = -1; return g; }
+        private final Runnable all = new Runnable() { public void run() { every = true; requestLayout(); invalidate(); } };
+        /** what hangs off the thread: the open one's lines and what can be done */
+        void beside(DayThread.Marks m, float top) {
+            for (int i = 0; i < rows.size(); i++) {
+                HomeData.Row r = rows.get(i); if (!r.key.equals(chosen) || opts == null) continue; float k = row() / 38, y = top + topOf(i), at = y + row(); DayThread.Tree b = Threaded.tree(y + 26 * k, y + high(r) - 3 * k, colour(r) == Metro.TEXT ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : colour(r), dp, Math.max(1f, sd / dp));
+                for (int q = 0; q < lines(r); q++, at += 26 * k) b.at.add(at + 13 * k); for (int q = 0; q < Options.rows(opts, every); q++, at += Options.STEP * k) b.at.add(at + Options.STEP / 2f * k); b.grow = out(); m.trees.add(b);
+            }
+        }
         private int lines(HomeData.Row r) { return Math.min(LINES, r.detail.size()); }
-        private float high(HomeData.Row r) { return row() + (r.key.equals(chosen) ? (lines(r) * 26 + 40) * row() / 38 : 0); }
+        private float high(HomeData.Row r) { return row() + (r.key.equals(chosen) ? (lines(r) * 26 + (opts == null ? 0 : Options.rows(opts, every)) * Options.STEP + 16) * row() / 38 : 0); }
         private float topOf(int i) { float y = 6 * dp; for (int k = 0; k < i; k++) y += high(rows.get(k)); return y; }
-        private void choose(HomeData.Row r) { chosen = r == null || r.key.equals(chosen) ? null : r.key; opts = chosen == null ? null : Options.row(ms, term, r); requestLayout(); invalidate(); }
+        private void choose(HomeData.Row r) { chosen = r == null || r.key.equals(chosen) ? null : r.key; every = false; outAt = Motion.now(); opts = chosen == null ? null : Options.row(ms, term, r); requestLayout(); invalidate(); }
 
         int height() { return Math.round(rows.isEmpty() ? 0 : facts ? row() : topOf(rows.size()) + 2 * dp); }
 
@@ -142,7 +152,7 @@ final class HomeClean {
                     if (r.key.equals(chosen) && opts != null) {
                         float k = row() / 38, y = f[0] + row();
                         for (int q = 0; q < lines(r); q++, y += 26 * k) { Object[] o = r.detail.get(q); tp.setTypeface(MetroShade.regular); tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(o.length > 1 && o[1] != null ? Metro.TEXT : Metro.SUB, a)); c.drawText(Metro.shrink(tp, String.valueOf(o[0]).trim(), w - X), X, Metro.mid(tp, y + 13 * k), tp); hits.add(new Object[]{new android.graphics.RectF(0, y, w, y + 26 * k), o.length > 1 ? o[1] : null}); }
-                        Options.draw(c, tp, ms, r.label(), opts, X, Metro.mid(tp, y + 18 * k), w - X, 14 * sd, DayThread.ink(DayThread.hour(System.currentTimeMillis())), Metro.SUB, a, dp, hits); tp.setTypeface(MetroShade.mono(ms.l));
+                        Options.down(c, tp, opts, every, X, y, w - X, 15 * sd, k / dp, DayThread.ink(DayThread.hour(System.currentTimeMillis())), Metro.TEXT, a, out(), dp, hits, all); if (outAt >= 0) postInvalidateOnAnimation(); tp.setTypeface(MetroShade.mono(ms.l));
                     }
                     c.restoreToCount(sv);
                 }

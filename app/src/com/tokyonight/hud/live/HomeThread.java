@@ -7,8 +7,8 @@ import android.view.View;
 import android.view.ViewConfiguration;
 
 /**
- * The home's thread under a finger. Along it: the ring goes to the time it stands for there, with what comes next. Pulled aside: it
- * stretches out, and let go past a point something new starts at that time. A tap shows the time for a moment, a hold plans the free
+ * The home's thread under a finger. Along it: the ring goes to the time it stands for there, with what comes next. Pulled aside: a
+ * new line comes out of it, and let go past a point something new starts at that time. A tap shows the time for a moment, a hold plans the free
  * time there or opens the event. Let go, it springs back. Two fingers pull it apart: that part of the day in five-minute steps (Apart),
  * slid along with one finger, closed by a tap. What comes runs down it in its app's colour, what is done with runs off its foot, the
  * charge climbs it, and a playing track's beats go down it. It hangs loose on a free day and tight as the next event nears.
@@ -112,7 +112,7 @@ final class HomeThread extends Threaded {
                 if (mode == ALONG) { thread.hold(y, 9 * dp); go(time(y), null); }
                 else {
                     boolean was = ready; ready = dx > ENOUGH * dp; if (was != ready) performHapticFeedback(ready ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.CLOCK_TICK);
-                    thread.hold(y0, reach(dx, dp)); dim(1 - 0.65f * Math.max(0, Math.min(1, dx / (ENOUGH * dp)))); go(quarter(time(y0)), ready ? "let go: something new" : "pull: something new");
+                    thread.arm(y0, reach(dx, dp)); dim(1 - 0.65f * Math.max(0, Math.min(1, dx / (ENOUGH * dp)))); go(quarter(time(y0)), ready ? "let go: something new" : "pull: something new");
                 }
                 invalidate(); return true;
             }

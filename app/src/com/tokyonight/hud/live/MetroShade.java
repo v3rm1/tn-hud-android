@@ -148,7 +148,7 @@ final class MetroShade {
         list.addView(nh);
         notes = new Threaded(c);
         notes.setPadding(notes.getPaddingLeft(), 0, 0, px(16));
-        notes.beside = new Threaded.Beside() { public void read(DayThread.Marks m) { for (int i = 0; i < notes.getChildCount(); i++) { View v = notes.getChildAt(i); if (v.getTag() instanceof float[]) { float[] f = (float[]) v.getTag(); m.add(v.getTop(), v.getBottom(), f[1], f[0]); } } } };      // each where it came in the day, the open one apart
+        notes.beside = new Threaded.Beside() { public void read(DayThread.Marks m) { for (int i = 0; i < notes.getChildCount(); i++) { View v = notes.getChildAt(i); if (v.getTag() instanceof float[]) { float[] f = (float[]) v.getTag(); m.add(v.getTop(), v.getBottom(), f[1], f[0]); if (f[1] == 1) hang(m, (ViewGroup) v, f[0]); } } } };      // each where it came in the day, the open one apart
         list.addView(notes);
         ScrollView sv = new ScrollView(c);
         sv.setVerticalScrollBarEnabled(false);
@@ -841,6 +841,14 @@ final class MetroShade {
         String g = gl.replaceFirst("^[^:]{1,24}:\\s*", "").replace("\u2026", "").toLowerCase(Locale.ROOT);
         for (String w : g.split("[^\\p{L}\\p{N}]+")) if (w.length() > 2 && !body.contains(w)) return false;
         return true;
+    }
+
+    /** what an open notification says further down and what can be done about it hangs off the thread, from under its app and time (DayThread.Tree) */
+    private void hang(DayThread.Marks m, ViewGroup r, float hour) {
+        if (r.getChildCount() < 2 || !(r.getChildAt(1) instanceof ViewGroup)) return; ViewGroup body = (ViewGroup) r.getChildAt(1); float from = r.getTop() + r.getChildAt(0).getTop() + ((ViewGroup) r.getChildAt(0)).getChildAt(((ViewGroup) r.getChildAt(0)).getChildCount() - 1).getBottom();
+        DayThread.Tree t = new DayThread.Tree(from, r.getBottom() + 6 * dp, (Threaded.ROOM + Threaded.LANE) * dp, notes.getPaddingLeft() + body.getLeft() - 8 * dp, hour < 0 ? Stage.trackCol(c) : DayThread.ink(hour));
+        for (int q = 0; q < body.getChildCount(); q++) if (body.getChildAt(q) instanceof ViewGroup) { ViewGroup it = (ViewGroup) body.getChildAt(q); for (int k = 1; k < it.getChildCount(); k++) { View x = it.getChildAt(k); float y = r.getTop() + body.getTop() + it.getTop() + (x.getTop() + x.getBottom()) / 2f; if (x.getHeight() > 0 && y > from + 16 * dp) t.at.add(y); } }
+        if (!t.at.isEmpty()) { t.from = Math.max(from, t.at.get(0) - 32 * dp); t.to = t.at.get(t.at.size() - 1) + 25 * dp; m.trees.add(t); }
     }
 
     /** one notification: its title, a line of its text; open, all of it and what can be done about it. A tap opens

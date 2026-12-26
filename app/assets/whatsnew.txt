@@ -1810,3 +1810,9 @@ The thread hangs loose on a free day and tight as the next event nears. The time
 Two fingers pull the thread apart: that part of the day in five-minute steps. Slide along it with one finger; a tap closes it. Two fingers on the ring still bring the map.
 Music from the phone's own library shows its real waveform, on the home, the lock and in the control centre, and its beats go down the thread. Streamed music keeps a plain line.
 Colours of apps are those of their icons: dock, messages, player, notifications.
+
+631
+Options and messages now hang off the thread like a version tree: a line leaves it below the name, runs beside what can be done, and comes back in. The thread itself stays straight while something hangs off it.
+Tap a row, or "more", and each option gets a line of its own to tap, in place, instead of a list popping up.
+Pull the thread aside and a new line comes out of it to your finger.
+The control centre's open notification and the player hang off its thread the same way.

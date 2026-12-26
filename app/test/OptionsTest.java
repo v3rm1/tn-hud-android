@@ -12,6 +12,7 @@ public class OptionsTest {
         is("a place to get to", Options.event(false, true, 30, 60, true, true), "[route, move, alarm before, odds, open]");
         is("on now", Options.event(false, true, -10, 20, true, false), "[15 min longer, open]");
         is("over", Options.event(true, true, -60, -30, true, true), "[open]");
+        { Options.Opts o = new Options.Opts(); Runnable r = new Runnable() { public void run() { } }; for (int i = 0; i < 8; i++) o.add("w" + i, r); int many = Options.rows(o, false), all = Options.rows(o, true); Options.Opts six = new Options.Opts(); for (int i = 0; i < 6; i++) six.add("w" + i, r); is("five and more, or all; never more for one", many + " " + all + " " + Options.rows(six, false), "6 8 6"); }
         is("another's calendar can't be moved", Options.event(false, false, 30, 60, false, false), "[alarm before, open]");
         float[] w = {50, 60, 70}; is("all fit, or some and more", Options.fit(w, 10, 30, 200) + " " + Options.fit(w, 10, 30, 199) + " " + Options.fit(w, 10, 30, 60), "3 2 0");
         Options.Opts o = new Options.Opts(); Runnable r = new Runnable() { public void run() { } }; o.add("reply", r); o.add("reply", r); o.add("open", null); o.add(" ", r); is("once, and only what does something", o.word, "[reply]");

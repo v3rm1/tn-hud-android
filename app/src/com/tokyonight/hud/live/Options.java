@@ -165,14 +165,26 @@ final class Options {
         x = 0; while (n < w.length && x + w[n] + gap + more <= room) { x += w[n] + gap; n++; } return n;
     }
 
-    /** the words from x along a line; hits: {RectF, Runnable, false} are added, where a finger does what */
-    static void draw(Canvas c, TextPaint tp, final MetroStart ms, final String title, final Opts o, float x, float base, float room, float size, int first, int rest, int alpha, float dp, ArrayList<Object[]> hits) {
+    /** the words from x along a line; hits: {RectF, Runnable, false} are added, where a finger does what; more1: what "more" does */
+    static void draw(Canvas c, TextPaint tp, final MetroStart ms, final String title, final Opts o, float x, float base, float room, float size, int first, int rest, int alpha, float dp, ArrayList<Object[]> hits, Runnable more1) {
         tp.setTypeface(MetroShade.regular); tp.setTextSize(size); tp.setTextAlign(android.graphics.Paint.Align.LEFT); float gap = 22 * dp; float[] w = new float[o.size()]; for (int i = 0; i < w.length; i++) w[i] = tp.measureText(o.word.get(i));
         final int n = Math.min(4, fit(w, gap, tp.measureText("more"), room)); boolean more = n < w.length; float at = x;
         for (int i = 0; i < n + (more ? 1 : 0); i++) {
             String s = i < n ? o.word.get(i) : "more"; float sw = tp.measureText(s); tp.setColor(HomeTimeline.withA(i == 0 ? first : rest, alpha)); c.drawText(s, at, base, tp);
-            Runnable r = i < n ? o.does.get(i) : new Runnable() { public void run() { list(ms, title, o, n); } };
+            Runnable r = i < n ? o.does.get(i) : more1 != null ? more1 : new Runnable() { public void run() { list(ms, title, o, n); } };
             hits.add(new Object[]{new RectF(at - gap / 2, base - 26 * dp, at + sw + gap / 2, base + 14 * dp), r, false}); at += sw + gap;
+        }
+    }
+
+    static final int SOME = 5, STEP = 34;
+    /** how many rows they take one under the other: the first few and "more", or (every) all */
+    static int rows(Opts o, boolean every) { return every || o.size() <= SOME + 1 ? o.size() : SOME + 1; }
+    /** one under the other, each STEP high, from top: what hangs off the thread (DayThread.Tree). grow: how much of it is out */
+    static void down(Canvas c, TextPaint tp, Opts o, boolean every, float x, float top, float room, float size, float k, int first, int rest, int alpha, float grow, float dp, ArrayList<Object[]> hits, Runnable all) {
+        int n = rows(o, every); tp.setTypeface(MetroShade.regular); tp.setTextSize(size); tp.setTextAlign(android.graphics.Paint.Align.LEFT);
+        for (int i = 0; i < n; i++) {
+            boolean more = n < o.size() && i == n - 1; float mid = top + (i + 0.5f) * STEP * k * dp, a = Math.max(0, Math.min(1, grow * (n + 1) - i)); tp.setColor(HomeTimeline.withA(i == 0 ? first : more ? Metro.DIM : rest, Math.round(alpha * a)));
+            c.drawText(Metro.shrink(tp, more ? o.size() - i + " more" : o.word.get(i), room), x, Metro.mid(tp, mid), tp); hits.add(new Object[]{new RectF(0, mid - STEP / 2f * k * dp, x + room, mid + STEP / 2f * k * dp), more ? all : o.does.get(i), false});
         }
     }
 

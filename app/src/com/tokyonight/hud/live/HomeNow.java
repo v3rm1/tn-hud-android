@@ -9,7 +9,7 @@ import android.view.ViewConfiguration;
 final class HomeNow extends HomeView {
     final MetroStart ms; final NowBlocks now = new NowBlocks(); private final float dp, sd; private float x0, y0; private boolean seeking;
 
-    HomeNow(MetroStart ms) { super(ms.l); this.ms = ms; dp = ms.dp; sd = Math.max(ms.sd, ms.dp); setClickable(true); }
+    HomeNow(MetroStart ms) { super(ms.l); this.ms = ms; dp = ms.dp; sd = Math.max(ms.sd, ms.dp); setClickable(true); now.grew = new Runnable() { public void run() { requestLayout(); invalidate(); } }; }
 
     private final Runnable tick = new Runnable() { public void run() { refresh(false); } };
 

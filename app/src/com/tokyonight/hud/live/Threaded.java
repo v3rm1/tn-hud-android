@@ -7,17 +7,20 @@ import android.widget.LinearLayout;
 
 /** A column that hangs on the day's thread (DayThread): the thread runs down its left, in the room the padding leaves. */
 class Threaded extends LinearLayout {
-    static final int ROOM = 32, AT = 10, TIME = 52;                           // dp: what the thread takes, where it runs, how far right of the times the names begin
+    static final int ROOM = 32, AT = 10, TIME = 52, LANE = 20;                          // dp: what the thread takes, where it runs, how far right of the times the names begin, where what belongs to a name runs down (Tree)
     interface Beside { void read(DayThread.Marks m); }             // what stands beside it now, in this view's pixels
 
     final DayThread thread = new DayThread(); final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); final float dp; Beside beside; android.view.View under; private boolean bare; float first = -1, last = -1;   // the hours of its ends; below 0: now, and bedtime. under: it begins below this one
 
     Threaded(Context c) { super(c); setOrientation(VERTICAL); dp = c.getResources().getDisplayMetrics().density; setPadding(Math.round(ROOM * dp), 0, 0, 0); setClipChildren(false); setClipToPadding(false); }
 
+    /** a tree beside a column of this: k, how much bigger the letters are */
+    static DayThread.Tree tree(float from, float to, int col, float dp, float k) { return new DayThread.Tree(from, to, (ROOM + LANE * k) * dp, (ROOM + (TIME - 8) * k) * dp, col); }
+
     @Override protected void dispatchDraw(Canvas c) {
         if (bare) { super.dispatchDraw(c); return; }
         DayThread.Marks m = new DayThread.Marks(); if (beside != null) beside.read(m); long now = System.currentTimeMillis();
-        if (thread.draw(c, p, AT * dp, under == null ? 0 : under.getBottom(), getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? Math.max(23, Math.min(24, DayThread.hour(now) + 0.5f)) : last, Motion.on(getContext()), dp, Motion.now())) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
+        if (thread.draw(c, p, AT * dp, under == null ? 0 : under.getBottom(), getHeight(), m, first < 0 ? DayThread.hour(now) : first, last < 0 ? Math.max(23, Math.min(24, DayThread.hour(now) + 0.5f)) : last, Motion.on(getContext()), dp, Motion.now())) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); } for (DayThread.Tree t : m.trees) if (t.grow < 1) postInvalidateOnAnimation();
         super.dispatchDraw(c);
     }
     /** without the thread and the room it takes */
