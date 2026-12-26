@@ -1,26 +1,15 @@
 package com.tokyonight.hud.live;
 
 import android.app.Activity;
-import android.app.WallpaperManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffXfermode;
-import android.graphics.RectF;
 import android.graphics.Rect;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -28,27 +17,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.AbsListView;
-import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
 
 import java.text.Collator;
@@ -60,15 +37,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * TN-HUD as a home app. The HUD itself is still drawn by the live wallpaper (one renderer, one set of data jobs);
- * this activity is a transparent shell over it that owns the touches:
- *   tap            -> forwarded to the wallpaper ("tnhud.tap") so HUD targets work exactly as before
- *   swipe left/right -> previous / next HUD tab ("tnhud.page")
- *   swipe up       -> the apps, by their letters along the thread (HomeApps)
- *   swipe down     -> notifications (left part of the screen) / quick settings (right part)
- *   long press     -> launcher menu
- * Swipe up / down, two-finger swipe down, double tap and the home button (while home) are remappable (Gestures).
- * Because the wallpaper is told a launcher is in front ("tnhud.launcher"), it ignores its own raw touches.
+ * TN-HUD as the home app: the home itself (MetroStart), the apps and how they open, the panel over it, and what the gestures do
+ * (Gestures; the touches themselves are read by the home). The lock screen is the wallpaper's (HudWallpaper); both run in one process
+ * and share HudSampler's data.
  */
 public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     static final int FG = 0xFFC0CAF5, COMMENT = 0xFF737AA2, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, LINE = 0xFF3B4261, BG = 0xF5000000,
@@ -81,7 +52,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     final Handler h = new Handler(Looper.getMainLooper());
 
     FrameLayout root;
-    View touch;
 
     static final class App {
         String label, sortKey, key; ComponentName cn; UserHandle user; boolean work; int launches; LauncherActivityInfo info; android.content.pm.ShortcutInfo pin;   // pin: another app's shortcut put on the home (Pins); cn and info are then that app's
@@ -111,13 +81,9 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         root = new FrameLayout(this);
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        touch = new GestureLayer(this);
-        root.addView(touch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         la.registerCallback(appsChanged, h);
         loadApps();
-        host = new android.appwidget.AppWidgetHost(this, 4711);
-        awm = android.appwidget.AppWidgetManager.getInstance(this);
         handleOpen(getIntent());
         applyLook();
     }
@@ -132,8 +98,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         super.onStart();
         Link.listen(linkL, true);
         if (Link.installed(this)) Link.send(this, "refresh", null, 0);
-        try { host.startListening(); } catch (Throwable ignored) { }
-        HudBus.listen(new HudBus.WidgetListener() { public void onWidgetRect(int[] r) { placeWidget(r); } });
     }
 
     /** memory back to Android when home leaves the screen: the map's still layer (a full-screen image, redrawn from the map on the next frame) */
@@ -153,8 +117,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     @Override protected void onStop() {
         Unfold.clear();
         Link.listen(linkL, false);
-        HudBus.listen(null);
-        try { host.stopListening(); } catch (Throwable ignored) { }
         super.onStop();
     }
 
@@ -190,7 +152,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         shadeBox.slideIn();
         ShadeService.panelShown(true);                              // the HUD status bar steps aside for the panel's own clock
         windowBlur(true);
-        if (wView != null) wView.setVisibility(View.GONE);
     }
 
     void closePanel() {
@@ -199,104 +160,9 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         final View box = shadeBox.box;
         shade.hideKeyboard(shade.view);
         shadeBox.slideOut(new Runnable() {
-            public void run() { box.setVisibility(View.GONE); placeWidget(lastRect); }
+            public void run() { box.setVisibility(View.GONE); }
         });
         windowBlur(false);
-    }
-
-    // ------------------------------------------------------------------ hosted widget (stage 3)
-    android.appwidget.AppWidgetHost host;
-    android.appwidget.AppWidgetManager awm;
-    android.appwidget.AppWidgetHostView wView;
-    int pendingId = -1;
-    static final int RC_BIND = 41, RC_CONFIGURE = 42;
-
-    /** move / show / hide the widget over the HUD's widget frame (rect in screen pixels, null = slot not on screen) */
-    int[] lastRect;
-
-    void placeWidget(int[] r) {
-        lastRect = r;
-        int id = sp.getInt("wgId", -1);
-        if (r == null || id < 0 || !hudPeek) { if (wView != null) wView.setVisibility(View.GONE); return; }
-        android.appwidget.AppWidgetProviderInfo info = awm.getAppWidgetInfo(id);
-        if (info == null) { sp.edit().remove("wgId").remove("wgLabel").apply(); return; }
-        if (wView == null || wView.getAppWidgetId() != id) {
-            if (wView != null) root.removeView(wView);
-            wView = host.createView(getApplicationContext(), id, info);
-            wView.setAppWidget(id, info);
-            root.addView(wView, 1);                               // above the gesture layer
-        }
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(r[2] - r[0], r[3] - r[1]);
-        lp.leftMargin = r[0]; lp.topMargin = r[1];
-        wView.setLayoutParams(lp);
-        wView.setVisibility(View.VISIBLE);
-        int wd = Math.round((r[2] - r[0]) / dp), hd = Math.round((r[3] - r[1]) / dp);
-        try { wView.updateAppWidgetSize(null, wd, hd, wd, hd); } catch (Throwable ignored) { }
-    }
-
-    void pickWidget() {
-        final List<android.appwidget.AppWidgetProviderInfo> L = awm.getInstalledProviders();
-        final android.content.pm.PackageManager pm = getPackageManager();
-        Collections.sort(L, new Comparator<android.appwidget.AppWidgetProviderInfo>() {
-            public int compare(android.appwidget.AppWidgetProviderInfo a, android.appwidget.AppWidgetProviderInfo b) {
-                return wLabel(a, pm).compareToIgnoreCase(wLabel(b, pm));
-            }
-        });
-        String[] names = new String[L.size()];
-        for (int i = 0; i < names.length; i++) names[i] = wLabel(L.get(i), pm);
-        glass().list("Widget for the HUD slot", names, -1, new Glass.Pick() {
-            public void on(int w) { bindWidget(L.get(w)); }
-        }).show();
-    }
-
-    String wLabel(android.appwidget.AppWidgetProviderInfo i, android.content.pm.PackageManager pm) {
-        String app;
-        try { app = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(i.provider.getPackageName(), 0))); } catch (Exception e) { app = i.provider.getPackageName(); }
-        String w = String.valueOf(i.loadLabel(pm));
-        return app.equals(w) ? app : app + " \u00B7 " + w;
-    }
-
-    void bindWidget(android.appwidget.AppWidgetProviderInfo info) {
-        removeWidget();
-        pendingId = host.allocateAppWidgetId();
-        sp.edit().putString("wgLabelPending", wLabel(info, getPackageManager()).toUpperCase(Locale.ROOT)).apply();
-        if (awm.bindAppWidgetIdIfAllowed(pendingId, info.provider)) configureWidget(info);
-        else {
-            Intent i = new Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND)
-                    .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, pendingId)
-                    .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider);
-            try { startActivityForResult(i, RC_BIND); } catch (Exception e) { host.deleteAppWidgetId(pendingId); pendingId = -1; }
-        }
-    }
-
-    void configureWidget(android.appwidget.AppWidgetProviderInfo info) {
-        if (info.configure != null) {
-            try { host.startAppWidgetConfigureActivityForResult(this, pendingId, 0, RC_CONFIGURE, null); return; }
-            catch (Throwable t) { /* no configure screen reachable: use as is */ }
-        }
-        commitWidget();
-    }
-
-    void commitWidget() {
-        sp.edit().putInt("wgId", pendingId).putString("wgLabel", sp.getString("wgLabelPending", "WIDGET")).apply();
-        pendingId = -1;
-        command("tnhud.launcher", 0, 0, 1);                       // the wallpaper re-reads prefs and redraws the slot
-    }
-
-    void removeWidget() {
-        int id = sp.getInt("wgId", -1);
-        if (id >= 0) { try { host.deleteAppWidgetId(id); } catch (Throwable ignored) { } }
-        sp.edit().remove("wgId").remove("wgLabel").apply();
-        if (wView != null) { root.removeView(wView); wView = null; }
-        command("tnhud.launcher", 0, 0, 1);
-    }
-
-    @Override protected void onActivityResult(int rc, int res, Intent data) {
-        super.onActivityResult(rc, res, data);
-        if (pendingId < 0) return;
-        if (res != RESULT_OK) { host.deleteAppWidgetId(pendingId); pendingId = -1; return; }
-        if (rc == RC_BIND) configureWidget(awm.getAppWidgetInfo(pendingId));
-        else if (rc == RC_CONFIGURE) commitWidget();
     }
 
     static boolean rebound;
@@ -333,11 +199,9 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         resumed = true; Carry.home = true; Carry.sync();
         Unfold.back(this);                                         // a page that grew out of a row folds back into it
         Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
-        command("tnhud.launcher", 0, 0, 1);
         applyLook();
         if (start != null && start.view.getVisibility() == View.VISIBLE) Boot.maybe(this, root);   // the first unlock of the day: the morning boot
         if (start != null) start.view.post(new Runnable() { public void run() { if (start != null) start.bootFx(); } });   // the home boots in
-        h.postDelayed(new Runnable() { public void run() { command("tnhud.launcher", 0, 0, 1); sendCovered(); } }, 400);   // window token may not exist yet
     }
 
     App holdApp;
@@ -366,7 +230,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         resumed = false; Carry.home = false; Carry.sync();
         try { HomeSeen.mark(this); } catch (Throwable ignored) { }   // what the home shows now is what you have seen
         if (start != null) start.sensors(false);
-        command("tnhud.launcher", 0, 0, 0);
         super.onPause();
     }
 
@@ -387,7 +250,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (panelOpen()) closePanel();
         else if (start != null && HomeThread.of(start) != null && HomeThread.of(start).listing()) HomeThread.of(start).apps(false);
         else if (start != null && start.homeView instanceof HomeTimeline && ((HomeTimeline) start.homeView).about != null) ((HomeTimeline) start.homeView).about(null);
-        else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
         else if (start != null && start.sysOpen()) start.closeSys();
         else if (resumed && hasWindowFocus() && (i.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0) run(Gestures.HOME_PRESS);   // already home
@@ -411,7 +273,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (panelOpen()) closePanel();
         else if (start != null && HomeThread.of(start) != null && HomeThread.of(start).listing()) HomeThread.of(start).apps(false);
         else if (start != null && start.homeView instanceof HomeTimeline && ((HomeTimeline) start.homeView).about != null) ((HomeTimeline) start.homeView).about(null);
-        else if (hudPeek) peekHud(false);
         else if (Cyber.closeTop()) { }
         else if (start != null && start.sysOpen()) start.closeSys();
     }
@@ -421,89 +282,11 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         super.onDestroy();
     }
 
-    void command(String action, int x, int y, int z) {
-        try {
-            View d = getWindow().getDecorView();
-            if (d.getWindowToken() != null) WallpaperManager.getInstance(this).sendWallpaperCommand(d.getWindowToken(), action, x, y, z, null);
-        } catch (Throwable ignored) { }
-    }
-
-    // ------------------------------------------------------------------ gestures on the HUD
-    final class GestureLayer extends View {
-        float x0, y0; long t0; boolean longFired, two;
-        float lastTapX, lastTapY; long lastTapT;
-        final android.graphics.Path trail = new android.graphics.Path();
-        final android.graphics.Paint tp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        float trailA;
-        final Runnable fade = new Runnable() { public void run() {
-            trailA -= 0.08f;
-            if (trailA > 0) { invalidate(); postDelayed(this, 16); } else { trailA = 0; trail.reset(); invalidate(); }
-        } };
-
-        @Override protected void onDraw(android.graphics.Canvas c) {
-            if (trailA <= 0 || !sp.getBoolean("lnTrail", true)) return;
-            tp.setStyle(android.graphics.Paint.Style.STROKE); tp.setStrokeCap(android.graphics.Paint.Cap.ROUND); tp.setStrokeJoin(android.graphics.Paint.Join.ROUND);
-            tp.setColor(CYAN); tp.setAlpha((int) (60 * trailA)); tp.setStrokeWidth(14 * dp); c.drawPath(trail, tp);
-            tp.setAlpha((int) (230 * trailA)); tp.setStrokeWidth(3 * dp); c.drawPath(trail, tp);
-        }
-
-        final int slop = ViewConfiguration.get(HudLauncher.this).getScaledTouchSlop();
-        final Runnable longPress = new Runnable() { public void run() { longFired = true; performHapticFeedback(0); launcherMenu(); } };
-
-        GestureLayer(Context c) { super(c); }
-
-        @Override public boolean onTouchEvent(MotionEvent e) {
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    x0 = e.getRawX(); y0 = e.getRawY(); t0 = e.getEventTime(); longFired = false; two = false;
-                    removeCallbacks(fade);
-                    trail.reset(); trail.moveTo(e.getX(), e.getY()); trailA = 0;
-                    postDelayed(longPress, ViewConfiguration.getLongPressTimeout() + 150);
-                    return true;
-                case MotionEvent.ACTION_POINTER_DOWN:
-                    two = true; removeCallbacks(longPress);
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > slop) removeCallbacks(longPress);
-                    if (!two) {
-                        for (int k = 0; k < e.getHistorySize(); k++) trail.lineTo(e.getHistoricalX(k), e.getHistoricalY(k));
-                        trail.lineTo(e.getX(), e.getY());
-                        if (Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > slop) { trailA = 1; invalidate(); }
-                    }
-                    return true;
-                case MotionEvent.ACTION_UP: {
-                    removeCallbacks(longPress);
-                    if (longFired) return true;
-                    float dx = e.getRawX() - x0, dy = e.getRawY() - y0, ad = 48 * dp;
-                    if (trailA > 0) postDelayed(fade, 260);
-                    if (two) {
-                        if (dy > ad && Math.abs(dy) > 1.4f * Math.abs(dx)) run(Gestures.TWO_DOWN);
-                    } else if (Math.hypot(dx, dy) < slop * 1.5f && e.getEventTime() - t0 < 400) {
-                        boolean dbl = Gestures.get(sp, Gestures.DOUBLE_TAP) != Gestures.NONE && e.getEventTime() - lastTapT < 320
-                                && Math.hypot(x0 - lastTapX, y0 - lastTapY) < 48 * dp;
-                        if (dbl) { lastTapT = 0; run(Gestures.DOUBLE_TAP); }
-                        else { lastTapT = e.getEventTime(); lastTapX = x0; lastTapY = y0; command("tnhud.tap", (int) x0, (int) y0, 0); }
-                    } else if (Math.abs(dy) > ad && Math.abs(dy) > 1.4f * Math.abs(dx)) {
-                        if (dy < 0) run(Gestures.SWIPE_UP);
-                        else run(x0 > getResources().getDisplayMetrics().widthPixels * 0.6f ? Gestures.DOWN_RIGHT : Gestures.DOWN_LEFT);
-                    } else if (Math.abs(dx) > ad && Math.abs(dx) > 1.4f * Math.abs(dy)) {
-                        command("tnhud.page", 0, 0, dx < 0 ? 1 : -1);
-                    }
-                    return true;
-                }
-                case MotionEvent.ACTION_CANCEL:
-                    removeCallbacks(longPress);
-                    return true;
-            }
-            return true;
-        }
-    }
-
     /** run the action mapped to a gesture */
     void run(String gesture) { runAction(Gestures.get(sp, gesture), Gestures.app(sp, gesture)); }
 
     void runAction(int a, String appKey) {
-        if (a != Gestures.NONE) touch.performHapticFeedback(1);
+        if (a != Gestures.NONE) root.performHapticFeedback(1);
         switch (a) {
             case Gestures.DRAWER: showApps(); break;
             case Gestures.NOTIFICATIONS: statusBar(false); break;
@@ -513,7 +296,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 try { startActivity(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
                 catch (Exception ignored) { }
                 break;
-            case Gestures.NEXT_TAB: command("tnhud.page", 0, 0, 1); break;
+            case Gestures.NEXT_TAB: if (start != null) start.setHomeView((HomeViews.of(this) + 1) % HomeViews.NAMES.length); break;
             case Gestures.HUD_SETTINGS: openSettings(); break;
             case Gestures.HUD_NOTIFICATIONS: openPanel(); break;
             case Gestures.COMMAND_LINE: new Rofi(this, "").show(); break;
@@ -556,24 +339,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     }
 
     Glass glass() { return new Glass(this, true, mono, true); }
-
-    void launcherMenu() {
-        final boolean hasW = sp.getInt("wgId", -1) >= 0;
-        final String[] items = hasW ? new String[]{"HUD settings", "Choose widget\u2026", "Remove widget", "Home app", "Android settings"}
-                : new String[]{"HUD settings", "Choose widget\u2026", "Home app", "Android settings"};
-        glass().list(null, items, -1, new Glass.Pick() {
-            public void on(int w) {
-                String it = items[w];
-                try {
-                    if (it.startsWith("HUD")) openSettings();
-                    else if (it.startsWith("Choose")) pickWidget();
-                    else if (it.startsWith("Remove")) removeWidget();
-                    else if (it.startsWith("Home")) startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS));
-                    else startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
-                } catch (Exception ignored) { }
-            }
-        }).show();
-    }
 
     /** the apps by their letters, on the thread; without one (the terminal alone) the search bar */
     void showApps() { HomeThread th = start == null ? null : HomeThread.of(start); if (th != null) th.apps(true); else new Rofi(this, "").show(); }
@@ -681,7 +446,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (rc == RC_TERMUX) { if (rofi != null) rofi.refresh(); return; }
         super.onRequestPermissionsResult(rc, p, r);
     }
-
 
     boolean hidden(App a) { return sp.getBoolean("lh_" + a.key, false); }
 
@@ -886,7 +650,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (s == null) return "launcher";
         return "start: " + HomeViews.NAMES[HomeViews.of(this)].toLowerCase(Locale.ROOT);
     }
-    boolean hudPeek;
 
     /** shows or hides the start screen for the current look; called on create and on every resume */
     void applyLook() {
@@ -894,34 +657,12 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         {
             if (start == null) {
                 start = new MetroStart(this);
-                root.addView(start.view, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                root.addView(start.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
-            start.view.setVisibility(hudPeek ? View.GONE : View.VISIBLE);
+            start.view.setVisibility(View.VISIBLE);
             start.refresh();
-            start.sensors(resumed && !hudPeek);
-            sendCovered();
-            if (!hudPeek && wView != null) wView.setVisibility(View.GONE);
+            start.sensors(resumed);
         }
     }
-
-    /** Metro look: hide the start screen so the HUD (and its gestures) is reachable; home or back brings it back */
-    void peekHud(boolean on) {
-        if (start == null) return;
-        hudPeek = on;
-        sendCovered();
-        start.sensors(!on);
-        final View v = start.view;
-        if (on) {
-            v.animate().alpha(0f).setDuration(140).withEndAction(new Runnable() { public void run() { v.setVisibility(View.GONE); v.setAlpha(1f); placeWidget(lastRect); } }).start();
-        } else {
-            v.setAlpha(0f); v.setVisibility(View.VISIBLE);
-            v.animate().alpha(1f).setDuration(140).start();
-            start.refresh();
-            if (wView != null) wView.setVisibility(View.GONE);
-        }
-    }
-
-    /** tells the wallpaper whether the opaque start screen hides it (it then stops redrawing the HUD) */
-    void sendCovered() { command("tnhud.covered", 0, 0, start != null && !hudPeek ? 1 : 0); }
 
 }

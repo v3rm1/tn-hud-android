@@ -1,7 +1,6 @@
 package com.tokyonight.hud.live;
 
 import android.content.SharedPreferences;
-import android.media.AudioManager;
 import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -17,7 +16,6 @@ import android.os.SystemClock;
 import android.service.wallpaper.WallpaperService;
 import android.view.Surface;
 import android.view.SurfaceHolder;
-import java.util.Calendar;
 
 /**
  * State machine:
@@ -162,9 +160,7 @@ public class HudWallpaper extends WallpaperService {
         @Override public void onVisibilityChanged(boolean v) {
             visible = v;
             if (v) { if (!isPreview()) s.host = this; s.acquire("wallpaper"); } else s.release("wallpaper");   // the data runs while this engine (the lock screen) shows
-            if (!v && !isPreview()) HudBus.widget(null);
             if (!v) s.setPassive(false);                            // re-registered by prefs() on the next refresh
-            if (v && zoom < 0.02f) drawerOpen = false;            // back on home after an app (launched from the drawer or not)
             if (!v) {
                 h.removeCallbacks(tick);
                 s.setSensors(false);
@@ -186,36 +182,6 @@ public class HudWallpaper extends WallpaperService {
             if (!isPreview() && "android.wallpaper.keyguardgoingaway".equals(action) && mode == HudRenderer.LOCKED) startUnlock();
             return super.onCommand(action, x, y, z, extras, resultRequested);
         }
-
-        long pageAt = -100000, tapAt = -100000, lastTapUp, pendAt, pendArg;
-        int lastTapX, lastTapY, pendAct = -1;
-        boolean cmdTap, launcherMode, launcherCovered; long launcherAt;
-
-        int offPages = 1, offPage, vPage;
-        float tdx, tdy; long tdt;
-
-
-        /** raw touches reach the wallpaper on most launchers; used for the tab bar only (icons may sit over other panels) */
-        /**
-         * Android hands the wallpaper every touch on a window that shows it, and One UI's app drawer does,
-         * so a tap on an app in the drawer would also hit the HUD underneath. There is no "drawer open" API,
-         * so follow the gestures: swipe up on home opens the drawer; swipe down, back (edge swipe), the home
-         * gesture (from the bottom edge), leaving and returning to home, or the launcher zooming the
-         * wallpaper back to 0 close it.
-         */
-        boolean drawerOpen; float zoom;
-        float drawerScroll;                                      // estimated scroll of the vertical app list, px (0 = top)
-        float vy; long lastMoveT; float lastMoveY;
-
-        boolean drawerByZoom;
-
-
-
-
-
-
-
-
 
         @Override public void onSurfaceChanged(SurfaceHolder sh, int format, int w, int hgt) {
             super.onSurfaceChanged(sh, format, w, hgt);
@@ -246,9 +212,6 @@ public class HudWallpaper extends WallpaperService {
                 if (m == HudRenderer.UNLOCKING) { mode = HudRenderer.STATIC; m = mode; s.mode = mode; }   // no HUD unlock reveal: straight to the backdrop
                 delay = m == HudRenderer.LOCKED ? lockLive(now) : -1;   // the backdrop is one still frame
             }
-            d.pageAnim = Math.min(1f, (now - pageAt) / 450f);
-            d.tapAnim = Math.min(1f, (now - tapAt) / 250f);
-            if (m == HudRenderer.STATIC && (d.pageAnim < 1f || d.tapAnim < 1f)) delay = 16;        // 60 fps only during transitions
             if ((m != HudRenderer.STATIC && m != HudRenderer.LOCKED) || !visible) { s.setSensors(false); }
             render(m, now - t0, u);
             if (visible && delay >= 0) h.postDelayed(tick, delay);

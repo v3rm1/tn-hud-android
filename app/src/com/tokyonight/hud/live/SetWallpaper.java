@@ -11,7 +11,6 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -30,15 +29,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Locale;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 /**
  * Settings, built to Material 3 specs with framework views only (no AndroidX):
@@ -654,7 +647,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
     private void homeAppCard() {
-        LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), swipe left / right changes tabs, swipe up brings the apps, by their letters, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
+        LinearLayout cln = card("Home app", "Use the HUD as your home app: it owns the touches (no icons in the way), a swipe up from the shortcuts under it brings the apps, by their letters, long-press for the menu. The lock screen stays the live wallpaper, so keep TN-HUD set as wallpaper too.");
         final TextView lnState = text("", 14, onSurfaceVar, true);
         cln.addView(lnState);
         onResumeHooks.add(new Runnable() { public void run() {
@@ -730,7 +723,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
 
     private void gesturesCard() {
         // ---- gestures
-        LinearLayout cgs = card("Gestures", "Swipes down from the top of start, and home pressed on start. Notifications and quick settings open Android's own panels where the phone allows it.");
+        LinearLayout cgs = card("Gestures", "Swipes down from the top of start, a swipe up from the shortcuts at its foot, and home pressed on start. Notifications and quick settings open Android's own panels where the phone allows it.");
         cgs.addView(text("NFC scenes", 16, onSurface, true));
         cgs.addView(body("Write a cheap NFC sticker and touch it to run a scene. Bedside: Do Not Disturb until the alarm, night mode and the alarm check (touch again in the morning to undo). Front door: what you usually carry that isn't with you, when to leave, open to-dos. Desk: 90 minutes of focus and the work tab (touch again to end). Search \u201cscene bed\u201d runs one without a tag."));
         for (int sc = 0; sc < Scenes.NAMES.length; sc++) {
@@ -743,7 +736,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             pickAction("Which page or action?", new Glass.Pick() { public void on(int k) {
                 startActivity(new Intent(SetWallpaper.this, Scenes.Write.class).putExtra("act", Actions.ALL[k].id)); } });
         } }));
-        for (int gi : new int[]{1, 2, 5}) cgs.addView(gestureItem(gi));   // the ones start uses: down left, down right, home
+        for (int gi = 0; gi < Gestures.KEYS.length; gi++) cgs.addView(gestureItem(gi));
     }
 
     private void lockPage(FrameLayout host) {

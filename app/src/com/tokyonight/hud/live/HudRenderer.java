@@ -2,10 +2,8 @@ package com.tokyonight.hud.live;
 
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
-import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -142,7 +140,7 @@ public final class HudRenderer {
         public int skySel = -1; public long skySelUntil;
         public long lockFrameMs = 1000;                       // frame time the Metro lock screen asks for (flips: ~40 ms)
         public boolean launcherMode; public String widgetLabel;                                // favourites bar removed: modules use its space, readouts at the bottom                      // overlay opacity at full night dimming, 0.3 .. 0.7
-        public float pageAnim = 1f, tapAnim = 1f;
+        
         public boolean virtualPages;
         /** [0] single page, [1..3] tabs; columns = MOD_* */
         public final boolean[][] mods = {
@@ -193,38 +191,12 @@ public final class HudRenderer {
         double mins = d.wallMs / 60000.0;  // burn-in drift, ±6 units, ~45 min period
         c.translate((float) (6 * Math.sin(mins / 7.0)) * s, (float) (6 * Math.cos(mins / 11.0)) * s);
         scene(c, mode, clock, u, d);
-        float a = glitchAmt(mode, clock, u);
-        if (mode == LOCKED && d.alertLeft > 0 && (clock / 120) % 3 == 0) a = Math.max(a, 0.6f);
-        if (mode == STATIC && d.pageAnim < 0.3f) a = Math.max(a, 0.55f * (1 - d.pageAnim / 0.3f));
-        if (mode == STATIC && d.tapAnim < 1f) a = Math.max(a, 0.3f * (1 - d.tapAnim));
-        if (a > 0 && !(metro(d) && mode != STATIC)) glitch(c, mode, clock, u, d, a);   // Metro: no glitch, the curtain just slides
         c.restore();
     }
-
-    // ---- tap targets (design units), refreshed on every dashboard draw
-    public static final int HIT_NONE = 0, HIT_SKY = 1, HIT_DIAL = 2, HIT_CLOCK = 3, HIT_MOTION = 4, HIT_CAL = 5, HIT_TAB0 = 10;
-
-    /** px, py in surface pixels */
-    // generic tap targets: {x0, y0, x1, y1, action} in design units + a long argument; last added wins
-    private final java.util.ArrayList<float[]> taps = new java.util.ArrayList<float[]>();
-    private float tdy;                                          // vertical offset of the block being drawn
-    public long hitArg;
-    public static final int A_SKYMODE = 20, A_CALVIEW = 21, A_UTC = 22, A_CLOCKAPP = 23, A_WX = 24, A_BATT = 25, A_STORAGE = 26,
-            A_DEVCARE = 27, A_BT = 28, A_NET = 29, A_EVENT = 30, A_DAY = 31, A_NEWEVENT = 32, A_SEARCH = 33, A_VOICE = 34,
-            A_MEMCLEAN = 35, A_TASKDONE = 36, A_TASKADD = 37, A_TASKSAPP = 38, A_NOTE_NEW = 39, A_KEEP_NEW = 40, A_NOTES_APP = 41,
-            A_KEEP_APP = 42, A_MEDIA_PREV = 43, A_MEDIA_PLAY = 44, A_MEDIA_NEXT = 45, A_MUSIC_APP = 46, A_SHORTCUT = 47, A_SKYOBJ = 48;
-
-
-    /** px, py in surface pixels; returns the action (HIT_NONE if nothing) and sets hitArg */
-
-
 
     // ---- header font: JetBrains Mono (SIL OFL 1.1), clock in the hologram style
     private Typeface clockTf;
     public void setClockTypeface(Typeface t) { clockTf = t; }
-
-
-
 
     // ---- star catalogue (ra, dec J2000 deg; V mag; B-V) + constellation polylines
     private float[] stRa, stDec, stMag, stBv;
@@ -248,32 +220,6 @@ public final class HudRenderer {
 
     private void scene(Canvas c, int mode, long clock, float u, Data d) {
         if (mode == LOCKED && metro(d)) lockPainter.draw(c, clock, d);   // the one lock; anything else is the black backdrop
-    }
-
-    private float glitchAmt(int mode, long clock, float u) {
-        if (mode == LOCKED) return (clock % 7000) < 140 ? 0.5f : 0f;
-        if (mode == UNLOCKING) {
-            if (u < 260) return 1f - u / 520f;
-            if (u > 640 && u < 780) return 0.7f;
-            if (u > 950 && u < 1050) return 0.4f;
-        }
-        return 0f;
-    }
-
-    private void glitch(Canvas c, int mode, long clock, float u, Data d, float amt) {
-        Random r = new Random((clock / 50) * 7919L + (long) (u / 50));
-        int n = 3 + r.nextInt(4);
-        for (int i = 0; i < n; i++) {
-            float y = r.nextFloat() * H, hh = 8 + r.nextInt(90), dx = (r.nextFloat() * 2 - 1) * 80 * amt;
-            c.save();
-            c.clipRect(-20 * s, y * s, pw + 20 * s, (y + hh) * s);
-            c.drawColor(BLACK);
-            c.translate(dx * s, 0);
-            scene(c, mode, clock, u, d);
-            c.restore();
-            fill(alpha(i % 2 == 0 ? RED : CYAN, 0.6f * amt));
-            rect(c, -20, y, W + 20, y + 3);
-        }
     }
 
     // ---------------------------------------------------------------- scenes
@@ -430,7 +376,6 @@ public final class HudRenderer {
         addT(lab, d.calT[0] == null || d.calT[0].isEmpty() ? "(NO TITLE)" : d.calT[0].toUpperCase(Locale.US), col);
     }
 
-
     private static String ago(long ms) {
         long m = Math.max(0, ms / 60000);
         if (m < 60) return m + "M";
@@ -452,12 +397,7 @@ public final class HudRenderer {
     public static final int MOD_CLOCK = 0, MOD_WX = 1, MOD_DEV = 2, MOD_SKY = 3, MOD_SEN = 4, MOD_CAL = 5, MOD_SEARCH = 6,
             MOD_TODO = 7, MOD_NOTES = 8, MOD_MUSIC = 9, MOD_WIDGET = 10, NMOD = 11;
 
-
     // ---- hosted widget slot: the launcher places a real app widget over this frame (rect handed over in pixels)
-
-
-
-
 
     /** concept "fieldset": square border, label notched into the top edge (e.g. "htop --mini"); returns the label's right edge */
     private float fieldset(Canvas c, float x0, float y0, float x1, float y1, String label, String sub, int col) {
@@ -477,31 +417,9 @@ public final class HudRenderer {
         return e;
     }
 
-
-
-
-
-
-
-
-
     // ---- tapped sky object: rise / highest / set over the next 24 h, current position
 
-
-
-
-
     // ---------------------------------------------------------------- calendar module
-
-
-
-
-
-
-
-
-
-
 
     static String wmo(int code) {
         switch (code) {
@@ -528,7 +446,6 @@ public final class HudRenderer {
         }
     }
 
-
     private String fit(String t, float size, float maxw) {
         if (tw(t, size) <= maxw) return t;
         int n = t.length();
@@ -539,22 +456,11 @@ public final class HudRenderer {
     // ---------------------------------------------------------------- sky now
     private long sRise, sSet, sRise2, mRise, mSet, dayLen = -1, dayDelta, nxDay;
 
-
-
-
     private String hm(Data d, long ms) {
         Calendar c = Calendar.getInstance(); c.setTimeInMillis(ms);
         int h = c.get(Calendar.HOUR_OF_DAY), m = c.get(Calendar.MINUTE);
         return d.h24 ? (Metro.d2(h) + ":" + Metro.d2(m)) : String.format(Locale.US, "%d:%02d%s", (h + 11) % 12 + 1, m, h < 12 ? "A" : "P");
     }
-
-
-
-
-
-
-
-
 
     // ---------------------------------------------------------------- parts
     private int frameCol = ACCENT;
@@ -567,7 +473,6 @@ public final class HudRenderer {
         poly(c, false, M, b - k, M, b, M + k, b);
         poly(c, false, W - M - k, b, W - M, b, W - M, b - k);
     }
-
 
     // ---------------------------------------------------------------- helpers
     private void bar(Canvas c, float x0, float y, float frac, int col) { bar(c, x0, y, frac, col, 40); }

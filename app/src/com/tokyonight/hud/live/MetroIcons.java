@@ -16,7 +16,6 @@ import java.util.HashMap;
  * Colours are computed on first use and shared by the drawer, start screen, panel and lock screen.
  */
 final class MetroIcons {
-    static final class Art { int colour; }
 
     private static final HashMap<String, Integer> colours = new HashMap<String, Integer>();
     private static volatile boolean diskLoaded;

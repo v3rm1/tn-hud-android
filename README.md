@@ -51,6 +51,7 @@ One look, everywhere (since 622 and 623): the day as a thread. Every screen has 
 - Pick a region (search, a gesture, "pick" in the thread over an app, or "tnhud run region"): the screen stands still; draw a box to copy, translate or ask about its text, to copy or share its picture, or hold the box and drag it into an app. A touch takes the colour there. Banks and password managers are left out (Android 11)
 - Rules in the vault (Settings, the Obsidian section; off by default): the "when..." rules and the app rules as lines in phone/Rules.md, such as "- when I arrive at home, bedside" and "- YouTube: 120 Hz, screen on". Changes there hold on the phone after the next sync, and the other way round; your own words in the file stay. A line that can't be read is reported and changes nothing
 - Workspaces in the app switcher: open apps you go back and forth between stand on one branch, named at the left. A tap on the name opens or closes them all, or keeps them under a name such as "trip"; a kept one stays in the list when its apps are closed, and a tap opens them again. Hold an app to put it into a kept one or take it out. Worked out on the phone from Android's usage record
+- Swipe up from the shortcuts under the home for the apps by their letters; what it does can be changed (Settings, Gestures)
 - Below the ring the home has the thread or the terminal (all the view's figures as rows): a tap on the bright view's name swaps them and it stays so, also Settings › Home › Terminal below the ring. The lock has the ring, what plays and the terminal (LockClean).
 - What runs its course has one straight line under it, bright as far as it has come: a track (a finger along it seeks), a charge, a timer.
 - A charge that would run out before bed is said on top only at 30 % or less, or when it would be flat within three hours.
@@ -550,7 +551,7 @@ app/
     SpaceWx.java         NOAA SWPC feeds, aurora verdict
     Alerts*.java         notifications, periodic job, pass alarms
     Link*.java           receives the companion's state, sends it commands
-    HudBus.java          in-process hand-off between the wallpaper and the launcher (widget slot)
+    HudBus.java          the phone's data, shared by the lock's wallpaper and the home
     Gestures.java        gesture / action mapping
     Backup.java, Shortcuts.java
   res/, assets/          resources, fonts (JetBrains Mono), packed star catalogue

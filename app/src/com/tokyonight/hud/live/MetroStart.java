@@ -5,8 +5,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.SystemClock;
@@ -366,6 +364,7 @@ final class MetroStart {
                 case MotionEvent.ACTION_UP: {
                     removeCallbacks(hold);
                     if (held) return true;
+                    if (y0 - e.getY() > 40 * dp && y0 - e.getY() > 1.4f * Math.abs(e.getX() - x0)) { l.run(Gestures.SWIPE_UP); return true; }
                     if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(l).getScaledTouchSlop() * 2) return true;   // moved: not a tap
                     go(zone(x0));
                     return true;

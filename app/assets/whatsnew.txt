@@ -1960,3 +1960,7 @@ Hold an app to put it into a kept workspace or take it out.
 Searching for an app now brings up only a search bar, just above the keyboard. What is found hangs off the thread over it, the best next to the bar. Enter opens that one.
 The old app drawer is gone, with its icons, icon packs, groups and badges. Swipe up, or "apps" under the home, brings the letters along the thread.
 Hold an app you found for its menu. Type "hidden" to see the apps you hid and show them again.
+
+666
+Fixed: swipe up. The old swipe up never reached the home. Now a swipe up that starts on the shortcuts under the home brings the apps, and Settings, Gestures can give it something else to do.
+Removed: the old HUD behind the home and its widget slot, which nothing could open any more.
