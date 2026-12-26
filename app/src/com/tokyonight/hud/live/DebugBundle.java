@@ -53,6 +53,7 @@ final class DebugBundle {
             StringBuilder d = new StringBuilder(diag).append("\n\n");
             long cr = sp.getLong("crAt", 0);
             d.append("Crashes    ").append(sp.getInt("crN", 0)).append(cr == 0 ? "" : ", last " + new java.util.Date(cr) + ": " + sp.getString("crWhat", "?")).append('\n');
+            d.append("Closed     ").append(Exits.told(sp)).append('\n');
             d.append("Device     ").append(android.os.Build.MODEL).append(" · Android ").append(android.os.Build.VERSION.RELEASE).append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
             d.append("Font scale ").append(a.getResources().getConfiguration().fontScale).append('\n');
             put(z, "diagnostics.txt", d.toString().getBytes("UTF-8"));

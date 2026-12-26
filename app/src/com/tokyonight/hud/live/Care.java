@@ -200,6 +200,7 @@ final class Care {
         int n = p.getInt("crN", 0);
         StringBuilder b = new StringBuilder();
         b.append(n == 0 ? "No crashes caught" : n + " crash" + (n == 1 ? "" : "es") + ", last " + new java.text.SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(new java.util.Date(p.getLong("crAt", 0))) + ": " + p.getString("crWhat", ""));
+        String ex = Exits.told(p); if (!ex.isEmpty()) b.append('\n').append(ex);
         int hl = p.getInt("crHealLink", 0);
         if (hl > 0) b.append("\nTN-HUD Link woken ").append(hl).append(hl == 1 ? " time" : " times");
         return b.toString();

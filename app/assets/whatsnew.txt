@@ -1861,3 +1861,7 @@ Every way to the old switcher brings it out: sideways along the status bar, swip
 642
 The thread is straight now and never bends. It lives by light instead: a glow beside what matters, slow breathing on a free day, a light that starts where you touch it and runs to both ends and back.
 What hangs off it are leaves: the line turns off, reaches each option and ends in the last one. It no longer runs back into the thread. This is the same on the home, in the control centre, in pop-ups and in the switcher.
+
+643
+A changed event or a call shows within a second, and uses less battery: the calendar, the calls and the contacts now say when they change. The calendar used to be read twice every five seconds.
+If Android closes TN-HUD (memory, a freeze, a native crash), the reason now stands in the log and in Diagnostics.

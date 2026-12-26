@@ -148,6 +148,7 @@ final class HudSampler {
         loadSpace();
         setMediaRx(true);
         if (sticky != null) battery(sticky);
+        Changes.start(ctx);
         refresh();
         h.removeCallbacks(pulse); h.post(pulse);
     }
@@ -995,12 +996,16 @@ final class HudSampler {
 
     /** next two calendar events within 48 h (visible calendars, not declined); timed events preferred. The query runs
      *  where refresh runs; the slots are filled on the main thread, in one go. */
+    private int calGen, calDay; private long calAt, calUntil;      // what the last read saw (only refresh, synchronised, touches them)
+
     void calScan() {
         if (ctx.checkSelfPermission("android.permission.READ_CALENDAR") != PackageManager.PERMISSION_GRANTED) {
             onMain(new Runnable() { public void run() { d.calN = 0; d.calState = "GRANT IN APP"; } });
             return;
         }
         long now = System.currentTimeMillis();
+        if (Days.day(now) == calDay && !Changes.due(Changes.CAL, calGen, calAt, calUntil, now, 0)) return;
+        calGen = Changes.gen(Changes.CAL); calAt = now; calDay = Days.day(now); calUntil = 0;
         android.database.Cursor cur = null;
         final java.util.ArrayList<Object[]> timed = new java.util.ArrayList<Object[]>();
         String state = null;
@@ -1019,12 +1024,13 @@ final class HudSampler {
                     bg -= tz.getOffset(bg); en -= tz.getOffset(en);
                 }
                 if (en <= now) continue;
+                if (calUntil == 0 || en < calUntil) calUntil = en;       // the list is right until the first of them is over
                 String loc = cur.getString(4);
                 Object[] o = {cur.getString(0), bg, en, ad, loc == null ? "" : loc.trim(), meetLink(loc, cur.getString(5))};   // a Teams / Zoom / Meet / Webex link, for "join"
                 if (ad) allDay.add(o); else timed.add(o);
             }
             timed.addAll(allDay);
-        } catch (Throwable e) { timed.clear(); state = "CALENDAR UNAVAILABLE"; }
+        } catch (Throwable e) { timed.clear(); state = "CALENDAR UNAVAILABLE"; calAt = 0; }
         finally { if (cur != null) cur.close(); }
         final String st = state;
         onMain(new Runnable() { public void run() {

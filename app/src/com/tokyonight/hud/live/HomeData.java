@@ -154,17 +154,18 @@ final class HomeData {
     // ================================================================ the day
 
     private static ArrayList<Item> evC = new ArrayList<Item>();
-    private static long evAt;
+    private static long evAt, evDay; private static int evGen;
 
     /** read the calendar again on the next call (an event was moved here) */
     static synchronized void eventsChanged() { evAt = 0; }
 
-    /** today's calendar events (the provider asked at most once a minute) */
+    /** today's calendar events (the provider asked again when the calendar says it changed) */
     static synchronized ArrayList<Item> events(final Context c) {
         long now = System.currentTimeMillis();
-        if (now - evAt < 60000L) return evC;
+        if (dayStart() == evDay && !Changes.due(Changes.CAL, evGen, evAt, 0, now, 60000L)) return evC;
+        int g = Changes.gen(Changes.CAL);
         ArrayList<Item> L = eventsOn(c, dayStart());
-        evC = L; evAt = now;
+        evC = L; evAt = now; evDay = dayStart(); evGen = g;
         return L;
     }
 
@@ -236,6 +237,33 @@ final class HomeData {
         return L;
     }
 
+    private static ArrayList<Item> clC = new ArrayList<Item>(); private static long clAt, clDay; private static int clGen;
+
+    /** today's calls, the last eight, since midnight a (read again when the call log says it changed) */
+    static synchronized ArrayList<Item> calls(final Context c, long a) {
+        long now = System.currentTimeMillis();
+        if (a == clDay && !Changes.due(Changes.CALLS, clGen, clAt, 0, now, 5000L)) return clC;
+        int g = Changes.gen(Changes.CALLS); ArrayList<Item> L = new ArrayList<Item>();
+        if (c.checkSelfPermission("android.permission.READ_CALL_LOG") == 0) {
+            Cursor q = null;
+            try {
+                q = c.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.DATE, CallLog.Calls.TYPE, CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER},
+                        CallLog.Calls.DATE + ">=?", new String[]{String.valueOf(a)}, CallLog.Calls.DATE + " DESC LIMIT 8");
+                while (q != null && q.moveToNext()) {
+                    int ty = q.getInt(1);
+                    String who = q.getString(2) != null && !q.getString(2).isEmpty() ? q.getString(2) : q.getString(3);
+                    Item it = new Item(); it.kind = CALL; it.at = q.getLong(0); it.loc = q.getString(3);
+                    it.title = (ty == CallLog.Calls.MISSED_TYPE ? "missed call" : ty == CallLog.Calls.OUTGOING_TYPE ? "you called" : "call") + " " + (who == null ? "" : who);
+                    it.col = ty == CallLog.Calls.MISSED_TYPE ? RED : VIOLET;
+                    it.open = new Runnable() { public void run() { try { c.startActivity(new Intent(c, DialerAct.class).putExtra("tab", "recent").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } };
+                    L.add(it);
+                }
+            } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+        }
+        clC = L; clAt = now; clDay = a; clGen = g;
+        return L;
+    }
+
     /** the whole day, in time order */
     static ArrayList<Item> day(final Context c, final MetroStart ms, HudRenderer.Data d) {
         ArrayList<Item> L = new ArrayList<Item>(events(c));
@@ -286,22 +314,7 @@ final class HomeData {
             it.clear = clearable ? new Runnable() { public void run() { Link.send(c, "dismiss", key, 0); } } : null;
             L.add(it);
         }
-        if (c.checkSelfPermission("android.permission.READ_CALL_LOG") == 0) {
-            Cursor q = null;
-            try {
-                q = c.getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.DATE, CallLog.Calls.TYPE, CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER},
-                        CallLog.Calls.DATE + ">=?", new String[]{String.valueOf(a)}, CallLog.Calls.DATE + " DESC LIMIT 8");
-                while (q != null && q.moveToNext()) {
-                    int ty = q.getInt(1);
-                    String who = q.getString(2) != null && !q.getString(2).isEmpty() ? q.getString(2) : q.getString(3);
-                    Item it = new Item(); it.kind = CALL; it.at = q.getLong(0); it.loc = q.getString(3);
-                    it.title = (ty == CallLog.Calls.MISSED_TYPE ? "missed call" : ty == CallLog.Calls.OUTGOING_TYPE ? "you called" : "call") + " " + (who == null ? "" : who);
-                    it.col = ty == CallLog.Calls.MISSED_TYPE ? RED : VIOLET;
-                    it.open = new Runnable() { public void run() { try { c.startActivity(new Intent(c, DialerAct.class).putExtra("tab", "recent").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } };
-                    L.add(it);
-                }
-            } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
-        }
+        L.addAll(calls(c, a));
         try { Knock.apply(c, d, L); } catch (Throwable e) { Incidents.fail(c, "knock-on", e); }
         try { DayPlan.apply(c, d, L); } catch (Throwable ignored) { }   // can't-make-it gaps, leave by, the tasks fitted into free time
         if (Prefs.of(c).getBoolean("hmMoments", true)) try { L.addAll(moments(c, ms, d)); } catch (Throwable ignored) { }
