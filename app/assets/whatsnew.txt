@@ -1916,3 +1916,7 @@ Settings, Phone, Blocked numbers shows the list. A tap unblocks.
 654
 Android's own suggestions for a notification, such as opening an address in Maps, now hang off its row with the app's buttons. Two at most.
 TN-HUD Link 16.5 is needed: update it as well. Android's "Enhanced notifications" must be on (Settings, Notifications, Advanced).
+
+655
+TN-HUD now also learns from Android's own panel and lock screen which notifications you open and which you swipe away. Before, it knew only its own panel.
+Apps you open rise in the panel. Apps you nearly always swipe away stop popping up after a week; hold one of their notifications to make it loud again.

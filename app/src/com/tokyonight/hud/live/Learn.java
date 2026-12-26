@@ -279,6 +279,24 @@ final class Learn {
 
     static void noteDismiss(Context c, String pkg) { noteAdd(c, pkg, 0, 1); }
 
+    /** what a notification's going says, by Android's reason for it: {opened, dismissed}, or null for nothing. front: its app was in front then (pure) */
+    static float[] gone(int why, boolean front) {
+        switch (why) {
+            case 1: return new float[]{1, 0};                          // REASON_CLICK: tapped in Android's own panel or lock screen
+            case 2: return new float[]{0, 1};                          // REASON_CANCEL: swiped away there
+            case 3: return new float[]{0, 0.25f};                      // REASON_CANCEL_ALL: went with all the others
+            case 8: return front ? new float[]{0.5f, 0} : null;        // REASON_APP_CANCEL: read in the app itself; else the app tidied up
+            default: return null;
+        }
+    }
+
+    static void noteGone(Context c, String pkg, int why, long postedAt) {
+        if (pkg == null) return;
+        float[] w = gone(why, pkg.equals(ShadeService.fgPkg) && !Carry.home);
+        if (w == null || pkg.startsWith("com.tokyonight.hud")) return;
+        if (why == 1) noteOpen(c, pkg, postedAt); else noteAdd(c, pkg, w[0], w[1]);
+    }
+
     static void noteAdd(Context c, String pkg, float o, float x) {
         if (pkg == null) return;
         SharedPreferences p = sp(c);

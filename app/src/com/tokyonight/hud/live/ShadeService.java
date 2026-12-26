@@ -359,7 +359,7 @@ OverThread.open(this);
     final ShardView.Host popHost = new ShardView.Host() {
         public void open(ShardView s) {
             Object[] o = popData.get(s.key); if (o == null) return;
-            try { Shade.open(ShadeService.this, (String) o[2], (Boolean) o[1], (android.app.PendingIntent) o[0]); if ((Boolean) o[1]) Link.send(ShadeService.this, "dismiss", s.key, 0); } catch (Exception e) { Incidents.fail(ShadeService.this, "pop-up open", e); }
+            try { Shade.open(ShadeService.this, (String) o[2], (Boolean) o[1], (android.app.PendingIntent) o[0]); Learn.noteOpen(ShadeService.this, (String) o[2], System.currentTimeMillis()); if ((Boolean) o[1]) Link.send(ShadeService.this, "dismiss", s.key, 0); } catch (Exception e) { Incidents.fail(ShadeService.this, "pop-up open", e); }
         }
         public void clear(ShardView s) { if (!s.key.startsWith("tnhud:")) Link.send(ShadeService.this, "dismiss", s.key, 0); }
         public void grow(ShardView s) { if (popView != s) return; WindowManager.LayoutParams lp = (WindowManager.LayoutParams) s.getLayoutParams(); lp.height = s.heightPx(); try { wm.updateViewLayout(s, lp); } catch (IllegalArgumentException e) { Incidents.fail(ShadeService.this, "pop-up", e); } }

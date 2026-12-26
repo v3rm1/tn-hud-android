@@ -127,6 +127,7 @@ public class LinkListener extends NotificationListenerService {
     // ---- pop: a notification the system would show as a pop-up (heads-up) goes to TN-HUD at once, which shows it as
     //      its own pop-up. Which ones: Android's rules (Peek).
     static final String POP = "com.tokyonight.hud.LINK_POP";
+    static final String GONE = "com.tokyonight.hud.LINK_GONE";
     final java.util.LinkedHashSet<String> alerted = new java.util.LinkedHashSet<String>();
 
     static int importance(Ranking r) {                      // Ranking.getImportance is API 24: not in the API 23 compile jar
@@ -169,6 +170,12 @@ public class LinkListener extends NotificationListenerService {
         } catch (Throwable ignored) { }
     }
     @Override public void onNotificationRemoved(StatusBarNotification sbn) { rung.remove(sbn.getKey()); alerted.remove(sbn.getKey()); schedule(); }
+    /** why it went, for what TN-HUD learns: tapped, swiped, cleared with the rest, or taken back by the app itself. What TN-HUD did itself it knows */
+    @Override public void onNotificationRemoved(StatusBarNotification sbn, RankingMap m, int reason) {
+        super.onNotificationRemoved(sbn, m, reason);
+        if (sbn.isOngoing() || reason != REASON_CLICK && reason != REASON_CANCEL && reason != REASON_CANCEL_ALL && reason != REASON_APP_CANCEL) return;
+        send(new Intent(GONE).setComponent(new ComponentName(HUD, HUD + ".LinkRx")).putExtra("v", 1).putExtra("pkg", sbn.getPackageName()).putExtra("when", sbn.getPostTime()).putExtra("why", reason));
+    }
     @Override public void onInterruptionFilterChanged(int f) { schedule(); }
 
     /** what Android itself suggests doing with a notification (the way to an address in it, a call), two at most */
