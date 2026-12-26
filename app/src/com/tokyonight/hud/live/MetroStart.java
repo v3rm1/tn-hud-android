@@ -1069,7 +1069,7 @@ final class MetroStart {
     }
 
     // ================================================================== data shards: new notifications drop in at the top
-    //  Typewriter text in a chamfered black card; tap opens it, swipe up collects it (it stays in the feed), swipe sideways
+    //  A row of the thread from the top (ShardView); tap opens it, swipe up collects it (it stays in the feed), swipe sideways
     //  clears it. Leaves by itself after 6 s. Only while start is on screen (pref msShards).
     ShardView shard;
     long shardSeen = -1;
@@ -1086,9 +1086,9 @@ final class MetroStart {
         if (System.currentTimeMillis() - newest > 120000) return;  // an old one posted again
         String title = pick < Link.nTitle.length ? Link.nTitle[pick] : "", body = pick < Link.nText.length ? Link.nText[pick] : "";
         if (title.isEmpty() && body.isEmpty()) return;
-        ShardView sv = new ShardView(l, shardHost, Link.nKey[pick], pick < Link.nApp.length ? Link.nApp[pick] : "", title, body, newest,
-                pick < Link.nReply.length && Link.nReply[pick]);
-        sv.col = ShardView.appColour(l, pick < Link.nPkg.length ? Link.nPkg[pick] : null);
+        ShardView sv = new ShardView(l, shardHost, Link.nKey[pick], pick < Link.nApp.length ? Link.nApp[pick] : "", title, body, newest);
+        sv.col = ShardView.appColour(l, pick < Link.nPkg.length ? Link.nPkg[pick] : null); final String key = Link.nKey[pick];
+        sv.message(new Runnable() { public void run() { int j = Options.index(key); if (j >= 0) HomeOne.replySheet(MetroStart.this, j); } }, pick < Link.nReply.length && Link.nReply[pick], pick < Link.nClear.length && Link.nClear[pick]);
         showShard(sv);
     }
 
@@ -1096,15 +1096,13 @@ final class MetroStart {
         if (shard != null) view.removeView(shard);
         shard = s;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.heightPx(), Gravity.TOP);
-        lp.leftMargin = px(12); lp.rightMargin = px(12); lp.topMargin = px(6);
-        view.addView(s, lp);
+                view.addView(s, lp);
         s.drop();
     }
 
     final ShardView.Host shardHost = new ShardView.Host() {
         public void open(ShardView s) { for (int i = 0; i < Link.nKey.length; i++) if (s.key.equals(Link.nKey[i])) { openNote(i); break; } }
         public void clear(ShardView s) { if (!"breach".equals(s.key)) Link.send(l, "dismiss", s.key, 0); }
-        public void reply(ShardView s, String text) { Link.reply(l, s.key, text); MetroFx.pattern(l, MetroFx.SENT); }
         public void gone(ShardView s) { view.removeView(s); if (shard == s) shard = null; }
     };
 
@@ -1114,8 +1112,8 @@ final class MetroStart {
         if (n == 0) return;
         long at = sp.getLong("brPendAt", 0);
         sp.edit().remove("brPendN").remove("brPendAt").apply();
-        ShardView s = new ShardView(l, shardHost, "breach", "FAILED UNLOCKS", n + " failed unlock attempt" + (n == 1 ? "" : "s"),
-                "Last at " + Days.hm(at) + ". PIN, pattern or password only; fingerprint and face misses aren't counted.", at, false);
+        ShardView s = new ShardView(l, shardHost, "breach", "lock screen", n + " failed unlock attempt" + (n == 1 ? "" : "s"),
+                "Last at " + Days.hm(at) + ". PIN, pattern or password only; fingerprint and face misses aren't counted.", at);
         s.col = Metro.RED;
         showShard(s);
         MetroFx.pattern(l, MetroFx.BREACH);

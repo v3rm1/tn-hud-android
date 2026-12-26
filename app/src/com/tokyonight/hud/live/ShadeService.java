@@ -290,41 +290,37 @@ public class ShadeService extends AccessibilityService {
     HudToast hudToast;
     final java.util.HashMap<String, Object[]> popData = new java.util.HashMap<String, Object[]>();   // key -> {PendingIntent, clearable}
 
-    void pop(Intent i) { pop(i, false); }
-    /** must: a call or an alarm, which nothing holds back (Ring) */
-    void pop(Intent i, boolean must) {
-        if (!must && !popsActive(this)) return;
+    void pop(Intent i) {
+        if (!popsActive(this) || popView != null && popView.rings) return;      // a call keeps its place
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (!must && (km != null && km.isKeyguardLocked() || pm != null && !pm.isInteractive())) return;   // the lock screen has its own shard
-        if (!must && fullscreen && !sp.getBoolean("popFull", false)) return;
+        if (km != null && km.isKeyguardLocked() || pm != null && !pm.isInteractive()) return;   // the lock screen has its own shard
+        if (fullscreen && !sp.getBoolean("popFull", false)) return;
         String key = i.getStringExtra("key");
         if (key == null) return;
-        if (!must && Learn.quietSender(this, i.getStringExtra("pkg"))) return;   // you nearly always swipe these away: no pop-up
-        if (!must && Flow.hold(this, i)) return;                           // busy: it waits for the next break
-        if (!must && !i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && Prefs.of(this).getBoolean("lnNoteLearn", true)
+        if (Learn.quietSender(this, i.getStringExtra("pkg"))) return;   // you nearly always swipe these away: no pop-up
+        if (Flow.hold(this, i)) return;                           // busy: it waits for the next break
+        if (!i.getBooleanExtra("reply", false) && !key.startsWith("tnhud:") && Prefs.of(this).getBoolean("lnNoteLearn", true)
                 && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
-        popData.clear();
-        popData.put(key, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true), i.getStringExtra("pkg")});
-        if (popView != null) { try { wm.removeView(popView); } catch (Throwable ignored) { } popView = null; }
         String[] smart = i.getStringArrayExtra("smart");
         if (smart != null && smart.length > 0) Moments.popSmart.put(key, smart); else Moments.popSmart.remove(key);
-        ShardView s = new ShardView(this, popHost, key, i.getStringExtra("app"), i.getStringExtra("title"), i.getStringExtra("text"),
-                i.getLongExtra("when", System.currentTimeMillis()), i.getBooleanExtra("reply", false));
-        s.col = ShardView.appColour(this, i.getStringExtra("pkg"));
-        int sw = getResources().getDisplayMetrics().widthPixels;
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(sw - Math.round(24 * dp), s.heightPx(), TYPE_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = Math.round(12 * dp); lp.y = statusBarHeight() + Math.round(4 * dp);
-        coverBars(lp);
-        try { wm.addView(s, lp); popView = s; s.drop(); Feel.pop(this, i.getStringExtra("pkg")); } catch (Throwable ignored) { }
+        final String key0 = key; ShardView s = new ShardView(this, popHost, key, i.getStringExtra("app"), i.getStringExtra("title"), i.getStringExtra("text"), i.getLongExtra("when", System.currentTimeMillis())); s.col = ShardView.appColour(this, i.getStringExtra("pkg"));
+        s.message(new Runnable() { public void run() { hh.postDelayed(new Runnable() { public void run() { open(); if (shade != null) { shade.metro.replyKey = key0; shade.fill(); } } }, 220); } }, i.getBooleanExtra("reply", false), i.getBooleanExtra("clear", true) && !key.startsWith("tnhud:"));
+        if (pop(s, new Object[]{i.getParcelableExtra("intent"), i.getBooleanExtra("clear", true), i.getStringExtra("pkg")})) Feel.pop(this, i.getStringExtra("pkg"));
         if (Prefs.bool(sp, "tkEdgePulse", false)) {
             if (edgePulse == null) edgePulse = new EdgePulse(this, wm);
             int c0 = MetroIcons.app(this, i.getStringExtra("pkg"));
             edgePulse.fire(c0 != 0 ? c0 : Metro.ACCENT);
         }
+    }
+
+    /** under the status bar, as wide as the screen; data: what a tap opens, whether that clears it, its app. False when it can't be shown */
+    boolean pop(ShardView s, Object[] data) {
+        popData.clear(); popData.put(s.key, data); if (popView != null) popHost.gone(popView);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, s.heightPx(), TYPE_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | (s.rings ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0), PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START; lp.y = statusBarHeight(); coverBars(lp);
+        try { wm.addView(s, lp); } catch (RuntimeException e) { Incidents.fail(this, "pop-up", e); return false; } popView = s; s.drop(); return true;
     }
 
     final ShardView.Host popHost = new ShardView.Host() {
@@ -337,7 +333,6 @@ public class ShadeService extends AccessibilityService {
             } catch (Throwable ignored) { }
         }
         public void clear(ShardView s) { Link.send(ShadeService.this, "dismiss", s.key, 0); }
-        public void reply(ShardView s, String text) { Link.reply(ShadeService.this, s.key, text); MetroFx.pattern(ShadeService.this, MetroFx.SENT); }
         public void gone(ShardView s) { try { wm.removeView(s); } catch (Throwable ignored) { } if (popView == s) popView = null; }
     };
 

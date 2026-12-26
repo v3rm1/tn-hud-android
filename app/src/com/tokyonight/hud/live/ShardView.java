@@ -2,171 +2,109 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.SystemClock;
+import android.text.TextPaint;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 
-import java.util.Locale;
+import java.util.ArrayList;
 
 /**
- * A data shard: one notification as a chamfered black card with an accent edge and typewriter text. Start shows it
- * at its top; the TN-HUD pull-down service shows it over any app in place of the system pop-up. Tap opens it, swipe
- * up collects it (it stays in the shade and the feed), swipe sideways clears it; messages get quick-reply chips.
- * Leaves by itself after 6 s (10 s with chips). Where it lives is the host's business.
+ * The pop-up: one notification as a row of the thread, coming down from the status bar over the home or any app: when it came, who, the
+ * app in its colour, and on a line that hangs off the thread (DayThread.Tree) what it says and what can be done about it. A tap opens it,
+ * a swipe up puts it away (it stays in the panel), a swipe sideways clears it. A message leaves after some seconds; a call or an alarm
+ * (rings) stays until it is over, and no swipe clears it. Where it lives is the host's business. wrap() is pure (RingTest).
  */
 final class ShardView extends View {
     interface Host {
         void open(ShardView s);
         void clear(ShardView s);
-        void reply(ShardView s, String text);
         void gone(ShardView s);
     }
 
-    final String key, app, title, body; final long at; final boolean reply;
-    final Host host;
-    final float dp, sd;
-    int col = Metro.ACCENT;
-    final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
-    final Path pth = new Path();
-    String[] chips = new String[0];
-    RectF[] chipR = new RectF[0];
-    long shownAt, sentAt;
-    float x0, y0; boolean moved, gone;
-    final Runnable auto = new Runnable() { public void run() { leave(0, -1); } };
+    final String key, app, title, body; final long at; final Host host; private final float dp, sd, k; int col = Metro.ACCENT; boolean rings;
+    private final TextPaint q = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final DayThread thread = new DayThread(); private Shader fade;
+    /** {word, colour, what it does, whether it is done with after that} */
+    final ArrayList<Object[]> words = new ArrayList<Object[]>(); private final CanvasA11y.Hits hits = new CanvasA11y.Hits(); private ArrayList<String> lines; private float x0, y0; private boolean moved, gone; private long shownAt = -1;
+    private final Runnable auto = new Runnable() { public void run() { leave(0, -1); } };
+    private static final int HEAD = 40, LINE = 20, WORDS = 44, FOOT = 26, SIDE = 6;
 
-    ShardView(Context c, Host host, String key, String app, String title, String body, long at, boolean reply) {
-        super(c);
-        this.host = host; this.key = key; this.app = app == null ? "" : app; this.title = title == null ? "" : title;
-        this.body = body == null ? "" : body; this.at = at;
-        String[] ch = reply ? Moments.replies(c, Prefs.of(c), Moments.indexOf(key), key) : new String[0];
-        chips = ch; this.reply = ch.length > 0;                   // Android's suggested replies only; no chips row without them
-        dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity;
-        MetroShade.fonts(c);
-        setContentDescription("New notification from " + this.app + ": " + this.title + ". " + this.body);
+    ShardView(Context c, Host host, String key, String app, String title, String body, long at) {
+        super(c); this.host = host; this.key = key; this.app = app == null ? "" : app; this.title = title == null || title.isEmpty() ? this.app : title; this.body = body == null ? "" : body.replace('\n', ' ').trim(); this.at = at;
+        dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity; k = Math.max(1, sd / dp); MetroShade.fonts(c); thread.tight = 1; CanvasA11y.attach(this, hits); setContentDescription(this.app + ", " + this.title + ". " + this.body);
     }
 
-    /** the app's colour for its shard, as everywhere (MetroIcons.app) */
-    static int appColour(Context c, String pkg) {
-        if (pkg == null || pkg.isEmpty()) return Metro.ACCENT;
-        try { return MetroIcons.app(c, pkg); } catch (Throwable t) { return Metro.ACCENT; }
+    void add(String word, int colour, Runnable does, boolean over) { for (Object[] w : words) if (w[0].equals(word)) return; words.add(new Object[]{word, colour, does, over}); }
+
+    /** what can be done about a message from here, over any app: its code, the answers it suggests, writing one, later, clearing it. write: where an answer is typed */
+    void message(final Runnable write, boolean reply, boolean clear) {
+        final Context c = getContext(); final String code = OtpHelper.extract(title, body); if (code != null) add("copy " + code, col, new Runnable() { public void run() { OtpHelper.copySensitive(c, code); } }, true);
+        if (reply) { int n = 0; for (final String s : Moments.replies(c, Prefs.of(c), Moments.indexOf(key), key)) if (n++ < 2) add(s, n == 1 ? col : Metro.TEXT, new Runnable() { public void run() { Link.reply(c, key, s); MetroFx.pattern(c, MetroFx.SENT); } }, true); if (write != null) add("reply", words.isEmpty() ? col : Metro.TEXT, write, true); }
+        if (clear) { add("later", Metro.TEXT, new Runnable() { public void run() { Link.send(c, "snooze", key, 60); Metro.toast(c, "Back at " + Day.hm(System.currentTimeMillis() + 3600000L)); } }, true); add("clear", Metro.SUB, new Runnable() { public void run() { host.clear(ShardView.this); } }, true); }
     }
 
-    /** height the host should give it */
-    int heightPx() { return Math.round((reply ? 134 : 100) * dp); }
+    static int appColour(Context c, String pkg) { return pkg == null || pkg.isEmpty() ? Metro.ACCENT : MetroIcons.app(c, pkg); }
 
-    long life() { return reply ? 10000 : 6000; }
+    private float textX() { return (SIDE + Threaded.ROOM + Threaded.TIME * k) * dp; }
+    private ArrayList<String> lines() { if (lines == null) { final float w = getResources().getDisplayMetrics().widthPixels - textX() - 16 * dp; q.setTypeface(MetroShade.regular); q.setTextSize(14 * sd); lines = wrap(body, 2, new Fits() { public int fit(String s) { return q.breakText(s, true, w, null); } }); } return lines; }
+    interface Fits { int fit(String s); }
+    /** a text in so many lines at most, broken between words; the last one ends in dots when there is more (pure) */
+    static ArrayList<String> wrap(String s, int most, Fits f) {
+        ArrayList<String> L = new ArrayList<String>(); s = s.trim();
+        while (!s.isEmpty() && L.size() < most) { int n = f.fit(s); if (n >= s.length()) { L.add(s); break; } if (L.size() == most - 1) { L.add(s.substring(0, Math.max(0, n - 1)).trim() + "\u2026"); break; } int sp = s.lastIndexOf(' ', n); if (sp <= 0) sp = Math.max(1, n); L.add(s.substring(0, sp).trim()); s = s.substring(sp).trim(); }
+        return L;
+    }
+
+    /** height the host should give it; its width is the screen's */
+    int heightPx() { return Math.round((HEAD + lines().size() * LINE + (words.isEmpty() ? 0 : WORDS) + FOOT) * k * dp); }
+    long life() { return words.isEmpty() ? 6000 : 9000; }
+    private void stay(long ms) { removeCallbacks(auto); if (!rings) postDelayed(auto, ms); }
 
     void drop() {
-        shownAt = SystemClock.uptimeMillis();
-        setTranslationY(-130 * dp); setAlpha(0f);
-        animate().translationY(0).alpha(1f).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-        postDelayed(auto, life());
+        shownAt = Motion.now(); if (Motion.on(getContext())) { setTranslationY(-heightPx()); animate().translationY(0).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start(); } stay(life());
     }
 
-    /** fly off: dx sideways (-1, 1) or dy up (-1) */
+    /** away: sideways (-1, 1) or up (dy -1) */
     void leave(int dx, int dy) {
-        if (gone) return;
-        gone = true;
-        removeCallbacks(auto);
-        animate().translationX(dx * getWidth()).translationY(dy < 0 ? -getHeight() * 1.3f : getTranslationY()).scaleX(dy < 0 ? 0.7f : 1f).alpha(0f)
-                .setDuration(200).withEndAction(new Runnable() { public void run() { host.gone(ShardView.this); } }).start();
+        if (gone) return; gone = true; removeCallbacks(auto); final Runnable end = new Runnable() { public void run() { host.gone(ShardView.this); } }; if (!Motion.on(getContext())) { end.run(); return; }
+        animate().translationX(dx * getWidth()).translationY(dy < 0 ? -getHeight() : getTranslationY()).alpha(dx != 0 ? 0 : 1).setDuration(200).withEndAction(end).start();
     }
+
+    private void say(Canvas c, String s, float x, float y, float size, int colour, boolean light, boolean right) { q.setTypeface(light ? MetroShade.light : MetroShade.regular); q.setTextSize(size); q.setColor(colour); q.setTextAlign(right ? Paint.Align.RIGHT : Paint.Align.LEFT); hits.say(x, y, s); c.drawText(s, x, Metro.mid(q, y), q); }
 
     @Override protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight(), cut = 16 * dp, nt = 6 * dp;
-        pth.reset();
-        pth.moveTo(0, 0); pth.lineTo(w - cut, 0); pth.lineTo(w, cut); pth.lineTo(w, h);
-        pth.lineTo(44 * dp, h); pth.lineTo(38 * dp, h - nt); pth.lineTo(0, h - nt); pth.close();
-        q.setStyle(Paint.Style.FILL); q.setColor(0xF2000000); c.drawPath(pth, q);
-        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(col);
-        q.setShadowLayer(8 * dp, 0, 0, (0x88 << 24) | (col & 0xFFFFFF)); c.drawPath(pth, q); q.clearShadowLayer();
-        q.setStyle(Paint.Style.FILL);
-        c.drawRect(0, 12 * dp, 3 * dp, h - 18 * dp, q);              // edge strip
-        float x = 16 * dp, tw = w - 32 * dp;
-        q.setTypeface(MetroShade.semi); q.setTextSize(11 * sd); q.setColor(col);
-        c.drawText(Calm.say(clip("breach".equals(key) ? app : app.toUpperCase(Locale.getDefault()), tw * 0.6f)), x, 20 * dp, q);
-        q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(10 * sd); q.setColor(Metro.DIM); q.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(Calm.say(String.format(Locale.US, "0x%04X", key.hashCode() & 0xFFFF) + " · " + Days.hm(at)), w - cut - 4 * dp, 20 * dp, q);
-        q.setTextAlign(Paint.Align.LEFT);
-        q.setTypeface(MetroShade.semi); q.setTextSize(16 * sd); q.setColor(Metro.TEXT);
-        c.drawText(Calm.say(clip(title, tw)), x, 42 * dp, q);
-        long age = SystemClock.uptimeMillis() - shownAt;             // typewriter: 22 ms a character
-        int n = (int) Math.min(body.length(), Math.max(0, (age - 200) / 22));
-        q.setTypeface(MetroShade.regular); q.setTextSize(14 * sd); q.setColor(Metro.SUB);
-        String typed = body.substring(0, n).replace('\n', ' ');
-        float y = 62 * dp;
-        for (int lines = 0; typed.length() > 0 && lines < 2; lines++) {
-            int k = q.breakText(typed, true, tw, null);
-            if (lines == 1 && k < typed.length()) { c.drawText(Calm.say(clip(typed, tw)), x, y, q); break; }
-            int cutAt = k < typed.length() && typed.lastIndexOf(' ', k) > 0 ? typed.lastIndexOf(' ', k) : k;
-            c.drawText(Calm.say(typed.substring(0, cutAt)), x, y, q);
-            typed = typed.substring(Math.min(typed.length(), cutAt)).trim();
-            y += 17 * sd;
+        float w = getWidth(), h = getHeight(), u = k * dp, solid = h - 14 * u, X = textX(), left = (SIDE + Threaded.ROOM) * dp; hits.clear(); boolean fx = Motion.on(getContext()); long now = Motion.now(); float out = !fx || shownAt < 0 ? 1 : Motion.out((now - shownAt - 90) / 320f);
+        p.setStyle(Paint.Style.FILL); p.setShader(null); p.setColor(0xFF000000); c.drawRect(0, 0, w, solid, p); if (fade == null) fade = new LinearGradient(0, solid, 0, h, 0xFF000000, 0, Shader.TileMode.CLAMP); p.setShader(fade); c.drawRect(0, solid, w, h, p); p.setShader(null);
+        // the thread, and what hangs off it
+        float mid = 22 * u, y = HEAD * u; DayThread.Marks m = new DayThread.Marks(); DayThread.Tree t = Threaded.tree(mid + 10 * u, 0, col, dp, k); for (int i = 0; i < lines().size(); i++) if (i == 0) t.at.add(y + LINE / 2f * u); if (!words.isEmpty()) t.at.add(y + (lines().size() * LINE + WORDS / 2f) * u);
+        if (!t.at.isEmpty()) { t.to = t.at.get(t.at.size() - 1) + 22 * u; t.grow = Math.max(0.01f, out); m.trees.add(t); } m.add(0, h, rings ? 1 : 0.6f, DayThread.hour(at)); float hour = DayThread.hour(at); c.save(); c.translate(SIDE * dp, 0); boolean more = thread.draw(c, p, Threaded.AT * dp, 0, solid, m, hour, hour, fx, dp, now); c.restore();
+        // the row
+        int save = c.save(); c.translate(-(1 - out) * 24 * dp, 0); q.setTypeface(MetroShade.regular); q.setTextSize(13 * sd); String a = Metro.shrink(q, app.toLowerCase(java.util.Locale.getDefault()), w * 0.34f); float aw = a.equalsIgnoreCase(title) ? 0 : q.measureText(a); if (aw > 0) say(c, a, w - 16 * dp, mid, q.getTextSize(), col, false, true);
+        say(c, Day.hm(at), left, mid, 14 * sd, col, false, false); q.setTypeface(MetroShade.light); q.setTextSize(23 * sd); String name = Metro.shrink(q, title, w - 16 * dp - X - aw - 12 * dp); say(c, name, X, mid, q.getTextSize(), Metro.TEXT, true, false);
+        for (String s : lines()) { say(c, s, X, y + LINE / 2f * u, 14 * sd, Metro.SUB, false, false); y += LINE * u; }
+        float x = X, size = (rings ? 19 : 15) * sd, gap = (rings ? 34 : 22) * dp; q.setTypeface(MetroShade.regular); q.setTextSize(size);
+        for (final Object[] o : words) {
+            q.setTypeface(MetroShade.regular); q.setTextSize(size); String s = (String) o[0]; float sw = q.measureText(s); if (x + sw > w - 8 * dp) { if (x == X) s = Metro.shrink(q, s, w - X - 16 * dp); else continue; } say(c, s, x, y + WORDS / 2f * u, q.getTextSize(), (Integer) o[1], false, false);
+            hits.add(new Object[]{new RectF(x - gap / 2, y - 2 * u, x + sw + gap / 2, y + WORDS * u + 6 * u), new Runnable() { public void run() { MetroFx.both(ShardView.this, MetroFx.TICK); ((Runnable) o[2]).run(); if ((Boolean) o[3]) leave(0, -1); } }}); x += sw + gap;
         }
-        if (n < body.length()) { q.setColor(col); c.drawRect(x + tw - 6 * dp, 54 * dp, x + tw, 64 * dp, q); postInvalidateOnAnimation(); }
-        if (reply) chipsRow(c, x, h - 40 * dp, tw);
-        q.setTypeface(MetroShade.mono(getContext())); q.setTextSize(10 * sd); q.setColor(Metro.LINE); q.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(Calm.say(reply ? "↑ collect · ↔ clear" : "tap open · ↑ collect · ↔ clear"), w - 10 * dp, h - 10 * dp, q);
-        q.setTextAlign(Paint.Align.LEFT);
-    }
-
-    void chipsRow(Canvas c, float x, float top, float tw) {
-        if (sentAt > 0) {
-            q.setTypeface(MetroShade.semi); q.setTextSize(13 * sd); q.setColor(col);
-            c.drawText(Calm.say("↩ SENT"), x, top + 15 * dp, q);
-            return;
-        }
-        q.setTypeface(MetroShade.regular); q.setTextSize(13 * sd);
-        float cx = x;
-        RectF[] R = new RectF[chips.length];
-        int shown = 0;
-        for (int i = 0; i < chips.length; i++) {
-            float cw = q.measureText(chips[i]) + 18 * dp;
-            if (cx + cw > x + tw) break;
-            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, dp)); q.setColor(col);
-            c.drawRect(cx, top, cx + cw, top + 22 * dp, q);
-            q.setStyle(Paint.Style.FILL); q.setColor(Metro.TEXT);
-            c.drawText(Calm.say(chips[i]), cx + 9 * dp, top + 15.5f * dp, q);
-            R[i] = new RectF(cx, top - 6 * dp, cx + cw, top + 28 * dp);
-            cx += cw + 8 * dp; shown++;
-        }
-        chipR = java.util.Arrays.copyOf(R, shown);
-    }
-
-    String clip(String s, float w) {
-        if (q.measureText(s) <= w) return s;
-        int k = q.breakText(s, true, w - q.measureText("…"), null);
-        return s.substring(0, Math.max(0, k)) + "…";
+        c.restoreToCount(save); if (out < 1) postInvalidateOnAnimation(); else if (more) { if (thread.quiet) postInvalidateDelayed(28); else postInvalidateOnAnimation(); }
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+        float dx = e.getRawX() - x0, dy = e.getRawY() - y0; boolean side = Math.abs(dx) > Math.abs(dy);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); moved = false; removeCallbacks(auto); return true;
-            case MotionEvent.ACTION_MOVE:
-                if (Math.hypot(dx, dy) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) moved = true;
-                if (moved) { setTranslationX(Math.abs(dx) > Math.abs(dy) ? dx : 0); setTranslationY(Math.min(0, dy)); }
-                return true;
+            case MotionEvent.ACTION_MOVE: if (Math.hypot(dx, dy) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) moved = true; if (moved) { setTranslationX(side ? dx : 0); setTranslationY(side ? 0 : Math.min(0, dy)); } return true;
             case MotionEvent.ACTION_UP:
-                if (!moved) {
-                    for (int i = 0; i < chipR.length; i++) if (chipR[i] != null && chipR[i].contains(e.getX(), e.getY())) {
-                        host.reply(this, chips[i]); sentAt = SystemClock.uptimeMillis(); invalidate();
-                        postDelayed(auto, 1200);
-                        return true;
-                    }
-                    host.open(this); leave(0, -1);
-                } else if (Math.abs(dx) > getWidth() * 0.3f && Math.abs(dx) > Math.abs(dy)) { MetroFx.both(this, MetroFx.TICK); host.clear(this); leave(dx > 0 ? 1 : -1, 0); }
-                else if (dy < -28 * dp) { MetroFx.both(this, MetroFx.TICK); leave(0, -1); }
-                else { animate().translationX(0).translationY(0).setDuration(160).start(); postDelayed(auto, 4000); }
-                return true;
-            case MotionEvent.ACTION_CANCEL:
-                animate().translationX(0).translationY(0).setDuration(160).start(); postDelayed(auto, 4000);
-                return true;
+                if (!moved) { for (Object[] o : new ArrayList<Object[]>(hits)) if (((RectF) o[0]).contains(e.getX(), e.getY())) { ((Runnable) o[1]).run(); return true; } host.open(this); leave(0, -1); return true; }
+                if (side && Math.abs(dx) > getWidth() * 0.3f) { MetroFx.both(this, MetroFx.TICK); if (!rings) host.clear(this); leave(dx > 0 ? 1 : -1, 0); return true; }
+                if (!side && dy < -28 * dp) { MetroFx.both(this, MetroFx.TICK); leave(0, -1); return true; }
+            default: animate().translationX(0).translationY(0).setDuration(160).start(); stay(4000); return true;
         }
-        return true;
     }
 }

@@ -1841,6 +1841,9 @@ A hair of the thread now stands at the right edge of every app. Tap or pull it f
 The screen is read once for each pull, on the phone, never by itself, and not in password or banking apps. "Thread over apps" in the settings switches it off.
 
 638
-WhatsApp calls, and alarms of other apps, now open their screen while you are using the phone. Android shows them only as a pop-up then, and with pop-ups taken over by TN-HUD there was nothing to answer on. If the screen doesn't come, a card does.
-This needs TN-HUD Link 16.1: update both apps.
 Colours are Tokyo Night's throughout: dim text is its own shade, and apps go by the palette colour nearest to their icon's.
+
+639
+Pop-ups are redrawn as a row of the thread, coming down from the status bar: the time, who, the app in its colour, the text, and what you can do: copy a code, suggested answers, reply, later, clear.
+WhatsApp calls while you are using the phone now come as such a pop-up, with answer, decline and open. It stays until the call is over. Alarms of other apps come the same way with their own words. Before, there was nothing to answer on when TN-HUD had taken over Android's pop-ups.
+This needs TN-HUD Link 16.2: update both apps.

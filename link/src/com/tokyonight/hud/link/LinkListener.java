@@ -86,8 +86,10 @@ public class LinkListener extends NotificationListenerService {
         boolean denied = (n.flags & FSI_DENIED) != 0; PendingIntent pi = n.fullScreenIntent != null ? n.fullScreenIntent : denied || type == 1 ? n.contentIntent : null; if (pi == null) return;
         Ranking r = new Ranking(); if (rm != null && rm.getRanking(key, r)) { int imp = importance(r); if (!r.matchesInterruptionFilter() || imp >= 0 && imp < 4) return; }
         rung.add(key); CharSequence t = x == null ? null : x.getCharSequence(Notification.EXTRA_TITLE), b = x == null ? null : x.getCharSequence(Notification.EXTRA_TEXT);
+        ArrayList<String> at = new ArrayList<String>(); ArrayList<Parcelable> ai = new ArrayList<Parcelable>(); if (n.actions != null) for (Notification.Action a : n.actions) if (a != null && a.actionIntent != null && a.title != null && (a.getRemoteInputs() == null || a.getRemoteInputs().length == 0)) { at.add(clip(a.title.toString(), 24)); ai.add(a.actionIntent); }
         send(new Intent(RING).setComponent(new ComponentName(HUD, HUD + ".LinkRx")).putExtra("v", 1).putExtra("key", key).putExtra("pkg", pk).putExtra("app", label(pk, new HashMap<String, String>())).putExtra("title", t == null ? "" : clip(t.toString(), 120)).putExtra("text", b == null ? "" : clip(b.toString(), 300))
-                .putExtra("when", sbn.getPostTime()).putExtra("clear", false).putExtra("intent", pi).putExtra("denied", denied));
+                .putExtra("when", sbn.getPostTime()).putExtra("clear", false).putExtra("intent", pi).putExtra("denied", denied).putExtra("call", call).putExtra("answer", x == null ? null : (Parcelable) x.getParcelable("android.answerIntent")).putExtra("decline", x == null ? null : (Parcelable) x.getParcelable("android.declineIntent"))
+                .putExtra("actT", at.toArray(new String[0])).putExtra("actI", ai.toArray(new Parcelable[0])));
     }
 
     // ---- caller: the dialer's incoming-call notification names the caller the way the dialer does (contact name or
