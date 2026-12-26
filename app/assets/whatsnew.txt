@@ -1934,3 +1934,7 @@ The phone's motion sensor does the waiting, at next to no cost. As before, no pa
 
 659
 An open row now has one leaf, to what it says. The options below it have no line of their own.
+
+660
+App rules have four new switches: open floating, screen stays on, hold other pop-ups back, no network while open. They end when you leave the app. Calls and alarms still come through.
+Fixed: TN-HUD was never told which app is in front. App rules now start at once instead of within three seconds and end when you go home, and the focus shield works: during a focus session it covers the apps you scroll in.

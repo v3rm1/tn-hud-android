@@ -10,8 +10,11 @@ import android.provider.Settings;
  *   hz   60 or 120 Hz (via Shizuku settings put system peak_refresh_rate / min_refresh_rate), -1 = default
  *   rot  0 locked portrait / 1 auto-rotate (via Settings.System / Shizuku), -1 = default
  *   vol  0..100 % media volume (via AudioManager), -1 = default
- * Stored in Prefs key "ar_<pkg>" as "hz,rot,vol", listed in "arList" (newline-separated packages).
- * Restores previous system state automatically when leaving a ruled app.
+ *   more FLOAT opens in a floating window (from TN-HUD, through Shizuku), AWAKE the screen stays on, HUSH other apps' pop-ups
+ *        wait in the panel (not calls, alarms and the like), OFFLINE no network while it is in front (Shizuku, Android 14)
+ * Stored in Prefs key "ar_<pkg>" as "hz,rot,vol,more", listed in "arList" (newline-separated packages).
+ * Restores previous system state automatically when leaving a ruled app. Which app is in front comes from the accessibility
+ * service as it changes; without it from Trigger's look at the usage log.
  */
 final class AppRules {
     private AppRules() { }
@@ -78,10 +81,9 @@ final class AppRules {
     private static final java.util.concurrent.ExecutorService EXEC = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     /** Instant accessibility-driven foreground hook (zero polling delay) */
-    static void onForegroundFast(final Context c, final String pkg) {
-        if (pkg == null || pkg.isEmpty() || pkg.equals(lastFastPkg)) return;
-        if (pkg.equals("com.android.systemui") || pkg.equals("com.samsung.android.honeyboard")) return;
-        if (!any(c) && !hzChanged && !rotChanged && !volChanged) return;
+    static void onForegroundFast(final Context c, final String pkg, String window) {
+        if (pkg == null || pkg.isEmpty() || pkg.equals(lastFastPkg) || !front(pkg, window, c.getPackageName())) return;
+        if (!any(c) && !hzChanged && !rotChanged && !volChanged && now.empty() && Prefs.str(c, "arCut", "").isEmpty()) return;
         final String prev = lastFastPkg;
         lastFastPkg = pkg;
         EXEC.execute(new Runnable() {
@@ -89,11 +91,30 @@ final class AppRules {
         });
     }
 
-    static final class Rule {
-        int hz = -1, rot = -1, vol = -1;
-        boolean empty() { return hz < 0 && rot < 0 && vol < 0; }
-        String encode() { return hz + "," + rot + "," + vol; }
+    /** the accessibility service went: nothing says any more when the app is left, so its rule ends here */
+    static void gone(final Context c) {
+        lastFastPkg = "";
+        EXEC.execute(new Runnable() { public void run() { restore(c.getApplicationContext()); } });
     }
+
+    /** a window that says an app came to the front: not the system's, a keyboard's, or a panel or pop-up of TN-HUD's own over it (pure) */
+    static boolean front(String pkg, String window, String own) {
+        if (pkg.equals("com.android.systemui") || pkg.contains("inputmethod") || pkg.contains("honeyboard")) return false;
+        return !pkg.equals(own) || window != null && window.startsWith("com.tokyonight.");
+    }
+
+    static final int FLOAT = 1, AWAKE = 2, HUSH = 4, OFFLINE = 8;
+    static final String[] MORE = {"Open floating", "Screen stays on", "Hold other pop-ups back", "No network while open"};
+
+    static final class Rule {
+        int hz = -1, rot = -1, vol = -1, more;
+        boolean empty() { return hz < 0 && rot < 0 && vol < 0 && more == 0; }
+        boolean has(int what) { return (more & what) != 0; }
+        String encode() { return hz + "," + rot + "," + vol + "," + more; }
+    }
+
+    /** the rule of the app in front (none: an empty one) */
+    static volatile Rule now = new Rule();
 
     static Rule parse(String s) {
         Rule r = new Rule();
@@ -103,6 +124,7 @@ final class AppRules {
             if (f.length >= 1) r.hz = Integer.parseInt(f[0].trim());
             if (f.length >= 2) r.rot = Integer.parseInt(f[1].trim());
             if (f.length >= 3) r.vol = Integer.parseInt(f[2].trim());
+            if (f.length >= 4) r.more = Integer.parseInt(f[3].trim());
         } catch (NumberFormatException ignored) { }
         return r;
     }
@@ -137,11 +159,17 @@ final class AppRules {
     static String prevPeakHz = "120", prevMinHz = "24";
     static int prevRot = -1, prevVol = -1;
 
-    /** called on Trigger's background thread whenever the foreground app changes */
-    static void onForeground(Context c, String prevPkg, String nextPkg) {
+    /** on a background thread whenever the app in front changes */
+    static synchronized void onForeground(Context c, String prevPkg, String nextPkg) {
         restore(c);
         Rule r = get(c, nextPkg);
+        now = r;
         if (r.empty()) return;
+        if (r.has(AWAKE)) ShadeService.keepOn(true);
+        if (r.has(OFFLINE) && !NetCut.off(c).contains(nextPkg)) {   // cut off by hand: it stays so afterwards
+            Prefs.of(c).edit().putString("arCut", nextPkg).commit();   // before the cut: a TN-HUD that dies here puts it right when it is back
+            NetCut.set(c, nextPkg, nextPkg, true);
+        }
         if (r.hz > 0 && Priv.ready()) {
             String p0 = Priv.run("settings get system peak_refresh_rate");
             String m0 = Priv.run("settings get system min_refresh_rate");
@@ -168,7 +196,11 @@ final class AppRules {
         }
     }
 
-    static void restore(Context c) {
+    static synchronized void restore(Context c) {
+        if (now.has(AWAKE)) ShadeService.keepOn(false);
+        now = new Rule();
+        String cut = Prefs.str(c, "arCut", "");
+        if (!cut.isEmpty() && Priv.ready()) { NetCut.set(c, cut, cut, false); if (!NetCut.off(c).contains(cut)) Prefs.of(c).edit().remove("arCut").apply(); }
         if (hzChanged && Priv.ready()) {
             Priv.run("settings put system peak_refresh_rate " + prevPeakHz + " && settings put system min_refresh_rate " + prevMinHz);
             hzChanged = false;
@@ -199,16 +231,22 @@ final class AppRules {
         if (r.hz > 0) b.append(r.hz).append(" Hz");
         if (r.rot >= 0) { if (b.length() > 0) b.append(" \u00b7 "); b.append(r.rot == 1 ? "Rotate" : "Portrait"); }
         if (r.vol >= 0) { if (b.length() > 0) b.append(" \u00b7 "); b.append("Vol ").append(r.vol).append('%'); }
+        String[] w = {"Floating", "Screen on", "Pop-ups wait", "No network"};
+        for (int i = 0; i < w.length; i++) if (r.has(1 << i)) { if (b.length() > 0) b.append(" \u00b7 "); b.append(w[i]); }
         return b.toString();
     }
 
     static void pick(final HudLauncher l, final HudLauncher.App a) {
         final String pkg = a.cn.getPackageName();
         final Rule r = get(l, pkg);
-        String[] items = {
+        final String[] items = {
             "Refresh rate: " + (r.hz > 0 ? r.hz + " Hz" : "Default"),
             "Auto-rotate: " + (r.rot < 0 ? "Default" : r.rot == 1 ? "On" : "Off"),
             "Media volume: " + (r.vol < 0 ? "Default" : r.vol + "%"),
+            MORE[0] + ": " + (r.has(FLOAT) ? "On" : "Off"),
+            MORE[1] + ": " + (r.has(AWAKE) ? "On" : "Off"),
+            MORE[2] + ": " + (r.has(HUSH) ? "On" : "Off"),
+            MORE[3] + ": " + (r.has(OFFLINE) ? "On" : "Off"),
             "Clear all rules"
         };
         l.glass().list(a.label + " \u00b7 rules", "RULES", items, -1, new Glass.Pick() { public void on(int w) {
@@ -223,7 +261,12 @@ final class AppRules {
                 int nx = 0; for (int i = 0; i < vs.length; i++) if (vs[i] == r.vol) { nx = (i + 1) % vs.length; break; }
                 r.vol = vs[nx];
                 save(l, pkg, r); Metro.toast(l, "Media volume: " + (r.vol < 0 ? "Default" : r.vol + "%"));
-            } else if (w == 3) {
+            } else if (w < items.length - 1) {
+                int k = 1 << w - 3;
+                if (k == OFFLINE && !NetCut.safe(pkg)) { Metro.toast(l, "TN-HUD won't cut this app off"); return; }
+                r.more ^= k;
+                save(l, pkg, r); Metro.toast(l, MORE[w - 3] + ": " + (!r.has(k) ? "Off" : (k == FLOAT || k == OFFLINE) && !Priv.ready() ? "On, once Shizuku runs" : "On"));
+            } else {
                 save(l, pkg, null); Metro.toast(l, "Rules cleared");
             }
         } }).show();

@@ -294,6 +294,7 @@ OverThread.open(this);
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE); android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null && !pm.isInteractive()) return; boolean locked = km != null && km.isKeyguardLocked(); if (locked) { String f = front(); if (f == null || f.equals("com.android.systemui") || f.equals(getPackageName())) return; i.putExtra("locked", true); }      // the lock screen has its own; an app over it (the camera, a map) has not
         if (fullscreen && !sp.getBoolean("popFull", true)) return; boolean own = key.startsWith("tnhud:"), must = cat != null && MUST.contains(cat) || i.getBooleanExtra("stays", false) || getPackageName().equals(pkg);
+        if (!must && !own && AppRules.now.has(AppRules.HUSH) && !fgPkg.equals(pkg)) return;   // the app in front wants no pop-ups over it: they are in the panel
         Long q = popQuiet.get(pkg); if (q != null && q > System.currentTimeMillis() && !must) return;
         if (Learn.muted(this, pkg) || sp.getBoolean("lnNq_" + pkg, false) || !must && Learn.quietSender(this, pkg)) return;          // you nearly always swipe these away: no pop-up
         if (!must && Flow.hold(this, i)) return;                    // busy: it waits for the next break
@@ -352,6 +353,21 @@ OverThread.open(this);
         try { wm.addView(r, lp); popField = r; } catch (RuntimeException x) { s.busy = false; Incidents.fail(this, "pop-up answer", x); return; } App.backOn(r, new Runnable() { public void run() { popClose(); s.stay(4000); } });
         e.post(new Runnable() { public void run() { e.requestFocus(); ((android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(e, 0); } });
     }
+
+    /** the screen stays on while an app's rule asks for it: a window of one pixel says so, and nothing in the settings changes */
+    static void keepOn(final boolean on) {
+        final ShadeService s = instance; if (s == null) return;
+        s.hh.post(new Runnable() { public void run() {
+            if (on == (s.awake != null)) return;
+            try {
+                if (!on) { s.wm.removeView(s.awake); s.awake = null; return; }
+                android.view.View v = new android.view.View(s); WindowManager.LayoutParams lp = new WindowManager.LayoutParams(1, 1, TYPE_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, android.graphics.PixelFormat.TRANSPARENT);
+                lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START; s.wm.addView(v, lp); s.awake = v;
+            } catch (RuntimeException t) { s.awake = null; Incidents.fail(s, "keeping the screen on", t); }
+        } });
+    }
+    private android.view.View awake;
 
     /** the app in front, or null */
     String front() { android.view.accessibility.AccessibilityNodeInfo r = getRootInActiveWindow(); return r == null || r.getPackageName() == null ? null : r.getPackageName().toString(); }
@@ -708,7 +724,7 @@ OverThread.open(this);
                 String pk = p0.toString();
                 if (!pk.equals("com.android.systemui") && !pk.contains("inputmethod") && !pk.equals(getPackageName())) fgPkg = pk;   // the app in front: the switcher opens on the one before it
                 FocusShield.intercept(this, pk);
-                AppRules.onForegroundFast(this, pk);
+                AppRules.onForegroundFast(this, pk, e.getClassName() == null ? null : e.getClassName().toString());
             }
             return;
         }
@@ -747,7 +763,7 @@ OverThread.open(this);
         WatchServer.stop();
         PcHome.stop();
         Devices.stop(this);
-        Situ.watchSteps(this, false); Tracker.disarm(this);
+        Situ.watchSteps(this, false); Tracker.disarm(this); AppRules.gone(this);
         Priv.listeners.remove(privL);
         if (swipe != null) swipe.stop();
         Priv.takeovers(this);                                      // without the panel, the shade goes back to One UI

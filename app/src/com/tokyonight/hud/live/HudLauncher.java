@@ -1242,7 +1242,9 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                     r.set(xy[0] + rr.left, xy[1] + rr.top, xy[0] + rr.right, xy[1] + rr.bottom);
                 } catch (Throwable ignored) { opts = null; }
             }
-            if (a.pin != null) la.startShortcut(a.pin, r, opts); else la.startMainActivity(a.cn, a.user, r, opts);
+            if (a.pin != null) la.startShortcut(a.pin, r, opts);
+            else if (!a.work && Priv.ready() && AppRules.get(this, a.cn.getPackageName()).has(AppRules.FLOAT)) FloatWin.open(this, a.cn, a.label);
+            else la.startMainActivity(a.cn, a.user, r, opts);
             long now = System.currentTimeMillis();
             a.score = a.now(now) + 1; a.last = now; a.launches++;
             Morph.record(this, "a:" + a.key);                       // auto-arrange learns what you open, and when
@@ -1325,7 +1327,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         int capM = AppCap.limit(this, a.key, a.cn.getPackageName());
         items.add(capM > 0 ? "Daily limit (" + capM + " min)\u2026" : "Limit today\u2026"); acts.add(new Runnable() { public void run() { AppCap.pick(HudLauncher.this, a); } });
         AppRules.Rule ar = AppRules.get(this, a.cn.getPackageName());
-        items.add(ar.empty() ? "App rules (Hz / rotate / vol)\u2026" : "App rules (" + AppRules.summary(ar) + ")\u2026"); acts.add(new Runnable() { public void run() { AppRules.pick(HudLauncher.this, a); } });
+        items.add(ar.empty() ? "App rules\u2026" : "App rules (" + AppRules.summary(ar) + ")\u2026"); acts.add(new Runnable() { public void run() { AppRules.pick(HudLauncher.this, a); } });
         items.add("Icon\u2026"); acts.add(new Runnable() { public void run() { IconStyle.pickOverride(HudLauncher.this, a); } });
         items.add("Inspect\u2026"); acts.add(new Runnable() { public void run() { AppInspectAct.open(HudLauncher.this, a.cn.getPackageName()); } });
         items.add("App info"); acts.add(new Runnable() { public void run() { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });

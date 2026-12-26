@@ -210,7 +210,7 @@ final class Trigger {
                     }
                     if (top != null && !top.equals(fg)) {
                         String was = fg; fg = top;
-                        AppRules.onForeground(c, was, top);
+                        if (ShadeService.instance == null) AppRules.onForeground(c, was, top);   // the service says so itself, and also when the home is back
                         if (!was.isEmpty()) fire(c, "appoff:" + was);
                         fire(c, "app:" + top);
                     }

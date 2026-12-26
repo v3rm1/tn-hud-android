@@ -46,6 +46,7 @@ One look, everywhere (since 622 and 623): the day as a thread. Every screen has 
 - Addresses, phone numbers, flight numbers and mail addresses are recognised in many languages, by Android's own recognition on the phone, in notifications and on the screen read by Ask or the thread over an app
 - While only the thread's slow light moves, TN-HUD asks the display for 30 frames a second instead of its full rate (Android 15 and later); under a finger and in quick movements it runs at the full rate
 - A path starts about 20 seconds after you set off, also with the screen off: the phone's motion sensor wakes TN-HUD, which reads your steps for a moment (at most three times in ten minutes)
+- App rules (hold an app, App rules) besides refresh rate, rotation and volume: open floating (from TN-HUD, needs Shizuku), the screen stays on, other apps' pop-ups wait in the panel, no network while it is open (Shizuku, Android 14). They end when you leave the app
 - Below the ring the home has the thread or the terminal (all the view's figures as rows): a tap on the bright view's name swaps them and it stays so, also Settings › Home › Terminal below the ring. The lock has the ring, what plays and the terminal (LockClean).
 - What runs its course has one straight line under it, bright as far as it has come: a track (a finger along it seeks), a charge, a timer.
 - A charge that would run out before bed is said on top only at 30 % or less, or when it would be flat within three hours.
