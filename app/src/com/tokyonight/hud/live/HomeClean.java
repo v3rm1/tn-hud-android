@@ -114,7 +114,7 @@ final class HomeClean {
         void beside(DayThread.Marks m, float top) {
             for (int i = 0; i < rows.size(); i++) {
                 HomeData.Row r = rows.get(i); if (!r.key.equals(chosen) || opts == null) continue; float k = row() / 38, y = top + topOf(i), at = y + row(); DayThread.Tree b = Threaded.tree(y + 31 * k, colour(r) == Metro.TEXT ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : colour(r), dp, Math.max(1f, sd / dp));
-                for (int q = 0; q < lines(r); q++, at += 26 * k) b.at.add(at + 13 * k); for (int q = 0; q < Options.rows(opts, every); q++, at += Options.STEP * k) b.at.add(at + Options.STEP / 2f * k); b.grow = out(); m.trees.add(b);
+                if (lines(r) > 0) b.at.add(at + 13 * k); else if (Options.rows(opts, every) > 0) b.at.add(at + Options.STEP / 2f * k); b.grow = out(); m.trees.add(b);
             }
         }
         private int lines(HomeData.Row r) { return Math.min(r.key.equals("lasts") ? 5 : LINES, r.detail.size()); }

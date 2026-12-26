@@ -1931,3 +1931,6 @@ While nothing but the thread's slow light moves, the display is asked for 30 fra
 658
 A path starts about 20 seconds after you set off, also with the screen off. Before, it waited for the next minute check, which a sleeping phone delays.
 The phone's motion sensor does the waiting, at next to no cost. As before, no path starts while you are on Wi-Fi.
+
+659
+An open row now has one leaf, to what it says. The options below it have no line of their own.

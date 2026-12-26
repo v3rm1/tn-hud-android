@@ -171,7 +171,7 @@ final class TimelinePlain {
         for (int i = 0; i < t.items.size() && i < t.tops.length; i++) { HomeData.Item e = t.items.get(i); float y = top + t.tops[i]; m.add(y, y + t.hs[i] - 6 * t.dp, Math.max(e.id != 0 && e.id == lit ? litQ : 0, i == open ? chosen != null ? 0.9f : DayThread.pull(untilNext()) : 0), e.allDay || t.dayOff != 0 || t.about != null && e.kind != HomeData.EVENT ? -1 : DayThread.hour(e.at), gone(e, System.currentTimeMillis())); }
         if (open < 0 || open >= t.items.size() || open >= t.tops.length || t.push.busy()) return; HomeData.Item e = t.items.get(open); int n = ways(); boolean says = !e.line().isEmpty(); if (n == 0 && !says) return;
         float k = t.k() * t.dp, y = top + (openTop < 0 ? t.tops[open] : openTop), at = y + HEAD * k; DayThread.Tree b = Threaded.tree(y + 33 * k, e.note0 != null ? HomeThread.colourOf(t.ms.l, e) : DayThread.ink(e.allDay ? DayThread.hour(System.currentTimeMillis()) : DayThread.hour(e.at)), t.dp, t.k());
-        if (says) { b.at.add(at + SAYS / 2f * k); at += SAYS * k; } for (int i = 0; i < n; i++) b.at.add(at + (i + 0.5f) * Options.STEP * k); b.grow = out(); m.trees.add(b);
+        if (says) b.at.add(at + SAYS / 2f * k); else if (n > 0) b.at.add(at + Options.STEP / 2f * k); b.grow = out(); m.trees.add(b);
     }
 
     /** how much of an event is over while it is on, 0..1; -1 when it isn't on (pure) */
