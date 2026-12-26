@@ -16,10 +16,20 @@ final class NowBlocks {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     static final float LINE = 22;
 
-    void set(ArrayList<NowPick.Subject> L, long now) {
-        java.util.HashSet<String> k = new java.util.HashSet<String>(); for (NowPick.Subject s : L) { k.add(s.key); if (!since.containsKey(s.key)) since.put(s.key, now); }
-        all = L; lines.keySet().retainAll(k); since.keySet().retainAll(k);
+    /** a message that is done with stays a moment, drawn into the thread; true while it does. fx: with movement */
+    boolean set(ArrayList<NowPick.Subject> L, long now, boolean fx) {
+        java.util.HashSet<String> k = new java.util.HashSet<String>(); for (NowPick.Subject s : L) k.add(s.id());
+        if (gone != null) { if (now - goneAt < OUT) return true; gone = null; }
+        else if (fx) for (NowPick.Subject s : all) if (s.note != null && !k.contains(s.id())) { gone = s; goneAt = now; return true; }
+        for (String x : k) if (!since.containsKey(x)) since.put(x, now); all = L; lines.keySet().retainAll(k); since.keySet().retainAll(k); return false;
     }
+    void set(ArrayList<NowPick.Subject> L, long now) { set(L, now, false); }
+    static final long OUT = 260; NowPick.Subject gone; private long goneAt;
+    /** one that is still on its way down the thread shows from then on */
+    void hold(String note, long until) { for (NowPick.Subject s : all) if (note.equals(s.note)) since.put(s.id(), until); }
+    /** the middle of its first line, from the top of these, or -1 */
+    float lineOf(NowPick.Subject q, float sd) { float y = 0; for (int i = 0; i < all.size(); i++) { if (all.get(i) == q) return y + 20 * sd; y += tall(all.get(i), i == 0) * sd; } return -1; }
+    float lineOf(String note, float sd) { for (NowPick.Subject s : all) if (note.equals(s.note)) return lineOf(s, sd); return -1; }
 
     /** heights in sp-scaled dp: the title, a line of words (two for a message), what can be done, its line */
     private static float tall(NowPick.Subject s, boolean first) { return (first ? 36 : 32) + (s.line.isEmpty() ? 0 : s.run ? 20 : 40) + (s.words.length > 0 ? 34 : 6) + (s.run ? LINE + 6 : 0) + 10; }
@@ -35,28 +45,31 @@ final class NowBlocks {
     /** at 0, 0, w wide. True while it moves. */
     boolean draw(Canvas c, float w, float dp, float sd, boolean fx, long now) {
         hits.clear(); track = null; float y = 0; boolean moves = false; android.graphics.Typeface light = MetroShade.light, reg = MetroShade.regular;
+        final float X = Threaded.TIME * sd;                        // the times by the thread, the rest beside them
         for (int i = 0; i < all.size(); i++) {
-            NowPick.Subject s = all.get(i); boolean first = i == 0; float h = tall(s, first) * sd, q = fx ? Math.max(0, Math.min(1, (now - since.get(s.key)) / 300f)) : 1; int a = Math.round(255 * q); moves |= q < 1; float ts = (first ? 26 : 21) * sd, b = y + (first ? 28 : 24) * sd;
-            c.save(); c.translate(-(1 - Motion.spring(q)) * 20 * dp, 0);                    // out of the thread
-            tp.setTypeface(reg); tp.setTextSize(14 * sd); float bw = Math.min(w * 0.5f, tp.measureText(s.big)); say(c, s.big, w, b, 14 * sd, reg, s.col, a, w * 0.5f, true); say(c, s.title, 0, b, ts, light, Metro.TEXT, a, w - bw - 12 * dp, false);
+            NowPick.Subject s = all.get(i); boolean first = i == 0; float h = tall(s, first) * sd, q = fx ? Math.max(0, Math.min(1, (now - since.get(s.id())) / 340f)) : 1, out = s == gone ? Math.min(1, (now - goneAt) / (OUT * 0.8f)) : 0; int a = Math.round(255 * q * (1 - out)); moves |= q < 1 || s == gone; float ts = (first ? 26 : 21) * sd, b = y + (first ? 28 : 24) * sd;
+            c.save(); c.translate(-(1 - Motion.spring(q)) * 28 * dp - 38 * dp * out * out, 0);                    // out of the thread, and back into it
+            tp.setTypeface(reg); tp.setTextSize(14 * sd); float bw = Math.min(w * 0.5f, tp.measureText(s.big)); say(c, s.big, w, b, 14 * sd, reg, s.col, a, w * 0.5f, true); say(c, s.at, 0, b, 14 * sd, reg, s.col, a, X - 5 * dp, false); say(c, s.title, X, b, ts, light, Metro.TEXT, a, w - X - bw - 12 * dp, false);
             float yy = b;
             if (!s.line.isEmpty()) {
-                yy += 20 * sd; tp.setTypeface(reg); tp.setTextSize(14 * sd); int n = s.run ? s.line.length() : tp.breakText(s.line, true, w, null); if (n < s.line.length()) { int sp = s.line.lastIndexOf(' ', n); if (sp > n / 2) n = sp; }
-                say(c, s.line.substring(0, n).trim(), 0, yy, 14 * sd, reg, Metro.SUB, a, w, false); if (!s.run) { yy += 20 * sd; if (n < s.line.length()) say(c, s.line.substring(n).trim(), 0, yy, 14 * sd, reg, Metro.SUB, a, w, false); }
+                yy += 20 * sd; tp.setTypeface(reg); tp.setTextSize(14 * sd); int n = s.run ? s.line.length() : tp.breakText(s.line, true, w - X, null); if (n < s.line.length()) { int sp = s.line.lastIndexOf(' ', n); if (sp > n / 2) n = sp; }
+                say(c, s.line.substring(0, n).trim(), X, yy, 14 * sd, reg, Metro.SUB, a, w - X, false); if (!s.run) { yy += 20 * sd; if (n < s.line.length()) say(c, s.line.substring(n).trim(), X, yy, 14 * sd, reg, Metro.SUB, a, w - X, false); }
             }
             if (s.words.length > 0) {
-                yy += 28 * sd; Options.Opts o = new Options.Opts(); for (int k = 0; k < s.words.length; k++) o.add(s.words[k], s.does[k]); Options.draw(c, tp, MetroStart.self, s.title, o, 0, yy, w, 14 * sd, s.col, Metro.SUB, a, dp, hits);
+                yy += 28 * sd; Options.Opts o = new Options.Opts(); for (int k = 0; k < s.words.length; k++) o.add(s.words[k], s.does[k]); Options.draw(c, tp, MetroStart.self, s.title, o, X, yy, w - X, 14 * sd, s.col, Metro.SUB, a, dp, hits);
             }
             c.restore();
             if (s.run) {
-                Reach l = lines.get(s.key); if (l == null) lines.put(s.key, l = new Reach()); float at = yy + 10 * sd + LINE / 2 * sd; moves |= l.draw(c, p, w, at, s.level, s.col, fx, dp, now);
-                if (s.seek) track = new RectF(0, at - 7 * sd, w, at + 24 * sd);
+                float at = yy + 10 * sd + LINE / 2 * sd; byte[] wave = s.seek && MetroStart.self != null ? SongWave.now(MetroStart.self.l) : null;
+                if (wave != null) SongWave.draw(c, p, wave, X, at, w - X, LINE * sd, s.level, HomeTimeline.withA(s.col, 255), dp);
+                else { Reach l = lines.get(s.id()); if (l == null) lines.put(s.id(), l = new Reach()); c.save(); c.translate(X, 0); moves |= l.draw(c, p, w - X, at, s.level, s.col, fx, dp, now); c.restore(); }
+                if (s.seek) track = new RectF(X, at - 11 * sd, w, at + 24 * sd);
             }
-            if (s.open != null) hits.add(new Object[]{new RectF(0, y, w, y + h - 8 * sd), s.open, true}); y += h;
+            if (s.open != null && s != gone) hits.add(new Object[]{new RectF(0, y, w, y + h - 8 * sd), s.open, true}); y += h;
         }
         return moves;
     }
 
     Object[] at(float x, float y) { for (Object[] o : hits) if (((RectF) o[0]).contains(x, y)) return o; return null; }
-    String said() { StringBuilder b = new StringBuilder(); for (NowPick.Subject s : all) b.append(s.title).append(", ").append(s.big).append(", ").append(s.line).append(". "); return b.toString(); }
+    String said() { StringBuilder b = new StringBuilder(); for (NowPick.Subject s : all) b.append(s.at).append(s.at.isEmpty() ? "" : " ").append(s.title).append(", ").append(s.big).append(", ").append(s.line).append(". "); return b.toString(); }
 }

@@ -80,6 +80,7 @@ final class HomeOne {
             public void leave(Depart.In in, long at) { term.leave(in, at); }
             public void lend(ArrayList<HomeData.Row> rows) { term.lend(rows); } };
         box.beside = new Threaded.Beside() { public void read(DayThread.Marks m) {
+            long due = tl.plain.untilNext(); box.thread.tight = due < 0 ? 0.12f : DayThread.pull(due); box.beatFrom = now.now.track == null ? -1 : now.getTop() + now.now.track.centerY();
             now.now.beside(m, now.getTop(), now.getSd(), DayThread.hour(System.currentTimeMillis())); View win = term.termWin.getVisibility() == View.VISIBLE ? tsv : sv; DayThread.Marks in = new DayThread.Marks();
             if (win == sv) tl.plain.beside(in, sv.getTop() - sv.getScrollY()); else term.beside(in, tsv.getTop() - tsv.getScrollY());
             for (float[] k : in.at) m.add(Math.max(win.getTop(), k[0]), Math.min(win.getBottom(), k[1]), k[2], k[3]);

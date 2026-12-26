@@ -170,7 +170,7 @@ final class HomeDial extends HomeView {
         b.append(System.currentTimeMillis() / 60000);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
-        sig = s; prof = pr; events = E;
+        sig = s; prof = pr; events = E; ms.words();
         if (Fork.on() || plans.lent()) plans.forkRows();
         if (view != shownView) { zoom = false; heroIdx = 0; }
         long now = System.currentTimeMillis(), left = d == null || d.charging ? -1 : HomeOne.emptyIn(ms.l, d);
@@ -204,11 +204,24 @@ final class HomeDial extends HomeView {
         if (other) stretch(c, 1.2f, 0xC0, 0, a, b, sweep); else { stretch(c, 1, 0x50, 0, a, now, sweep); stretch(c, 1.2f, 0xFF, 0, now, b, sweep); }
         if (day() || plans.crowded()) for (HomeData.Item e : other ? ringEvents() : events) {
             if (e.allDay) continue;
-            long lag = other ? 0 : plans.lag(e), end = lag + Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L);
-            stretch(c, 3.6f, e == moving ? 0x40 : !other && end <= now ? 0x5A : 0xFF, conflictIds.contains(e.id) ? HomeData.RED : 0, e.at + lag, end, sweep);
+            boolean mine = e.id != 0 && e.id == shiftId && shiftAt > 0; long lag = other ? 0 : mine ? shiftAt - e.at : plans.lag(e), end = lag + Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L); int col = conflictIds.contains(e.id) ? HomeData.RED : 0; float g = e.id != 0 && e.id == glowId ? glow : 0;
+            if (e == moving) stretch(c, 3.6f, 0x40, col, e.at, end, sweep); else if (other) stretch(c, 3.6f, 0xFF, col, e.at, end, sweep); else ring.event(c, p, 3.6f + 2.4f * g, e.at + lag, end, now, col, sweep);
+            if (g > 0.02f) stretch(c, 1 + 1.4f * g, Math.round(200 * g), 0xFFFFFFFF, e.at + lag, end, sweep);
         }
         if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 61, 75, Metro.TEXT, 1.4f, 360);
         else if (moving == null) tickT(c, zoom ? zoomFrom : now, 62.5f, 73.5f, Metro.TEXT, 1.4f, sweep);
+    }
+
+    // ---- the rows and the ring answer each other
+    private long shiftId, shiftAt, glowId; private float glow; private boolean glowing, followed; private String shiftName = "";
+    /** a row's event dragged to a time (0: let go) */
+    void shift(HomeData.Item e, long at) { shiftId = e.id; shiftAt = at; shiftName = e.title; invalidate(); }
+    /** a row touched (0: let go): its stretch lights up */
+    void glance(long id) { if (id != 0) glowId = id; glowing = id != 0; invalidate(); }
+    private HomeTimeline rows() { return ms.homeView instanceof HomeTimeline ? (HomeTimeline) ms.homeView : null; }
+    private void answer() {
+        float to = glowing ? 1 : 0; if (Math.abs(glow - to) > 0.02f) { glow += (to - glow) * 0.22f; postInvalidateOnAnimation(); } else glow = to;
+        if (moving != null || followed) { followed = moving != null; HomeTimeline t = rows(); if (t != null) t.invalidate(); }        // the row goes along
     }
 
     /** the light that runs from now to the day's end, and on down the thread */
@@ -222,7 +235,7 @@ final class HomeDial extends HomeView {
 
     @Override protected void onDraw(Canvas c) {
         if (DialGuide.draw(this, c, cy())) return;
-        float cx = cx(), cy = cy(), sweep = Motion.boot(160, 650) * 360f; long now = System.currentTimeMillis();
+        float cx = cx(), cy = cy(), sweep = Motion.bootAt == ms.switchedAt ? 360 : Motion.boot(160, 650) * 360f; long now = System.currentTimeMillis();
         if (Motion.booting()) postInvalidateOnAnimation();
         if (Motion.bootAt >= 0 && Motion.bootAt != bootSeen && Motion.booting()) { bootSeen = Motion.bootAt; MetroFx.cue(ms.l, MetroFx.WAKE); }
         float to = plans.leaveAt >= 0 || plans.beadEv != null || plans.crowded() ? APART : BIG; if (Motion.on(ms.l)) grown.to(to, Motion.now()); else grown.set(to);
@@ -233,7 +246,7 @@ final class HomeDial extends HomeView {
             if (pq >= 1) pingAt = -1;
             else { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeTimeline.withA(pingCol, Math.round(255 * (1 - pq)))); c.drawCircle(cx, cy, (20 + 58 * Motion.out(pq)) * dp, p); postInvalidateOnAnimation(); }
         }
-        drawDay(c, now, sweep); drawLight(c, now);
+        answer(); drawDay(c, now, sweep); drawLight(c, now);
         if (day() && !zoom && scrubDay == 0 && !plans.crowded()) cookClock(c, sweep);
         if (moving != null) arcT(c, 68, 7, HomeTimeline.withA(Metro.ACCENT, 0x90), moveBegin, moveEnd, 360);      // the event being moved or stretched: where it would go
         plans.draw(c, cx, cy, sweep);
@@ -263,11 +276,12 @@ final class HomeDial extends HomeView {
             label = moveEdge == 0 ? "move" : moveEdge < 0 ? "start" : "end"; big = Day.hm(moveEdge > 0 ? moveEnd : moveBegin);
             sub = (moveEdge > 0 ? "from " + Day.hm(moveBegin) : "until " + Day.hm(moveEnd)) + ", " + moving.title;
         } else if (Fork.on() && day()) { int n = Fork.count(); label = "day B"; sub = n == 0 ? "drag an event" : n + (n == 1 ? " event moved" : " events moved"); }
+        else if (shiftAt > 0) sub = shiftName + " " + Day.hm(shiftAt);
         else { busy = false; sub = zoom ? "the next six hours" : says(now); }
         heard = (label.isEmpty() ? "" : label + ". ") + big + ". " + sub;                // what TalkBack reads for the centre
         float wide = 2 * 60 * grown.v * dp, k = Math.min(1, grown.v / BIG);
         tp.setTextAlign(Paint.Align.CENTER); tp.setTypeface(MetroShade.light); tp.setTextSize(58 * sd * k); while (tp.measureText(big) > wide - 16 * dp && tp.getTextSize() > 24 * dp) tp.setTextSize(tp.getTextSize() * 0.94f);
-        float cap = tp.getTextSize() * 0.71f, base = cy + cap / 2 - 6 * dp; tp.setColor(Metro.TEXT); c.drawText(big, cx, base, tp);
+        float cap = tp.getTextSize() * 0.71f, base = cy + cap / 2 - 6 * dp; tp.setColor(busy ? Metro.TEXT : DayThread.ink(DayThread.hour(now))); c.drawText(big, cx, base, tp);
         tp.setTypeface(MetroShade.regular); tp.setTextSize(13 * sd); if (!label.isEmpty()) { tp.setColor(Metro.ACCENT); c.drawText(Metro.shrink(tp, label, wide * 0.74f), cx, base - cap - 12 * dp, tp); }
         tp.setTextSize(13 * sd); tp.setColor(busy ? Metro.TEXT : Metro.SUB); c.drawText(Metro.shrink(tp, sub, wide * 0.82f), cx, base + 27 * dp, tp);
         drawAdd(c, cx, base + 54 * dp);
@@ -559,7 +573,7 @@ final class HomeDial extends HomeView {
                 if (rad >= 52 * dp && rad < 84 * dp) {
                     float a = angleOf(x, y); busy(true);
                     if (!day()) { mode = 11; updateWorldScrub(a); }
-                    else { mode = nearHand(a) ? 12 : 2; if (mode == 12) plans.pickUp(a); postDelayed(dayHold, ViewConfiguration.getLongPressTimeout()); }      // on the mark at now: what if I leave then
+                    else { mode = nearHand(a) ? 12 : 2; if (mode == 12) plans.pickUp(a); HomeData.Item on = eventAt(a); if (on != null && rows() != null) rows().plain.glance(on.id); postDelayed(dayHold, ViewConfiguration.getLongPressTimeout()); }      // on the mark at now: what if I leave then
                 } else if (rad < 52 * dp) { mode = 4; centreLong = false; busy(true); postDelayed(centreHold, ViewConfiguration.getLongPressTimeout()); }
                 else mode = 5;
                 invalidate();
@@ -629,7 +643,7 @@ final class HomeDial extends HomeView {
             }
             case MotionEvent.ACTION_UP: {
                 int m = mode;
-                mode = 0;
+                mode = 0; if (rows() != null) rows().plain.glance(0);
                 removeCallbacks(centreHold); removeCallbacks(dayHold);
                 if (m == 6) { busy(false); confirmMove(); return true; }
                 if (longDone) { busy(false); if (m == 2) { scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; } invalidate(); return true; }

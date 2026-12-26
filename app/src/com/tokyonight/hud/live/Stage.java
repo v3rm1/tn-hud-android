@@ -129,6 +129,9 @@ final class Stage {
 
     static String mmss(long ms) { long s = Math.max(0, ms) / 1000; return s / 60 + ":" + Metro.d2(s % 60); }
 
+    /** the playing app's own colour */
+    static int trackCol(Context c) { return Link.mPkg == null ? HomeData.VIOLET : MetroIcons.app(c, Link.mPkg); }
+
     static Runnable openNote(final Context c, final int i) {
         return new Runnable() { public void run() {
             try { if (i < Link.nIntent.length && Link.nIntent[i] != null) Shade.open(c, Shade.pkg(i), Shade.clear(i), Link.nIntent[i]); else openPkg(c, Link.nPkg[i]); } catch (Throwable ignored) { }

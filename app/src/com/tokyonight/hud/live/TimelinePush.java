@@ -63,6 +63,7 @@ final class TimelinePush {
         Out was = now; now = push(at, end, way, top, h, dy, dp);
         for (int i = 1; i < n; i++) if (now.late[i] >= 1 && (was == null || was.late.length <= i || was.late[i] < 1)) { hit.put(key(chain[i]), Motion.now()); t.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.knock(t.getContext()); }
         if (was != null && step(was.moved) != step(now.moved)) t.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        HomeDial dl = HomeDial.last == null ? null : HomeDial.last.get(); if (dl != null) dl.shift(t.items.get(from), t.items.get(from).at + step(now.moved) * M);
         t.invalidate();
     }
 
@@ -78,7 +79,7 @@ final class TimelinePush {
         dl.askMove(e, nb, nb + (e.end - e.at), new Runnable() { public void run() { end(); } });
     }
 
-    void end() { from = -1; dragging = asking = false; now = null; MetroFx.cue(t.getContext(), MetroFx.FOLD); t.invalidate(); t.post(new Runnable() { public void run() { t.refresh(true); } }); }
+    void end() { HomeDial d0 = HomeDial.last == null ? null : HomeDial.last.get(); if (d0 != null && from >= 0 && from < t.items.size()) d0.shift(t.items.get(from), 0); from = -1; dragging = asking = false; now = null; MetroFx.cue(t.getContext(), MetroFx.FOLD); t.invalidate(); t.post(new Runnable() { public void run() { t.refresh(true); } }); }
 
     boolean busy() { return from >= 0 && (dragging || asking); }
 

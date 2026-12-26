@@ -113,13 +113,19 @@ final class MetroStart {
     void showView(int v) {
         if (v == HomeViews.of(l) || homeView == null) return;
         sp.edit().putInt("homeSector", v).apply();
-        scroll.scrollTo(0, 0);
-        homeView.refresh(true);
-        bootFx();                                                 // the new view boots in
-        words();
-        hud(HudBus.data);                       // the header follows the view: the condition, and the ticker's items
-        view.post(new Runnable() { public void run() { if (homeView != null) homeView.scrollToNow(); } });
+        words(); hud(HudBus.data);                                // the header follows the view: the condition
+        final HomeThread th = HomeThread.of(this); final Runnable in = new Runnable() { public void run() {
+            scroll.scrollTo(0, 0); homeView.refresh(true); bootFx(); switchedAt = Motion.bootAt;                         // the new view's rows come in; the ring is the same day and stays
+            view.post(new Runnable() { public void run() { if (homeView != null) homeView.scrollToNow(); } });
+        } };
+        if (th == null || !th.isShown() || !Motion.on(l)) { in.run(); return; }
+        th.pluck(th.getChildAt(0).getBottom() + 1); th.away(in);
     }
+    private int[] loc = new int[2];
+    /** when row i of a view, at a height in it, comes out of the thread: the nearer the finger that asked for it the sooner (ms into the boot) */
+    long comes(View v, float y, int i) { if (viewY < 0 || !Motion.booting()) return 60 + Math.min(10, i) * 40L; v.getLocationOnScreen(loc); return 30 + Math.min(520, Math.round(Math.abs(loc[1] + y - viewY) / dp * 0.8f)); }
+    long switchedAt = -2;
+    private float viewY = -1;                                     // where the finger was
     TextView hint;
 
     /** the footer's gesture hint goes once both gestures it teaches have been used 8 times each (its row then goes to the home) */
@@ -270,7 +276,7 @@ final class MetroStart {
             t.setTypeface(MetroShade.mono(l)); t.setMinHeight(px(44)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(8), 0, i == words.length - 1 ? 0 : px(8), 0);
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 v.performHapticFeedback(1); MetroFx.sound(l, MetroFx.TICK);
-                if (HomeViews.of(l) != k) setHomeView(k); else if (term != null) term.choose(!term.termOn);
+                viewY = scroll.y0; if (HomeViews.of(l) != k) setHomeView(k); else if (term != null) term.choose(!term.termOn);
             } });
             t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); l.openPanel(); return true; } });
             row.addView(t);
@@ -278,8 +284,8 @@ final class MetroStart {
         words();
     }
 
-    private void words() {
-        if (words != null) for (int i = 0; i < words.length; i++) { boolean on = HomeViews.of(l) == i; words[i].setTextColor(on ? Metro.ACCENT : Metro.DIM); words[i].setContentDescription(HomeViews.NAMES[i].toLowerCase(Locale.ROOT) + (on ? " view, shown; tap for all its figures" : " view")); }
+    void words() {
+        if (words != null) for (int i = 0; i < words.length; i++) { boolean on = HomeViews.of(l) == i; words[i].setTextColor(on ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : Metro.DIM); words[i].setContentDescription(HomeViews.NAMES[i].toLowerCase(Locale.ROOT) + (on ? " view, shown; tap for all its figures" : " view")); }
     }
 
     Edge tray;
@@ -335,7 +341,7 @@ final class MetroStart {
             return a == null ? "choose" : a.label.toLowerCase(java.util.Locale.getDefault());
         }
         /** a shortcut's mark: the app's own colour */
-        int sideColour(int z) { HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z)))); return a == null ? Metro.LINE : Metro.colourFor(a.cn.getPackageName()); }
+        int sideColour(int z) { HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z)))); return a == null ? Metro.LINE : MetroIcons.app(l, a.cn.getPackageName()); }
         @Override protected void onDraw(android.graphics.Canvas c) {
             float w = getWidth(), h = getHeight();
             float la = Math.max(0.8f, show);
@@ -832,7 +838,7 @@ final class MetroStart {
     static float spread(MotionEvent e) { return e.getPointerCount() < 2 ? 0 : (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)); }
 
     final class StartScroll extends ScrollView {
-        float x0, y0; boolean atTop, hTrack; long t0;
+        float x0, y0; boolean atTop, hTrack, parting, partOver; long t0;
         StartScroll(Context c) { super(c); }
         /** panorama motion: the readout scrolls at about a third of the speed of the home; the map fades as the home passes over it */
         @Override protected void onScrollChanged(int x, int y, int ox, int oy) {
@@ -858,7 +864,14 @@ final class MetroStart {
                 if (act == MotionEvent.ACTION_DOWN) { mapLatched = false; revealMap(false); }
                 return true;
             }
-            // two fingers spread apart: the map, until they lift
+            // two fingers on the thread pull it apart (HomeThread); elsewhere they bring the map, until they lift
+            final HomeThread th = HomeThread.of(MetroStart.this);
+            if (act == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2 && th != null && !revealing && th.takes(e)) { cancelChildren(e); removeCallbacks(hold); hTrack = false; parting = true; spread0 = spread(e); return true; }
+            if (parting) {
+                if (act == MotionEvent.ACTION_MOVE && !partOver && e.getPointerCount() >= 2) th.spread(spread(e) - spread0);
+                if ((act == MotionEvent.ACTION_POINTER_UP || end) && !partOver) { partOver = true; th.spreadEnd(); }      // one finger up: it settles; the other one doesn't count any more
+                if (end) parting = partOver = false; return true;
+            }
             if (act == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2 && !homeBusy) {
                 cancelChildren(e);
                 removeCallbacks(hold); hTrack = false; pinch = true; spread0 = spread(e);

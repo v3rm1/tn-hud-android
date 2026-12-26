@@ -84,6 +84,12 @@ final class MetroIcons {
         return 0xFF000000 | (Math.round(sum[best][0] / t) << 16) | (Math.round(sum[best][1] / t) << 8) | Math.round(sum[best][2] / t);
     }
 
+    /** an app's colour as on its icon, for a line or a word on black: a dark one lifted until it can be read, a grey one light grey */
+    static int app(Context c, String pkg) { int k = colour(c, pkg); return k == Metro.TILE_BG ? 0xFFC8CCDC : bright(k); }
+    /** (pure) */
+    static int bright(int k) { for (int i = 0; i < 12 && lum(k) < 0.36f; i++) k = lift(k); return k; }
+    private static int lift(int k) { int o = 0xFF000000; for (int s = 0; s <= 16; s += 8) { int v = k >> s & 255; o |= Math.round(v + (255 - v) * 0.12f) << s; } return o; }
+
     static float lum(int c) { return (0.2126f * ((c >> 16) & 255) + 0.7152f * ((c >> 8) & 255) + 0.0722f * (c & 255)) / 255f; }
 
     /** text / glyph colour on a tile of this colour */

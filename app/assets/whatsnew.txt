@@ -1801,3 +1801,12 @@ Options on the home's thread. A tap unfolds a row in its place, with what can be
 Messages go by what they say: a code to copy, a missed call to call or text back, an address or link to open, the app's own buttons, else reply, later, clear, a task, an hour's quiet. Events: join, route, move, an alarm before, focus till then, 15 minutes longer while on. Tasks, bills, calls, timers, departures and the figures that need you have theirs, and so has the charge.
 In the control centre an open notification has the word "options" for what a hold brings.
 The dock has its pill bars back, in the apps' colours.
+
+630
+Times stand on the left now, beside the thread; names, lines and options line up beside them.
+What arrives runs down the thread in its app's own colour, and its row slides out where the light stops. Clear or finish something and it is drawn into the thread and runs off its foot. Plugged in, the charge climbs it.
+The ring and the rows answer each other: touch one and the other lights up; drag an event on either and the other goes along. While an event is on, its stretch empties behind the mark at now, and so does the thread beside it.
+The thread hangs loose on a free day and tight as the next event nears. The time, the bright view name and the first option take the hour's colour.
+Two fingers pull the thread apart: that part of the day in five-minute steps. Slide along it with one finger; a tap closes it. Two fingers on the ring still bring the map.
+Music from the phone's own library shows its real waveform, on the home, the lock and in the control centre, and its beats go down the thread. Streamed music keeps a plain line.
+Colours of apps are those of their icons: dock, messages, player, notifications.

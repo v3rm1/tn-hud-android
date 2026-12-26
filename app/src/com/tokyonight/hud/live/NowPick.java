@@ -13,10 +13,11 @@ final class NowPick {
     private NowPick() { }
 
     static final class Subject {
-        String key, title = "", big = "", line = ""; boolean run, seek; int col = Metro.ACCENT; float level, weight;       // run: it has a line, bright up to level (Reach); seek: a finger along it seeks
+        String key, title = "", big = "", line = "", at = ""; boolean run, seek; int col = Metro.ACCENT; float level, weight;       // at: what stands by the thread; run: it has a line, bright up to level (Reach); seek: a finger along it seeks
         Runnable open; String[] words = {}; Runnable[] does = {}; final HashSet<String> rows = new HashSet<String>();      // rows: the figures it stands in for
         Subject(String key, float weight) { this.key = key; this.weight = weight; }
         String note; Options.Opts opts;                                                                                    // a message: its notification key, and what can be done about it
+        String id() { return note == null ? key : key + note; }
         void act(String w, Runnable r) { words = java.util.Arrays.copyOf(words, words.length + 1); does = java.util.Arrays.copyOf(does, does.length + 1); words[words.length - 1] = w; does[does.length - 1] = r; }
     }
 
@@ -48,7 +49,7 @@ final class NowPick {
     private static void stage(Context c, HudRenderer.Data d, long now, ArrayList<Subject> L) {
         final Context k = c.getApplicationContext();
         if (FocusTimer.running(c) || FocusTimer.inBreak(c)) {
-            boolean br = FocusTimer.inBreak(c); long left = FocusTimer.until(c) - now; Subject s = new Subject("focus", 80); s.run = true; s.title = br ? "Break" : "Focus"; s.big = Math.max(1, (left + 30000) / M) + " min"; s.line = "until " + Day.hm(FocusTimer.until(c));
+            boolean br = FocusTimer.inBreak(c); long left = FocusTimer.until(c) - now; Subject s = new Subject("focus", 80); s.run = true; s.title = br ? "Break" : "Focus"; s.at = Math.max(1, (left + 30000) / M) + " min"; s.line = "until " + Day.hm(FocusTimer.until(c));
             s.level = 1 - Math.max(0, Math.min(1, left / (25f * M))); s.col = HomeData.VIOLET; s.rows.add("focus"); s.act("end it", new Runnable() { public void run() { FocusTimer.finish(k, false); } }); s.act("10 min more", new Runnable() { public void run() { FocusTimer.start(k, (int) Math.max(1, (FocusTimer.until(k) - System.currentTimeMillis()) / M) + 10); } }); L.add(s);
         }
         Stage g = null; try { g = Stage.now(c, d); } catch (Throwable t) { Incidents.fail(c, "now", t); }
@@ -58,9 +59,10 @@ final class NowPick {
         if (g.kind == Stage.TRANSIT) s.level = 1 - s.level;
         if (g.kind != Stage.MUSIC && g.kind != Stage.NAV) { s.title = s.title.substring(0, Math.min(1, s.title.length())) + s.title.substring(Math.min(1, s.title.length())).toLowerCase(java.util.Locale.getDefault()); }
         s.line = s.line.toLowerCase(java.util.Locale.getDefault()); s.rows.add("music"); s.rows.add("transit"); s.rows.add("timer");
+        if (g.kind != Stage.MUSIC && s.big.length() <= 6) { s.at = s.big; s.big = ""; }
         if (g.kind == Stage.NAV && g.ring < 0) s.run = false;
         if (g.kind == Stage.MUSIC) {
-            s.seek = true; s.line = Link.mArtist == null ? "" : Link.mArtist; s.big = Link.mDur > 0 ? Stage.mmss(Stage.position()) + " of " + Stage.mmss(Link.mDur) : "";
+            s.seek = true; s.line = Link.mArtist == null ? "" : Link.mArtist; s.at = Link.mDur > 0 ? Stage.mmss(Stage.position()) : ""; s.big = Link.mDur > 0 ? Stage.mmss(Link.mDur) : ""; s.col = Stage.trackCol(c);
             s.act(Link.mState == 3 ? "pause" : "play", Stage.media(k, "toggle")); s.act("next", Stage.media(k, "next")); s.act("back", Stage.media(k, "prev"));
         }
         L.add(s);
@@ -73,7 +75,7 @@ final class NowPick {
         long e = d.charging ? -1 : HomeOne.emptyIn(c, d); boolean short0 = e > 0 && now + e < Learn.bedtime(c, HomeData.dayStart()) && soon(d.battery, e), low = d.battery <= 15;
         final long at0 = Math.max(now + 60000L, now + e - 30 * M);
         if (d.battery <= 0 || !d.charging && !short0 && !low) return;
-        Subject s = new Subject("cell", d.charging ? 46 : low ? 88 : 62); s.run = true; s.title = d.battery + (d.charging ? " %, charging" : " % left"); s.level = d.battery / 100f; s.rows.add("cell"); s.rows.add("battery"); s.rows.add("charging"); s.rows.add("charging");
+        Subject s = new Subject("cell", d.charging ? 46 : low ? 88 : 62); s.run = true; s.at = d.battery + " %"; s.title = d.charging ? "Charging" : low && e <= 0 ? "Low charge" : "Charge"; s.level = d.battery / 100f; s.rows.add("cell"); s.rows.add("battery"); s.rows.add("charging"); s.rows.add("charging");
         s.col = d.charging ? HomeData.GREEN : low ? HomeData.RED : HomeData.ORANGE;
         s.big = d.charging ? d.fullInMs > 0 ? "full " + Day.hm(now + d.fullInMs) : "charging" : e > 0 ? "flat " + Day.hm(now + e) : "low";
         s.line = d.charging ? Float.isNaN(d.pwrW) ? "charging" : String.format(java.util.Locale.US, "%.1f W in", Math.abs(d.pwrW)) : short0 ? "plug in by " + Day.hm(Math.max(now, now + e - 30 * M)) : "";
@@ -89,7 +91,7 @@ final class NowPick {
         String who = lock ? Link.lockTitle(c, j) : Link.nTitle[j], text = lock ? Link.lockText(c, j) : Link.nText[j]; if (who == null || who.isEmpty()) return;
         if (lock && (Prefs.bool(c, "lkCompactNotes", true) || !Prefs.bool(c, "lkNames", false) || Prefs.bool(c, "lkPrivate", false))) { who = n == 1 ? "1 chat" : n + " chats"; text = "waiting for you"; }
         long age = j < Link.nWhen.length ? now - Link.nWhen[j] : 60 * M; boolean vip = Vip.is(c, Link.nTitle[j]); if (age > (vip ? 60 : 10) * M) return;      // later it is one of the figures
-        Subject s = new Subject("chat", vip ? 78 : 64); s.title = who; s.line = text == null ? "" : text; s.big = n > 1 ? n + " waiting" : Day.hm(now - age); s.col = HomeData.GREEN; s.rows.add("chats"); final int k = j;
+        Subject s = new Subject("chat", vip ? 78 : 64); s.title = who; s.line = text == null ? "" : text; s.at = Day.hm(now - age); s.big = n > 1 ? n + " waiting" : ""; s.col = lock ? HomeData.GREEN : MetroIcons.app(c, j < Link.nPkg.length ? Link.nPkg[j] : null); s.rows.add("chats"); final int k = j;
         if (!lock && ms != null) { s.note = Link.nKey[k]; s.opts = Options.note(ms, s.note); for (int q = 0; q < s.opts.size(); q++) s.act(s.opts.word.get(q), s.opts.does.get(q)); s.open = new Runnable() { public void run() { ms.openNote(k); } }; }
         else s.open = k < Link.nIntent.length && Link.nIntent[k] != null ? Stage.openNote(c, k) : null;
         L.add(s);

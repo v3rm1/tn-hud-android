@@ -132,18 +132,19 @@ final class HomeClean {
             } else {
                 hits.clear();
                 for (int i = 0; i < rows.size(); i++) {
-                    HomeData.Row r = rows.get(i); float[] f = flow.go(this, r.key, topOf(i), dp); keys.add(r.key); int a = Math.round(255 * f[1]);
+                    HomeData.Row r = rows.get(i); float[] f = flow.go(this, r.key, topOf(i), dp); keys.add(r.key); long late = ms.comes(this, topOf(i), i); int a = Math.round(255 * f[1] * Motion.boot(late, 320)); if (Motion.booting()) postInvalidateOnAnimation(); int sv = c.save(); c.translate(-(1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp, 0);
                     tp.setTextSize(13 * sd); base = Metro.mid(tp, f[0] + row() / 2);
                     String side = i == rows.size() - 1 && more > 0 ? more + " more" : r.right; tp.setTextSize(10 * sd); float rw = side.isEmpty() ? 0 : Math.min(w * 0.32f, tp.measureText(side)) + 10 * dp;
                     if (rw > 0) { tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(Metro.shrink(tp, side, w * 0.32f), w, base, tp); tp.setTextAlign(Paint.Align.LEFT); }
-                    tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); String name = Metro.shrink(tp, r.label(), w * 0.36f); c.drawText(name, 0, base, tp); float kw = tp.measureText(name) + 12 * dp;
+                    tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); String name = Metro.shrink(tp, r.label(), w * 0.36f); c.drawText(name, 0, base, tp); float X = Threaded.TIME * sd, kw = Math.max(X, tp.measureText(name) + 12 * dp);
                     tp.setTextSize(15 * sd); tp.setColor(HomeTimeline.withA(colour(r), a)); String v = Metro.shrink(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
                     Sure.rule(c, p, kw, kw + tp.measureText(v), base + 6 * dp, HomeTimeline.withA(colour(r), a), Sure.of(r), dp);
                     if (r.key.equals(chosen) && opts != null) {
                         float k = row() / 38, y = f[0] + row();
-                        for (int q = 0; q < lines(r); q++, y += 26 * k) { Object[] o = r.detail.get(q); tp.setTypeface(MetroShade.regular); tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(o.length > 1 && o[1] != null ? Metro.TEXT : Metro.SUB, a)); c.drawText(Metro.shrink(tp, String.valueOf(o[0]).trim(), w), 0, Metro.mid(tp, y + 13 * k), tp); hits.add(new Object[]{new android.graphics.RectF(0, y, w, y + 26 * k), o.length > 1 ? o[1] : null}); }
-                        Options.draw(c, tp, ms, r.label(), opts, 0, Metro.mid(tp, y + 18 * k), w, 14 * sd, Metro.ACCENT, Metro.SUB, a, dp, hits); tp.setTypeface(MetroShade.mono(ms.l));
+                        for (int q = 0; q < lines(r); q++, y += 26 * k) { Object[] o = r.detail.get(q); tp.setTypeface(MetroShade.regular); tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(o.length > 1 && o[1] != null ? Metro.TEXT : Metro.SUB, a)); c.drawText(Metro.shrink(tp, String.valueOf(o[0]).trim(), w - X), X, Metro.mid(tp, y + 13 * k), tp); hits.add(new Object[]{new android.graphics.RectF(0, y, w, y + 26 * k), o.length > 1 ? o[1] : null}); }
+                        Options.draw(c, tp, ms, r.label(), opts, X, Metro.mid(tp, y + 18 * k), w - X, 14 * sd, DayThread.ink(DayThread.hour(System.currentTimeMillis())), Metro.SUB, a, dp, hits); tp.setTypeface(MetroShade.mono(ms.l));
                     }
+                    c.restoreToCount(sv);
                 }
             }
             flow.drawn(keys);

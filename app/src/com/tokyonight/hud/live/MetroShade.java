@@ -714,10 +714,10 @@ final class MetroShade {
                     : first < Link.nApp.length && Link.nApp[first].length() > 0 ? Link.nApp[first] : pkg;
             java.util.LinkedHashSet<String> via = new java.util.LinkedHashSet<String>();      // which apps the person wrote in
             if (thread) for (int i : idx) via.add(i < Link.nApp.length && Link.nApp[i].length() > 0 ? Link.nApp[i] : Link.nPkg[i]);
-            int col = MetroIcons.colour(c, thread ? Link.nPkg[first] : pkg), head = MetroIcons.lum(col) > 0.3f ? col : SUB;   // the app's icon colour
+            int col = MetroIcons.colour(c, thread ? Link.nPkg[first] : pkg);
             boolean isVip = Vip.is(c, Moments.str(Link.nTitle, first));
             String name = app.toLowerCase(Locale.getDefault());
-            int hue = isVip ? HomeData.ORANGE : SubAppChrome.nightTint(c, head); LinearLayout body = null;
+            int hue = isVip ? HomeData.ORANGE : MetroIcons.app(c, thread ? Link.nPkg[first] : pkg); LinearLayout body = null;
             if (thread) { body = row(notes, name, 0, hue, false); body.addView(line("in " + TextUtils.join(" and ", via), 11, DIM, 1)); name = ""; }
             if (idx.size() >= 4) {
                 final ArrayList<Integer> grpIdx = new ArrayList<Integer>(idx);
@@ -793,7 +793,11 @@ final class MetroShade {
     static final class Track extends View {
         private final Reach line = new Reach(); private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); private final float dp;
         Track(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setContentDescription("how far the track is"); }
-        @Override protected void onDraw(android.graphics.Canvas c) { if (line.draw(c, p, getWidth(), getHeight() / 2f, Link.mDur > 0 ? Math.max(0, Math.min(1, Stage.position() / (float) Link.mDur)) : 0, HomeData.VIOLET, Motion.on(getContext()), dp, Motion.now())) postInvalidateDelayed(16); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float at = Link.mDur > 0 ? Math.max(0, Math.min(1, Stage.position() / (float) Link.mDur)) : 0; byte[] w = SongWave.now(getContext()); int col = Stage.trackCol(getContext());
+            if (w != null) { SongWave.draw(c, p, w, 0, getHeight() / 2f, getWidth(), Math.min(getHeight(), 24 * dp), at, col, dp); if (Link.mState == 3) postInvalidateDelayed(1000); }
+            else if (line.draw(c, p, getWidth(), getHeight() / 2f, at, col, Motion.on(getContext()), dp, Motion.now())) postInvalidateDelayed(16); else if (Link.mState == 3) postInvalidateDelayed(1000);
+        }
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) getParent().requestDisallowInterceptTouchEvent(true);
             if (e.getActionMasked() == MotionEvent.ACTION_UP) { MetroFx.both(this, MetroFx.TICK); Stage.seek(getContext(), e.getX() / Math.max(1, getWidth())); }

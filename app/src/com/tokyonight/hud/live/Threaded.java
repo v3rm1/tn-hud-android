@@ -7,10 +7,10 @@ import android.widget.LinearLayout;
 
 /** A column that hangs on the day's thread (DayThread): the thread runs down its left, in the room the padding leaves. */
 class Threaded extends LinearLayout {
-    static final int ROOM = 32, AT = 10;                           // dp: what the thread takes, where it runs
+    static final int ROOM = 32, AT = 10, TIME = 52;                           // dp: what the thread takes, where it runs, how far right of the times the names begin
     interface Beside { void read(DayThread.Marks m); }             // what stands beside it now, in this view's pixels
 
-    final DayThread thread = new DayThread(); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final float dp; Beside beside; android.view.View under; private boolean bare; float first = -1, last = -1;   // the hours of its ends; below 0: now, and bedtime. under: it begins below this one
+    final DayThread thread = new DayThread(); final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); final float dp; Beside beside; android.view.View under; private boolean bare; float first = -1, last = -1;   // the hours of its ends; below 0: now, and bedtime. under: it begins below this one
 
     Threaded(Context c) { super(c); setOrientation(VERTICAL); dp = c.getResources().getDisplayMetrics().density; setPadding(Math.round(ROOM * dp), 0, 0, 0); setClipChildren(false); setClipToPadding(false); }
 

@@ -31,6 +31,12 @@ final class DayRing {
         p.setColor(col == 0 ? 0xFFFFFFFF : col); p.setShader(col == 0 ? hours() : null); p.setAlpha(alpha); c.drawArc(r, s0 + turn - 90, s1 - s0, false, p); p.setShader(null); p.setAlpha(255);
     }
 
+    /** an event: dim once over, whole before; while it is on, what is gone of it goes out behind the mark at now */
+    void event(Canvas c, Paint p, float width, long at, long end, long now, int col, float sweep) {
+        if (end <= now) stretch(c, p, width, 0x5A, col, at, end, sweep); else if (at >= now) stretch(c, p, width, 0xFF, col, at, end, sweep);
+        else { stretch(c, p, width, 0x2C, col, at, now, sweep); stretch(c, p, width, 0xFF, col, now, end, sweep); }
+    }
+
     /** a mark across it at a time */
     void mark(Canvas c, Paint p, long t, float half, int col, float width, float sweep) {
         float a = (t - from) * 360f / span; if (a < 0 || a > sweep) return; double q = Math.toRadians(a + turn); float s = (float) Math.sin(q), k = (float) Math.cos(q);
@@ -40,7 +46,7 @@ final class DayRing {
     /** the day at rest: what is over dim, its events thicker, a mark at now */
     void day(Canvas c, Paint p, List<HomeData.Item> events, long now, float sweep) {
         stretch(c, p, 1.8f, 0x50, 0, from, now, sweep); stretch(c, p, 2, 0xFF, 0, now, from + span, sweep);
-        for (HomeData.Item e : events) if (e.kind == HomeData.EVENT && !e.allDay) { long end = Math.max(e.end, e.at + 16 * 60000L); stretch(c, p, 6, end <= now ? 0x5A : 0xFF, e.due ? HomeData.RED : 0, e.at, end, sweep); }
+        for (HomeData.Item e : events) if (e.kind == HomeData.EVENT && !e.allDay) { long end = Math.max(e.end, e.at + 16 * 60000L); event(c, p, 6, e.at, end, now, e.due ? HomeData.RED : 0, sweep); }
         mark(c, p, now, 9.5f, Metro.TEXT, 2.4f, sweep);
     }
 

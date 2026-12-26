@@ -14,9 +14,22 @@ final class HomeNow extends HomeView {
     private final Runnable tick = new Runnable() { public void run() { refresh(false); } };
 
     @Override void refresh(boolean force) {
-        int was = Math.round(now.height(sd)); now.set(NowPick.all(ms.l, ms, HudBus.data, System.currentTimeMillis(), ms.homeView instanceof HomeTimeline ? ((HomeTimeline) ms.homeView).plain.untilNext() : -1, false), Motion.now()); setContentDescription(now.said());
+        int was = Math.round(now.height(sd)); boolean fx = isShown() && Motion.on(ms.l); NowPick.Subject g0 = now.gone; boolean stays = now.set(NowPick.all(ms.l, ms, HudBus.data, System.currentTimeMillis(), ms.homeView instanceof HomeTimeline ? ((HomeTimeline) ms.homeView).plain.untilNext() : -1, false), Motion.now(), fx); HomeThread th = HomeThread.of(ms);
+        if (stays && now.gone != g0) { if (th != null) th.off(getTop() + now.lineOf(now.gone, sd), now.gone.col); postDelayed(tick, NowBlocks.OUT + 20); invalidate(); return; }
+        news(fx ? th : null); setContentDescription(now.said());
         removeCallbacks(tick); if (isShown()) postDelayed(tick, now.all.isEmpty() || !now.all.get(0).key.startsWith("stage") ? 10000 : 1000);
         if (Math.round(now.height(sd)) != was) requestLayout(); invalidate();
+    }
+
+    // ---- what just came runs down the thread in its app's colour, a message to its place on top, the rest to the figures at the foot
+    private java.util.HashSet<String> known;
+    private void news(HomeThread th) {
+        java.util.HashSet<String> k = new java.util.HashSet<String>(java.util.Arrays.asList(Link.nKey)); long t = System.currentTimeMillis(); int n = 0;
+        if (known != null && th != null && !th.bare()) for (int i = 0; i < Link.nKey.length && n < 3; i++) {
+            if (known.contains(Link.nKey[i]) || i >= Link.nClear.length || !Link.nClear[i] || Link.isPlayerCard(i) || i >= Link.nWhen.length || t - Link.nWhen[i] > 30000L) continue;
+            float y = now.lineOf(Link.nKey[i], sd); long dur = th.come(y < 0 ? -1 : getTop() + y, MetroIcons.app(ms.l, Link.nPkg[i]), n++ * 260L); if (y >= 0) now.hold(Link.nKey[i], Motion.now() + dur);
+        }
+        known = k;
     }
 
     float getSd() { return sd; }
@@ -36,7 +49,7 @@ final class HomeNow extends HomeView {
             case MotionEvent.ACTION_CANCEL: busy(false); return true;
             case MotionEvent.ACTION_UP: {
                 busy(false); float dx = e.getX() - x0; boolean still = Math.hypot(dx, e.getY() - y0) <= ViewConfiguration.get(getContext()).getScaledTouchSlop();
-                if (seeking) { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); Stage.seek(ms.l, e.getX() / Math.max(1, getWidth())); postDelayed(tick, 500); return true; }
+                if (seeking) { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); Stage.seek(ms.l, Math.max(0, Math.min(1, (e.getX() - now.track.left) / Math.max(1, now.track.width())))); postDelayed(tick, 500); return true; }
                 Object[] o = still ? now.at(x0, y0) : null; if (o != null) { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); MetroFx.sound(ms.l, MetroFx.TICK); ((Runnable) o[1]).run(); postDelayed(tick, 500); }
                 return true;
             }
