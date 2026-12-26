@@ -90,20 +90,21 @@ final class HomeApps {
     private String cut(String s, float room) { int n = tp.breakText(s, true, room, null); return n >= s.length() ? s : s.substring(0, Math.max(0, n - 1)).trim() + "\u2026"; }
 
     // ---- a name opened in its place
-    private String used(HudLauncher.App a) { long[] u = a.work ? null : AppUse.of(ms.l, a.cn.getPackageName()); long m = u == null ? 0 : u[0] / 60000L; return u == null && AppUse.today == null ? "" : m == 0 ? "not used today" : Depart.span(m) + " today"; }
+    private String used(HudLauncher.App a) { if (a.pin != null) return a.info == null ? "" : "from " + a.info.getLabel(); long[] u = a.work ? null : AppUse.of(ms.l, a.cn.getPackageName()); long m = u == null ? 0 : u[0] / 60000L; return u == null && AppUse.today == null ? "" : m == 0 ? "not used today" : Depart.span(m) + " today"; }
     private Runnable launch(final HudLauncher.App a) { return new Runnable() { public void run() { th.apps(false); Morph.record(ms.l, "a:" + a.key); ms.l.launch(a); } }; }
     private Runnable then(final Runnable r) { return new Runnable() { public void run() { th.apps(false); r.run(); } }; }
     void card(final HudLauncher.App a, int from) {
-        open = a; slot = from; every = false; outAt = Motion.now(); says.clear(); opts = new Options.Opts(); final String pkg = a.cn.getPackageName(); int newest = -1;
-        if (!a.work) for (int i = 0; i < Link.nKey.length; i++) if (pkg.equals(Link.nPkg[i]) && i < Link.nClear.length && Link.nClear[i] && !Link.isPlayerCard(i)) {
+        open = a; slot = from; every = false; outAt = Motion.now(); says.clear(); opts = new Options.Opts(); final String pkg = a.cn.getPackageName(); int newest = -1; final boolean own = !a.work && a.pin == null;
+        if (own) for (int i = 0; i < Link.nKey.length; i++) if (pkg.equals(Link.nPkg[i]) && i < Link.nClear.length && Link.nClear[i] && !Link.isPlayerCard(i)) {
             final String key = Link.nKey[i]; String t = Moments.str(Link.nTitle, i), x = Moments.str(Link.nText, i); if (newest < 0 || Link.nWhen[i] > Link.nWhen[newest]) newest = i;
             if (says.size() < 3) says.add(new Object[]{t.isEmpty() ? x : x.isEmpty() ? t : t + ": " + x, then(new Runnable() { public void run() { int j = Options.index(key); if (j >= 0) ms.openNote(j); } })});
         }
         opts.add("open", launch(a)); if (newest >= 0) { Options.Opts n = Options.note(ms, Link.nKey[newest]); for (int i = 0; i < n.size(); i++) if (n.word.get(i).equals("reply") || n.word.get(i).startsWith("copy ")) opts.add(n.word.get(i), then(n.does.get(i))); }
-        if (!a.work) for (final Object[] s : ms.l.shortcuts(a)) opts.add(String.valueOf(s[0]).toLowerCase(java.util.Locale.getDefault()), then(new Runnable() { public void run() { ms.l.startShortcut(s[1]); } }));
-        if (!a.work) for (String s : Kin.after(ms.l, pkg)) { HudLauncher.App b = ms.byPkg(s); if (b != null && b != a) opts.add("then " + b.label, launch(b)); }
+        if (own) for (final Object[] s : ms.l.shortcuts(a)) opts.add(String.valueOf(s[0]).toLowerCase(java.util.Locale.getDefault()), then(new Runnable() { public void run() { ms.l.startShortcut(s[1]); } }));
+        if (own) for (String s : Kin.after(ms.l, pkg)) { HudLauncher.App b = ms.byPkg(s); if (b != null && b != a) opts.add("then " + b.label, launch(b)); }
         if (slot >= 0) { final int sl = slot; opts.add("another app here", then(new Runnable() { public void run() { ms.pickTray(sl); } })); }
-        opts.add("settings of this app", then(new Runnable() { public void run() { ms.l.appMenu(a); } })); th.told(a.label); th.invalidate();
+        if (a.pin != null) opts.add("remove", then(new Runnable() { public void run() { Pins.remove(ms.l, a); } }));
+        opts.add(a.pin != null ? "rename or hide it" : "settings of this app", then(new Runnable() { public void run() { ms.l.appMenu(a); } })); th.told(a.label); th.invalidate();
     }
 
     // ---- a finger

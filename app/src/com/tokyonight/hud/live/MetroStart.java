@@ -323,7 +323,7 @@ final class MetroStart {
             int z = zone(x0);
             held = true; performHapticFeedback(0);
             if (z == 1 || z == 2) return;                         // ask and the app list are fixed
-            HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z)))); HomeThread th = HomeThread.of(MetroStart.this); if (a == null || th == null) pickTray(slot(z)); else th.app(a, slot(z));      // it opens in its place, on the thread
+            HudLauncher.App a = app(tray(slot(z))); HomeThread th = HomeThread.of(MetroStart.this); if (a == null || th == null) pickTray(slot(z)); else th.app(a, slot(z));      // it opens in its place, on the thread
         } };
         Edge() {
             super(l);
@@ -333,15 +333,14 @@ final class MetroStart {
         int zone(float x) { return Math.max(0, Math.min(ZONES - 1, (int) (x / Math.max(1f, getWidth()) * ZONES))); }
         /** the zone's shortcut slot: 0 dialler (msTrayA), 1 messages (msTrayB), 2 mail (msTrayM); ask (zone 1) and apps (zone 2) are fixed */
         int slot(int z) { return z == 0 ? 0 : z == 3 ? 2 : 1; }
-        String pref(int z) { int s = slot(z); return s == 0 ? "msTrayA" : s == 1 ? "msTrayB" : "msTrayM"; }
         String name(int z) {
             if (z == 1) return "ask";
             if (z == 2) return "apps";
-            HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
+            HudLauncher.App a = app(tray(slot(z)));
             return a == null ? "choose" : a.label.toLowerCase(java.util.Locale.getDefault());
         }
         /** a shortcut's mark: the app's own colour */
-        int sideColour(int z) { HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z)))); return a == null ? Metro.LINE : MetroIcons.app(l, a.cn.getPackageName()); }
+        int sideColour(int z) { HudLauncher.App a = app(tray(slot(z))); return a == null ? Metro.LINE : MetroIcons.app(l, a.cn.getPackageName()); }
         @Override protected void onDraw(android.graphics.Canvas c) {
             float w = getWidth(), h = getHeight();
             float la = Math.max(0.8f, show);
@@ -376,7 +375,7 @@ final class MetroStart {
             return true;
         }
         /** something taken out of the thread waits over an app: it opens, and the finger goes on into it */
-        private int over = -1; private final Runnable open = new Runnable() { public void run() { int z = over; over = -1; if (z >= 0 && z != 1 && z != 2 && app(sp.getString(pref(z), defaultTray(slot(z)))) != null) go(z); } };
+        private int over = -1; private final Runnable open = new Runnable() { public void run() { int z = over; over = -1; if (z >= 0 && z != 1 && z != 2 && app(tray(slot(z))) != null) go(z); } };
         @Override public boolean onDragEvent(android.view.DragEvent e) {
             int a = e.getAction(), z = a == android.view.DragEvent.ACTION_DRAG_ENTERED || a == android.view.DragEvent.ACTION_DRAG_LOCATION ? zone(e.getX()) : -1;
             if (a == android.view.DragEvent.ACTION_DRAG_ENTERED) return true;     // where in it, the next event says
@@ -387,7 +386,7 @@ final class MetroStart {
             MetroFx.both(this, MetroFx.TICK);
             if (z == 1) { askHere(); return; }
             if (z == 2) { HomeThread th = HomeThread.of(MetroStart.this); if (th == null) l.openDrawerUp(""); else th.apps(!th.listing()); return; }
-            HudLauncher.App a = app(sp.getString(pref(z), defaultTray(slot(z))));
+            HudLauncher.App a = app(tray(slot(z)));
             if (a == null) pickTray(slot(z)); else { Morph.record(l, "a:" + a.key); l.launch(a); }
         }
         void reveal() {
@@ -397,6 +396,12 @@ final class MetroStart {
             va.start();
         }
     }
+
+    /** the three shortcuts under the home: the dialler's, the messages', the mail's */
+    static final String[] TRAY = {"msTrayA", "msTrayB", "msTrayM"};
+
+    /** the key of the app in one of them */
+    String tray(int slot) { return sp.getString(TRAY[slot], defaultTray(slot)); }
 
     String defaultTray(int i) {
         HudLauncher.App a = i == 0 ? byPkg("com.tokyonight.hud.live", "com.samsung.android.dialer", "com.google.android.dialer")
@@ -411,7 +416,7 @@ final class MetroStart {
         String[] names = new String[L.size()];
         for (int i = 0; i < names.length; i++) names[i] = L.get(i).label + (L.get(i).work ? " (work)" : "");
         l.glass().list(slot == 0 ? "dialler shortcut" : slot == 1 ? "messages shortcut" : "mail shortcut", names, -1, new Glass.Pick() { public void on(int w) {
-            sp.edit().putString(slot == 0 ? "msTrayA" : slot == 1 ? "msTrayB" : "msTrayM", L.get(w).key).apply();
+            sp.edit().putString(TRAY[slot], L.get(w).key).apply();
             fillTray();
         } }).show();
     }
@@ -471,7 +476,7 @@ final class MetroStart {
     HudLauncher.App byPkg(String... pkgs) {
         for (String p : pkgs) {
             if (p == null) continue;
-            for (HudLauncher.App a : l.apps) if (!a.work && a.cn.getPackageName().equals(p)) return a;
+            for (HudLauncher.App a : l.apps) if (!a.work && a.pin == null && a.cn.getPackageName().equals(p)) return a;
         }
         return null;
     }

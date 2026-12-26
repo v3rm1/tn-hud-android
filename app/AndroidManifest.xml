@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="651" android:versionName="62.4">
+    package="com.tokyonight.hud.live" android:versionCode="652" android:versionName="62.5">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -227,6 +227,10 @@
     <activity android:name=".GameNightAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <activity android:name=".RouletteAct" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
     <receiver android:name=".Kitchen$Rx" android:exported="false"/>
+    <!-- "Add to home screen" in other apps: Android asks the home app -->
+    <activity android:name=".PinAct" android:label="Add to the home screen" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+      <intent-filter><action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+    </activity>
     <activity android:name=".ShareAct" android:exported="false" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
     <activity-alias android:name=".ShareShop" android:targetActivity=".ShareAct" android:label="TN-HUD shopping list" android:exported="true">
       <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>

@@ -89,7 +89,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     final AppAdapter adapter = new AppAdapter();
 
     static final class App {
-        String label, sortKey, key; ComponentName cn; UserHandle user; boolean work; int launches; LauncherActivityInfo info;
+        String label, sortKey, key; ComponentName cn; UserHandle user; boolean work; int launches; LauncherActivityInfo info; android.content.pm.ShortcutInfo pin;   // pin: another app's shortcut put on the home (Pins); cn and info are then that app's
         float score; long last;                                   // frecency: launches decayed with a 14-day time constant
         float now(long t) { return last == 0 ? 0 : score * (float) Math.exp(-(t - last) / (14 * 86400000.0)); }
     }
@@ -873,20 +873,16 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         for (UserHandle u : users) {
             List<LauncherActivityInfo> L;
             try { L = la.getActivityList(null, u); } catch (Throwable t) { continue; }
+            long serial = um != null ? um.getSerialNumberForUser(u) : 0;
+            for (App a : Pins.load(this, u, serial, !u.equals(me), L)) apps.add(counted(a));
             for (LauncherActivityInfo i : L) {
                 if (i.getComponentName().getClassName().endsWith(".SwitcherAct") && getPackageName().equals(i.getComponentName().getPackageName())) continue;   // only for gesture tools
                 if (Link.PKG.equals(i.getComponentName().getPackageName())) continue;   // TN-HUD Link: opened from TN-HUD settings › Permissions
                 App a = new App();
                 a.cn = i.getComponentName(); a.user = u; a.work = !u.equals(me); a.info = i;
-                a.key = a.cn.flattenToShortString() + "#" + (um != null ? um.getSerialNumberForUser(u) : 0);
-                String custom = sp.getString("ln_" + a.key, null);
-                a.label = custom != null ? custom : String.valueOf(i.getLabel());
-                a.sortKey = a.label.toUpperCase(Locale.ROOT);
-                a.launches = sp.getInt("lc_" + a.key, 0);
-                a.last = sp.getLong("lt_" + a.key, 0);
-                a.score = sp.getFloat("lf_" + a.key, a.launches);
-                if (a.last == 0 && a.launches > 0) a.last = System.currentTimeMillis();
-                apps.add(a);
+                a.key = a.cn.flattenToShortString() + "#" + serial;
+                a.label = String.valueOf(i.getLabel());
+                apps.add(counted(a));
             }
         }
         final Collator col = Collator.getInstance();
@@ -895,6 +891,17 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         synchronized (metroArts) { metroArts.clear(); }
         filter();
         if (start != null) start.refresh();                       // the tray's names follow the apps
+    }
+
+    /** with the name you gave it and how often it was opened */
+    private App counted(App a) {
+        a.label = sp.getString("ln_" + a.key, a.label);
+        a.sortKey = a.label.toUpperCase(Locale.ROOT);
+        a.launches = sp.getInt("lc_" + a.key, 0);
+        a.last = sp.getLong("lt_" + a.key, 0);
+        a.score = sp.getFloat("lf_" + a.key, a.launches);
+        if (a.last == 0 && a.launches > 0) a.last = System.currentTimeMillis();
+        return a;
     }
 
     static String norm(String s) {
@@ -1176,7 +1183,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         launch0(a, null, null);
         h.postDelayed(new Runnable() { public void run() {
             try {
-                if (b.work) throw new IllegalStateException();
+                if (b.work || b.pin != null) throw new IllegalStateException();
                 startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(b.cn)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | 0x00001000 /* LAUNCH_ADJACENT */ | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
             } catch (Throwable t) { launch0(b, null, null); }
@@ -1235,7 +1242,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                     r.set(xy[0] + rr.left, xy[1] + rr.top, xy[0] + rr.right, xy[1] + rr.bottom);
                 } catch (Throwable ignored) { opts = null; }
             }
-            la.startMainActivity(a.cn, a.user, r, opts);
+            if (a.pin != null) la.startShortcut(a.pin, r, opts); else la.startMainActivity(a.cn, a.user, r, opts);
             long now = System.currentTimeMillis();
             a.score = a.now(now) + 1; a.last = now; a.launches++;
             Morph.record(this, "a:" + a.key);                       // auto-arrange learns what you open, and when
@@ -1247,6 +1254,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             sp.edit().putInt("lc_" + a.key, a.launches).putFloat("lf_" + a.key, a.score).putLong("lt_" + a.key, now).apply();
             h.postDelayed(new Runnable() { public void run() { drawer.setVisibility(View.GONE); hideKeyboard(); command("tnhud.drawer", 0, 0, 0); } }, 250);
         } catch (Throwable t) {
+            if (a.pin != null) { Incidents.fail(this, "a pinned shortcut", t); toast(a.label + " no longer opens"); }
             loadApps();
         }
     }
@@ -1262,9 +1270,9 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             List<android.content.pm.ShortcutInfo> L = la.getShortcuts(query, android.os.Process.myUserHandle());
             if (L == null) return out;
             java.util.HashMap<String, String> names = new java.util.HashMap<String, String>();
-            for (App a : apps) if (!a.work) names.put(a.cn.getPackageName(), a.label);
+            for (App a : apps) if (!a.work && a.pin == null) names.put(a.cn.getPackageName(), a.label);
             for (android.content.pm.ShortcutInfo s : L) {
-                if (!s.isEnabled()) continue;
+                if (!s.isEnabled() || s.isPinned()) continue;      // a pinned one is among the apps already
                 CharSequence lb = s.getShortLabel();
                 String an = names.get(s.getPackage());
                 if (lb == null || an == null) continue;
@@ -1302,6 +1310,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     /** the app sheet (hold an app): a Night City card from the bottom: the app's square, name and stats, its own
      *  shortcuts as rows, then the actions as chips */
     void appMenu(final App a) {
+        if (a.pin != null) { Pins.menu(this, a); return; }
         // the same pop-up as a tile's menu on start (Glass): the app's shortcuts first, then what can be done with it
         final boolean hid = hidden(a), orig = sp.getBoolean("lo_" + a.key, false);
         final List<Object[]> sc = a.work ? new ArrayList<Object[]>() : shortcuts(a);
@@ -1398,7 +1407,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             Bitmap bm = null;
             String ov = IconStyle.overrideOf(HudLauncher.this, key);
             int mode = IconStyle.mode(HudLauncher.this);
-            boolean isLive = !original && ov.isEmpty() && LiveIcons.kindOf(pkg) != LiveIcons.NONE;
+            boolean isLive = a.pin == null && !original && ov.isEmpty() && LiveIcons.kindOf(pkg) != LiveIcons.NONE;
             java.io.File f = iconFile(sig, pkg, key);
             if (!isLive && ov.isEmpty()) try { if (f.exists()) bm = BitmapFactory.decodeFile(f.getPath()); } catch (Throwable ignored) { }
             if (bm == null || bm.getWidth() != size) {
@@ -1417,6 +1426,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                             int rid = getResources().getIdentifier(ov.substring(4), "drawable", getPackageName());
                             if (rid != 0) d = getDrawable(rid);
                         }
+                        if (d == null && a.pin != null) d = la.getShortcutIconDrawable(a.pin, dpi);
                         if (d == null) d = ownIcon(cn);
                         if (d == null && pack != null) d = pack.icon(cn, dpi);
                         if (d == null && !original) d = termuxIcon(pkg);
@@ -1628,7 +1638,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     static int lum(int p) { return IconRender.lum(p); }
 
     String badgeText(App a) {
-        int n = a.work ? 0 : !a.cn.getPackageName().equals(getPackageName()) && Learn.muted(this, a.cn.getPackageName()) ? 0 : a.cn.getPackageName().equals(getPackageName()) ? (Link.live() ? Subs.badge(this, a.cn.getClassName()) : 0) : Link.badge(a.cn.getPackageName());   // TN-HUD's own entries: each its own count (Subs)
+        int n = a.work || a.pin != null ? 0 : !a.cn.getPackageName().equals(getPackageName()) && Learn.muted(this, a.cn.getPackageName()) ? 0 : a.cn.getPackageName().equals(getPackageName()) ? (Link.live() ? Subs.badge(this, a.cn.getClassName()) : 0) : Link.badge(a.cn.getPackageName());   // TN-HUD's own entries: each its own count (Subs)
         if (n <= 0 || !sp.getBoolean("lkBadges", true)) return null;
         return n > 99 ? "99+" : String.valueOf(n);
     }

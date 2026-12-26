@@ -1902,3 +1902,8 @@ Until then Ask opens as its own page, as before.
 651
 Ask's voice has its own volume (Android 17). The music can be loud and Ask quiet, or the other way round.
 While Ask speaks, the volume keys change its voice. The volume rail, opened wide, has a fifth bar for it: ASK.
+
+652
+"Add to home screen" from other apps now works. Before, only Samsung's launcher answered it.
+A sheet asks where it goes: among the apps, or also under the home in place of the dialler, messages or mail shortcut.
+It stands in the app list under its own name. Hold it for remove, rename or hide it.

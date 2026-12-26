@@ -35,12 +35,12 @@ final class FloatWin {
         if (l == null || query == null || query.trim().isEmpty()) return "Usage: float <app>";
         String q = query.trim().toLowerCase(java.util.Locale.ROOT);
         HudLauncher.App best = null;
-        for (HudLauncher.App a : l.apps) {
+        for (HudLauncher.App a : l.apps) if (a.pin == null) {
             String lb = a.label.toLowerCase(java.util.Locale.ROOT);
             if (lb.equals(q)) { best = a; break; }
             if (best == null && lb.startsWith(q)) best = a;
         }
-        if (best == null) for (HudLauncher.App a : l.apps) {
+        if (best == null) for (HudLauncher.App a : l.apps) if (a.pin == null) {
             if (a.label.toLowerCase(java.util.Locale.ROOT).contains(q)) { best = a; break; }
         }
         if (best == null) return "No app matching " + query;

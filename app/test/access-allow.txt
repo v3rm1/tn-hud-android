@@ -24,3 +24,4 @@ AlarmAct       rings by itself
 CallAct        incoming call screen
 UnlockAct      the unlock trampoline
 SwitcherAct    the app switcher gesture
+PinAct         another app asks to be put on the home screen
