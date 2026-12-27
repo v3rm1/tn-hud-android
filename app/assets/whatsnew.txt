@@ -2034,3 +2034,6 @@ Fixed: "send this to my pc" by ntfy never left the phone, though Ask said it was
 
 681
 New: TN-HUD in Samsung's routines. Search "routines", offer an action there, then choose it in a Samsung routine: Then, Apps, Open an app or do an app action, TN-HUD. Times, places and conditions are set in Samsung's editor.
+
+682
+New: Ask makes Samsung routines. "Make a routine: on weekdays at 22:30 if I'm at home, wind down". Samsung's app opens with it filled in; check it and save it there. Times, sunrise and sunset, hours, days, places and charging work.

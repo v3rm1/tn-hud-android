@@ -49,8 +49,8 @@ final class IconShortcuts {
             }
             ArrayList<String> back = new ArrayList<String>();
             for (String[] f : offered) {
-                back.add("do_" + f[0]);
-                L.add(new ShortcutInfo.Builder(c, "do_" + f[0]).setShortLabel(f[1]).setLongLabel(f[1]).setRank(rank++)
+                back.add(id(f[0]));
+                L.add(new ShortcutInfo.Builder(c, id(f[0])).setShortLabel(f[1]).setLongLabel(f[1]).setRank(rank++)
                         .setIcon(android.graphics.drawable.Icon.createWithResource(c, c.getApplicationInfo().icon)).setIntent(Offer.intent(c, f[0])).build());
             }
             ShortcutManager sm = c.getSystemService(ShortcutManager.class);
@@ -59,9 +59,12 @@ final class IconShortcuts {
         } catch (RuntimeException e) { Incidents.fail(c, "icon shortcuts", e); }
     }
 
+    /** the shortcut of an offered action */
+    static String id(String action) { return "do_" + action; }
+
     /** an action that is no longer offered: a routine that still has it says so */
     static void gone(Context c, String id) {
         ShortcutManager sm = c.getSystemService(ShortcutManager.class);
-        if (sm != null) sm.disableShortcuts(java.util.Collections.singletonList("do_" + id), "TN-HUD no longer offers this");
+        if (sm != null) sm.disableShortcuts(java.util.Collections.singletonList(id(id)), "TN-HUD no longer offers this");
     }
 }

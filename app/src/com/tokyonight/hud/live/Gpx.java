@@ -21,7 +21,7 @@ import java.util.TimeZone;
 /**
  * Recorded paths as GPX 1.1 files, shared to Strava, Komoot, Google Fit or anything that takes a file. The files are
  * written to cache/out and served by this provider (not exported; the share grants read access to the one file), as are the
- * pieces of the screen taken with Region.
+ * pieces of the screen taken with Region and a routine for Samsung's app (Routine).
  */
 public final class Gpx extends ContentProvider {
     static final String AUTH = "com.tokyonight.hud.live.gpx", DIR = "out";
@@ -71,7 +71,7 @@ public final class Gpx extends ContentProvider {
     }
 
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri u) { return String.valueOf(u.getLastPathSegment()).endsWith(".png") ? "image/png" : "application/gpx+xml"; }
+    @Override public String getType(Uri u) { return String.valueOf(u.getLastPathSegment()).endsWith(".png") ? "image/png" : String.valueOf(u.getLastPathSegment()).endsWith(".rtn") ? Routine.TYPE : "application/gpx+xml"; }
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
         return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY);
     }

@@ -40,16 +40,23 @@ final class Offer {
         return Math.max(1, (sm == null ? 15 : sm.getMaxShortcutCountPerActivity()) - PAGES);
     }
 
+    /** makes sure one is offered; the name it goes by */
+    static String put(Context c, String id) throws Trigger.No {
+        if (id.equals("tell:me")) throw new Trigger.No("Say what to tell you: \u201ctell me the bins go out\u201d.");
+        ArrayList<String[]> L = all(c);
+        for (String[] f : L) if (f[0].equals(id)) return f[1];
+        String name = Trigger.title(c, id), why = add(L, id, name, most(c));
+        if (!why.isEmpty()) throw new Trigger.No(why);
+        save(c, L);
+        return name;
+    }
+
     /** offers what some words name; what to say about it */
     static String offer(Context c, String words) {
         try {
-            String id = Trigger.action(c, words), why;
-            if (id.equals("tell:me")) return "Say what to tell you: \u201ctell me the bins go out\u201d.";
-            ArrayList<String[]> L = all(c); String name = Trigger.title(c, id);
-            why = add(L, id, name, most(c));
-            if (!why.isEmpty()) return why;
-            save(c, L);
-            return "Offered: " + name;
+            String id = Trigger.action(c, words);
+            for (String[] f : all(c)) if (f[0].equals(id)) return "It is offered already.";
+            return "Offered: " + put(c, id);
         } catch (Trigger.No no) { return no.getMessage(); }
     }
 

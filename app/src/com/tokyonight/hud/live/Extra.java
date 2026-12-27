@@ -14,7 +14,7 @@ final class Extra {
 
     interface Out { void text(String s); void plate(String label, Runnable act); }
 
-    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG, JOINED, TOLL, ALIKE, PULLED, HOLDS, HINDSIGHT, MOMENT }
+    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG, JOINED, TOLL, ALIKE, PULLED, HOLDS, HINDSIGHT, MOMENT, ROUTINE }
 
     /** the module a line is for, or null when it is none of these requests; the order matters: the first match wins */
     static Route route(String line) {
@@ -23,6 +23,7 @@ final class Extra {
         long now = System.currentTimeMillis();
         if (Said.asked(line) != null) return Route.ROW;
         if (LastUntil.parse(line) != -1) return Route.LAST;
+        if (Routine.asked(line) != null) return Route.ROUTINE;
         if (SendLater.parse(line, now) != null) return Route.LATER;
         if (Ntfy.parse(line) != null) return Route.NTFY;
         if (PlugIn.parse(line) != null) return Route.PLUG;
@@ -71,6 +72,7 @@ final class Extra {
                 case HOLDS: Holds.run(c, q, o); return;
                 case HINDSIGHT: Hindsight.run(c, o); return;
                 case MOMENT: o.text(Around.open(c, Around.last(c))); return;
+                case ROUTINE: Routine.run(c, q, o); return;
                 case WHY: o.text(Why.answer(c, low(q))); return;
                 case REPAIR: Repair.run(c, o); return;
                 case DEMO: Demo.run(c, q, o); return;

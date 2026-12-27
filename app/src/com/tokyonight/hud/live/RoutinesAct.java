@@ -369,6 +369,7 @@ public class RoutinesAct extends Activity {
         final ArrayList<String[]> L = Offer.all(this);
         addDim(L.isEmpty() ? "Offer an action here, then choose it in a Samsung routine: Then, Apps, Open an app or do an app action, TN-HUD."
                 : "In a Samsung routine: Then, Apps, Open an app or do an app action, TN-HUD.");
+        addDim("Or tell Ask: make a routine: on weekdays at 22:30 if I'm at home, wind down");
         for (final String[] f : L) addRow(f[1], "tap to try it or take it away", Metro.ACCENT, new Runnable() { public void run() {
             new Glass(RoutinesAct.this, true, null).list(f[1], new String[]{"try it now", "take it away"}, -1, new Glass.Pick() { public void on(int w) {
                 if (w == 0) startActivity(Offer.intent(RoutinesAct.this, f[0])); else { Offer.drop(RoutinesAct.this, f[0]); rebuild(); }
