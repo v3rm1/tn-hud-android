@@ -287,7 +287,7 @@ final class Link {
     /** inline reply through the notification's own reply action (Link v2+) */
     static void reply(Context c, String key, String text) {
         send(c, "reply", key, 0, text);
-        Asked.replied(c, key);
+        Asked.replied(c, key); Awaited.replied(c, key, text);
         try { Bonds.replied(c, key); } catch (Throwable ignored) { }
         try { Mind.sent(c, key, text); } catch (Throwable ignored) { }   // a promise in it is kept with the person
     }

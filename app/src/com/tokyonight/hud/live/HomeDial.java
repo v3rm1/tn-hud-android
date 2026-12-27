@@ -215,6 +215,7 @@ final class HomeDial extends HomeView {
             if (e == moving) stretch(c, 3.6f, 0x40, col, e.at, end, sweep);
             else if (other) stretch(c, 3.6f, 0xFF, col, e.at, end, sweep);
             else ring.event(c, p, 3.6f + 2.4f * g, e.at + lag, end, now, col, sweep);
+            if (e.likely > e.end && e.likely > now && e != moving) stretch(c, 1.4f, 0xC0, col == 0 ? Metro.TEXT : col, end, lag + e.likely, sweep);      // as long as it usually takes
             if (g > 0.02f) stretch(c, 1 + 1.4f * g, Math.round(200 * g), 0xFFFFFFFF, e.at + lag, end, sweep);
         }
         if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 61, 75, Metro.TEXT, 1.4f, 360);

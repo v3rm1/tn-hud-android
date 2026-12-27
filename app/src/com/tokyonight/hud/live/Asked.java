@@ -36,9 +36,15 @@ final class Asked {
         return best;
     }
     /** to be shown now: a day old, not three, by day, and only on one day */
-    static boolean due(Q q, long now, long midnight) { return now - q.at >= OPEN && now - q.at < KEEP && now >= midnight + 9 * H && (q.shown == 0 || q.shown == midnight); }
+    static boolean due(Q q, long now, long midnight) { return due(q, now, midnight, OPEN, KEEP); }
+    static boolean due(Q q, long now, long midnight, long open, long keep) { return now - q.at >= open && now - q.at < keep && now >= midnight + 9 * H && (q.shown == 0 || q.shown == midnight); }
 
-    static ArrayList<Q> list(String s, long now) { ArrayList<Q> L = new ArrayList<Q>(); for (String l : s.split("\n")) { Q q = Q.read(l); if (q != null && now - q.at < KEEP) L.add(q); } return L; }
+    static ArrayList<Q> list(String s, long now, long keep) {
+        ArrayList<Q> L = new ArrayList<Q>();
+        for (String l : s.split("\n")) { Q q = Q.read(l); if (q != null && now - q.at < keep) L.add(q); }
+        return L;
+    }
+    static String lines(ArrayList<Q> L) { StringBuilder b = new StringBuilder(); for (Q q : L) b.append(q.keep()).append('\n'); return b.toString(); }
     /** their newest question in place of the one before */
     static void put(ArrayList<Q> L, Q n) {
         for (Q q : L) if (q.pkg.equals(n.pkg) && q.who.equals(n.who)) { if (q.at >= n.at || q.text.equals(n.text)) return; L.remove(q); break; }
@@ -57,12 +63,8 @@ final class Asked {
 
     // ---------------------------------------------------------------- on the phone
     static boolean on(Context c) { return Prefs.of(c).getBoolean("askQ", true); }
-    private static ArrayList<Q> read(Context c) { return list(Prefs.str(c, "askQs", ""), System.currentTimeMillis()); }
-    private static void keep(Context c, ArrayList<Q> L) {
-        StringBuilder b = new StringBuilder();
-        for (Q q : L) b.append(q.keep()).append('\n');
-        Prefs.of(c).edit().putString("askQs", b.toString()).apply();
-    }
+    private static ArrayList<Q> read(Context c) { return list(Prefs.str(c, "askQs", ""), System.currentTimeMillis(), KEEP); }
+    private static void keep(Context c, ArrayList<Q> L) { Prefs.of(c).edit().putString("askQs", lines(L)).apply(); }
 
     /** every push from Link */
     static synchronized void seen(Context c) {
@@ -78,7 +80,7 @@ final class Asked {
             if (text == null || at <= 0 || now - at > KEEP || Prefs.str(c, "askQlast_" + pkg + who, "").equals(text)) continue;
             Q q = new Q(); q.at = at; q.pkg = NoteLog.clean(pkg); q.who = NoteLog.clean(who); q.text = NoteLog.clean(text); put(L, q);
         }
-        StringBuilder b = new StringBuilder(); for (Q q : L) b.append(q.keep()).append('\n'); if (!b.toString().equals(was)) keep(c, L);
+        if (!lines(L).equals(was)) keep(c, L);
     }
     /** answered: from TN-HUD, by the keyboard, or because you say so */
     static synchronized void answered(Context c, String pkg, String who) {
@@ -114,28 +116,22 @@ final class Asked {
         boolean marked = false;
         for (final Q q : L) {
             if (!due(q, now, day)) continue; if (q.shown == 0) { q.shown = day; marked = true; }
-            HomeData.Item e = new HomeData.Item();
-            e.kind = HomeData.SCRIPT;
-            e.script = "asked " + q.pkg + q.who;
-            e.at = Math.max(day + 9 * H, q.at + OPEN);
-            e.end = HomeData.dayAt(1) - 1;
-            e.col = MetroIcons.app(c, q.pkg);
-            e.title = q.who;
-            e.sub = "asked: \u201c" + q.text + "\u201d";
-            e.side = "still open";
-            e.open = new Runnable() { public void run() { reply(c, ms, q); } }; e.own = new Options.Opts(); e.own.add("reply", e.open);
+            HomeData.Item e = row(c, "asked ", q, Math.max(day + 9 * H, q.at + OPEN), "asked: ", "still open");
+            e.open = new Runnable() { public void run() { reply(c, ms, q.pkg, q.who, ""); } }; e.own.add("reply", e.open);
             Runnable done = new Runnable() { public void run() { answered(c, q.pkg, q.who); } }; e.own.add("answered", done); e.clear = done;
             e.own.add("make it a task", new Runnable() { public void run() { Tasks.add(c, "Answer " + q.who + ": " + q.text); Metro.toast(c, "Task added"); answered(c, q.pkg, q.who); } }); R.add(e);
         }
         if (marked) keep(c, L); return R;
     }
-    /** its notification's reply while there is one, else the chat, else the app */
-    private static void reply(Context c, MetroStart ms, Q q) {
-        for (int i = 0; i < Link.nKey.length; i++) if (ms != null && q.pkg.equals(Link.nPkg[i]) && q.who.equals(People.sender(Moments.str(Link.nTitle, i))) && i < Link.nReply.length && Link.nReply[i]) {
-            HomeOne.replySheet(ms, i);
-            return;
-        }
-        if (q.pkg.startsWith("com.whatsapp") && Integrations.write(c, q.who, "") == null) return;
-        android.content.Intent i = c.getPackageManager().getLaunchIntentForPackage(q.pkg); if (i != null) Options.go(c, i);
+    /** a row about something open with someone */
+    static HomeData.Item row(Context c, String kind, Q q, long at, String says, String side) {
+        HomeData.Item e = new HomeData.Item(); e.kind = HomeData.SCRIPT; e.script = kind + q.pkg + q.who; e.at = at; e.end = HomeData.dayAt(1) - 1;
+        e.col = MetroIcons.app(c, q.pkg); e.title = q.who; e.sub = says + "\u201c" + q.text + "\u201d"; e.side = side; e.own = new Options.Opts();
+        return e;
+    }
+    /** its notification's reply while there is one, else the chat with this text ready in it */
+    static void reply(Context c, MetroStart ms, String pkg, String who, String text) {
+        int i = SendLater.note(null, pkg, who); if (ms != null && i >= 0 && text.isEmpty()) { HomeOne.replySheet(ms, i); return; }
+        Integrations.chat(c, pkg, who, text);
     }
 }

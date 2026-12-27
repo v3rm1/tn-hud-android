@@ -347,10 +347,20 @@ final class AskDo {
         String how = r.optString("how");
         if (how.equals("list")) t.a = Trigger.list(c);
         else if (how.equals("clear")) { Trigger.clear(c); t.a = "All triggers removed."; }
+        else if (how.equals("test")) t.a = Rehearse.of(c, r.optInt("n"));
         else if (how.equals("remove")) t.a = Trigger.remove(c, r.optInt("n")) ? "Removed trigger " + r.optInt("n") + "." : "There is no trigger " + r.optInt("n") + ".";
         else {
-            String why = Trigger.add(c, r.optString("event"), r.optString("act"));
-            t.a = why.isEmpty() ? "Done: when " + Trigger.say(r.optString("event")) + ", " + Trigger.titleOf(c, r.optString("act")) + "." : why;
+            final String ev = r.optString("event"), ac = r.optString("act"), said = "when " + Trigger.say(ev) + ", ";
+            Rehearse.Past p = null;
+            try { Trigger.action(c, ac); p = Rehearse.past(c, Trigger.happening(c, ev)); } catch (Trigger.No no) { t.a = no.getMessage(); return true; }
+            String before = Rehearse.say(p, java.util.Locale.UK);
+            if (Rehearse.odd(p)) {                                    // more than you may want: you say whether it stays
+                t.a = "A rule: " + said + Trigger.titleOf(c, ac) + ".\n" + before; t.label = "KEEP IT";
+                t.act = new Runnable() { public void run() { String why = Trigger.add(c, ev, ac); Metro.toast(c, why.isEmpty() ? "Rule kept" : why); } };
+                return true;
+            }
+            String why = Trigger.add(c, ev, ac);
+            t.a = why.isEmpty() ? "Done: " + said + Trigger.titleOf(c, ac) + ".\n" + before : why;
         }
         return true;
     }

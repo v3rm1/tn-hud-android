@@ -148,6 +148,7 @@ final class Trigger {
         final String ev = event.toLowerCase(Locale.ROOT);
         if (!ev.startsWith("app")) Ctl.event(ev);               // for a script that waits; the app in front comes from the service
         try { saw(c, ev); } catch (Throwable ignored) { }
+        Rehearse.note(c, ev);
         ArrayList<String[]> L;
         try { L = rules(c); } catch (Throwable t) { return; }
         long now = System.currentTimeMillis();
@@ -331,6 +332,8 @@ final class Trigger {
         if (l.matches("^(?:triggers|my triggers|list triggers|show triggers|show my triggers|what are my triggers|rules)$")) return new Object[]{"intent", "trigger", "how", "list"};
         Matcher m = Pattern.compile("^(?:remove|delete|drop) (?:my )?trigger (\\d{1,2})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "trigger", "how", "remove", "n", Integer.parseInt(m.group(1))};
+        m = Pattern.compile("^(?:test|try|rehearse) (?:my )?(?:trigger|rule) (\\d{1,2})$").matcher(l);
+        if (m.find()) return new Object[]{"intent", "trigger", "how", "test", "n", Integer.parseInt(m.group(1))};
         if (l.matches("^(?:clear|remove|delete) (?:all |my )?triggers$")) return new Object[]{"intent", "trigger", "how", "clear"};
         m = RULE.matcher(l);
         if (m.find()) {

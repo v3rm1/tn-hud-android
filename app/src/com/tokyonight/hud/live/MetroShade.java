@@ -448,6 +448,13 @@ final class MetroShade {
         go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sendIt.run(); } });
         e.setOnEditorActionListener(new TextView.OnEditorActionListener() { public boolean onEditorAction(TextView v, int id, android.view.KeyEvent ev) { sendIt.run(); return true; } });
         r.addView(go);
+        TextView later = chip("later", new Runnable() { public void run() { } });
+        later.setPadding(px(14), 0, 0, 0);
+        later.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            String t = e.getText().toString().trim();
+            if (!t.isEmpty()) SendLater.of(c, key, t, new Runnable() { public void run() { ShadeExtras.clearDraft(key); replyKey = null; replyDraft = ""; fill(); } });
+        } });
+        r.addView(later);
         e.post(new Runnable() { public void run() {
             e.requestFocus();
             ((android.view.inputmethod.InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(e, 0);

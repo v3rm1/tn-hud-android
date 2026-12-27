@@ -239,9 +239,11 @@ final class HomeOne {
         et.setTypeface(MetroShade.mono(c)); et.setTextSize(14);
         et.setPadding(Math.round(18 * c.getResources().getDisplayMetrics().density), 0, Math.round(18 * c.getResources().getDisplayMetrics().density), 0);
         et.setBackground(null);
-        android.app.Dialog d = new Glass(c, true, null).sheet("Reply to " + name, et, new String[]{"Send", "Cancel"}, new Glass.Pick() { public void on(int w) {
+        android.app.Dialog d = new Glass(c, true, null).sheet("Reply to " + name, et, new String[]{"Send", "Later\u2026", "Cancel"}, new Glass.Pick() { public void on(int w) {
             String t = et.getText().toString().trim();
-            if (w == 0 && !t.isEmpty()) send(c, key, t);
+            if (t.isEmpty()) return;
+            if (w == 0) send(c, key, t);
+            else if (w == 1) SendLater.of(c, key, t, null);
         } });
         if (d.getWindow() != null) d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         d.show();

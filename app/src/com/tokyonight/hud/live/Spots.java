@@ -117,6 +117,7 @@ final class Spots {
     /** arrived: what was there before is kept, then the place's profile applied */
     static void arrived(final Context c, String place) {
         try { PlaceSnooze.onArrive(c, place); } catch (Throwable ignored) { }
+        SendLater.arrived(c, place);
         SharedPreferences p = sp(c);
         SharedPreferences.Editor e = p.edit();
         android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);

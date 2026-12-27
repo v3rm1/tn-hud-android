@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="675" android:versionName="64.8">
+    package="com.tokyonight.hud.live" android:versionCode="676" android:versionName="65.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -144,6 +144,7 @@
     <receiver android:name=".EscapeAct$Rx" android:exported="false"/>
     <receiver android:name=".FocusTimer$Rx" android:exported="false"/>
     <receiver android:name=".QuietSheet$Rx" android:exported="false"/>
+    <receiver android:name=".SendLater$Rx" android:exported="false"/>
     <activity android:name=".Scenes$Run" android:exported="true" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:noHistory="true">
         <intent-filter>
             <action android:name="android.nfc.action.NDEF_DISCOVERED"/>

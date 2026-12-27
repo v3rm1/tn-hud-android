@@ -2001,3 +2001,11 @@ Under the hood: about 2,000 lines of code that nothing used are gone, and no lon
 
 675
 Nothing new to see: the code of Ask and of the settings, the two largest files, is split into parts that each do one thing.
+
+676
+New: waiting for an answer. A question you asked in a chat of two that has no answer after two days comes back once, with "ask again" and "drop it".
+New: messages begun. What you started to write with TN-HUD's keyboard and didn't send stands on the thread after ten minutes. A tap opens the chat with it.
+New: send later. "later" next to "send" (hold "send" in a pop-up), at a time or when you are home or at work. Or tell Ask: "send Mia at 8:00: happy birthday". If they write before, nothing is sent and you are asked.
+New: how long things really take. After three times, an event that comes again says "usually 1 h 10", the ring shows it, and free time and the odds count with it.
+New: rules are tried on the past. Ask says how often a "when" rule would have run in the last 14 days, and asks before keeping one that would run in the middle of events or at night. "test rule 2" does it for one you have.
+Fixed: "reply" on a question that is still open opened WhatsApp's list instead of the chat.

@@ -64,7 +64,7 @@ final class DayPlan {
             HomeData.Item a = ev.get(i - 1), b = ev.get(i);
             if (b.at < now || !Moments.placeLike(a.loc) || !Moments.placeLike(b.loc)) continue;
             int need = travel(Moments.geocode(c, a.loc.trim()), Moments.geocode(c, b.loc.trim()), b.at);
-            long gap = (b.at - a.end) / 60000;
+            long gap = (b.at - a.till()) / 60000;
             if (need > 0 && need > gap) {
                 b.due = true; b.col = HomeData.RED;
                 if (!b.sub.startsWith("can't make it")) b.sub = "can't make it: ~" + need + " min from " + a.title + ", " + Math.max(0, gap) + " min between \u00b7 " + b.sub;
@@ -119,7 +119,7 @@ final class DayPlan {
     /** the free gaps {from, to} between now and dayEnd around the timed events ev, MARGIN either side of each */
     static ArrayList<long[]> gaps(ArrayList<HomeData.Item> ev, long now, long dayEnd) {
         ArrayList<long[]> busy = new ArrayList<long[]>();
-        for (HomeData.Item it : ev) busy.add(new long[]{it.at - MARGIN, it.end + MARGIN});
+        for (HomeData.Item it : ev) busy.add(new long[]{it.at - MARGIN, it.till() + MARGIN});
         Collections.sort(busy, new Comparator<long[]>() { public int compare(long[] x, long[] y) { return Long.compare(x[0], y[0]); } });
         ArrayList<long[]> gaps = new ArrayList<long[]>();
         long t = roundUp(now + 5 * 60000L);

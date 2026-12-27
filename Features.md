@@ -105,6 +105,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **A row carried over apps.** A small live chip; two at most. *Way in:* in the figures, drag a row out of the top, or its menu › *carry it over your apps*. Flick it up to be rid of it.
 - **All about it.** Everything the phone has on one event, message or parcel in place of the day: the way, the weather, who comes, tickets, files, notes. *Way in:* open a row › *all about it*.
 - **Feasible or not.** Two events too far apart turn red and say by how much; the time to leave is a line. Open tasks stand where they fit; tap one to block the time in the calendar. *Way in:* by itself.
+- **How long things take.** Events that come again are timed: a call by when its app was last in front, an event at a place of its own by when you left. After three times the row says "usually 1 h 10", a thin stretch on the ring runs on past the planned end, and free time, the way to the next event and the odds count with it. A meeting in an office you stay in all day can't be timed. *Way in:* by itself; Settings › Home › Home.
 - **Knock-on.** When the way to an event runs late, each later event says whether it still holds. *Way in:* by itself.
 - **Two events at once.** The row says with which. Your own moves to the next time that fits; for someone else's there is a mail that asks for that time or says you can't come. Nothing moves or is sent before you tap. *Way in:* open the row.
 - **Odds.** How likely you are to be in time, from how your trips have varied. *Way in:* on the row; Settings › Home › Home › Odds.
@@ -190,6 +191,9 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Unified inbox.** WhatsApp, Telegram, Signal, mail and missed calls, a line per person, with reply. *Way in:* search `inbox`.
 - **Notification history.** Seven days, searchable, on the phone only. *Way in:* search `history`, or Ask `search notifications for dentist`. `forget notification history` empties it.
 - **Questions still open.** A question someone asked you, still open after a day, comes back once with *reply* and *answered*. *Way in:* by itself; Settings › Notifications › Cards & pop-ups.
+- **Waiting for an answer.** A question you asked in a chat of two that has no answer after two days comes back once, with *ask again* and *drop it*. Any message from them, or another from you, closes it. *Way in:* by itself. It knows what you send from TN-HUD or write with its keyboard. *Switch:* Settings › Notifications › Cards & pop-ups.
+- **Messages begun.** One you began with TN-HUD's keyboard and didn't send stands on the thread after ten minutes, until the next day. *Way in:* tap it: WhatsApp opens with the text in it, for another app the text is copied. *Switch:* the same card.
+- **Send later.** At a time, or when you are home or at work. It goes out as an answer to their message; if that is gone, or they have written since, nothing is sent and a notification opens the chat with your text. *Way in:* *later* next to *send* in the panel, the inbox and the reply sheet; hold *send* in a pop-up; or Ask `send Mia at 8:00: happy birthday`, `text Tom when I'm at home: …`. It waits as a row with *send now* and *drop it*.
 - **It learns from you.** Apps you open first stand first; what you always swipe away stops popping up; likely noise folds at the bottom. *Switch:* Settings › Notifications › Cards & pop-ups.
 - **VIP.** Someone's messages stand at the top and come through. *Way in:* unified inbox.
 - **Held back while busy.** In a meeting, walking or driving, what isn't a message, a call or urgent waits and comes as one card. *Switch:* Settings › Notifications › Busy & quiet.
@@ -271,7 +275,7 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Why.** *Say:* `why is my battery draining`, `why is my phone hot`, `why didn't I get anything from Anna`.
 - **Fix it.** Checks what TN-HUD depends on and repairs or names it. *Say:* `fix it`, `doctor`, `self test`.
 - **Last until.** TN-HUD's own parts rest, the dearest first, so that the charge holds. *Say:* `the phone lasts until 22:00`.
-- **Rules.** *Say:* `when I plug in, wind down`, `when my earbuds connect, morning radio`; `triggers` lists them, `remove trigger 2` removes one. Ask also proposes a rule when it sees you do the same thing three times.
+- **Rules.** *Say:* `when I plug in, wind down`, `when my earbuds connect, morning radio`; `triggers` lists them, `remove trigger 2` removes one. Each is first run on the last 14 days: Ask says how often it would have run, and asks before keeping one that would have run during an event, at night or many times a day. `test rule 2` does the same for one you have. Ask also proposes a rule when it sees you do the same thing three times.
 - **Macros by label.** *Say:* `learn this`, use the app, then `done, call it order coffee`; later `replay order coffee`. Never records password fields or banking apps.
 - **Macros by touch.** *Say:* `record macro bedtime`, `stop recording`, `run macro bedtime`. Needs Shizuku.
 - **Trial.** An experiment on yourself over 28 days, days dealt at random. *Say:* `does no phone after 22:00 help me sleep`.
@@ -575,6 +579,7 @@ Every switch and choice in the settings with its default, group by group, in the
 | Home | What matters leads | on | The home's figures put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row. |
 | Home | Moments on the timeline | on | Just below NOW when they matter: a film recipe in good light, the week's photo assignment, golden hour, peaks in view, the skyline. A tap opens its page. |
 | Home | Odds | on | Each event you have to get to shows how likely you are to be there in time: the rest of the day played a thousand times, with your trips' own spread. A row warns under 85 %. |
+| Home | How long things take | on | Events that come again are timed; the usual length is said, shown on the ring and used for free time, ways and odds. |
 | Home | Terminal below the ring | off | All of a view’s figures as rows, in place of the thread with the day. A tap on the bright view’s name does the same. |
 | Home | Density | Standard | How much the timeline packs in: compact closes it up, roomy spreads it out. |
 | Header & map | Terrain behind the home | on | The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving. |
@@ -660,6 +665,8 @@ Every switch and choice in the settings with its default, group by group, in the
 | Card | Switch | Default | What it does |
 |---|---|---|---|
 | Cards & pop-ups | Questions still open | on | A question someone asked you in a chat of two that is still open after a day comes back on the thread once, with reply. TN-HUD sees your answer when you send it from TN-HUD or write it with its keyboard, else tap answered. |
+| Cards & pop-ups | Waiting for an answer | on | A question you asked in a chat of two that has no answer after two days comes back once. For what you write with the keyboard, the name at the top of the chat is read off the screen when you begin. |
+| Cards & pop-ups | Messages begun | on | A message begun with TN-HUD's keyboard and not sent stands on the thread after ten minutes, until the next day. |
 | Cards & pop-ups | Notifications learn from you | on | The panel lists the apps whose notifications you open first; apps you nearly always swipe away stop popping up. |
 | Cards & pop-ups | Conversations across apps | on | In the panel, one person writing in two apps (WhatsApp and SMS, say) shows as one thread. |
 | Cards & pop-ups | Notification cards | on | New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears. |

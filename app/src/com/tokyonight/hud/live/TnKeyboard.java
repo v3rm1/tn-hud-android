@@ -615,10 +615,14 @@ public class TnKeyboard extends InputMethodService {
         if (kb != null) { kb.build(); kb.requestLayout(); kb.invalidate(); }
         loadContext();
         refreshStrip();
+        if (written == null) written = new Written(this);
+        written.opens(ei.packageName, noLearn || numeric || email, getCurrentInputConnection(), restarting);
     }
+    private Written written;
 
     @Override public void onFinishInputView(boolean finishingInput) {
         voice.stop(null); voice.macroMode = false;
+        if (written != null) written.closes();
         super.onFinishInputView(finishingInput);
         if (wrote && info != null) Asked.wrote(this, info.packageName); wrote = false;
         synchronized (TnKeyboard.class) { saveWords(this); saveRejects(this); sinceSave = 0; }
@@ -630,6 +634,7 @@ public class TnKeyboard extends InputMethodService {
 
     @Override public void onUpdateSelection(int os, int oe, int ns, int ne, int cs, int ce) {
         super.onUpdateSelection(os, oe, ns, ne, cs, ce);
+        if (written != null) written.moved(getCurrentInputConnection());
         refreshStrip();
     }
 
@@ -1098,6 +1103,7 @@ public class TnKeyboard extends InputMethodService {
     }
 
     void del() {
+        if (written != null) written.deleted();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         if (undoAuto()) return;

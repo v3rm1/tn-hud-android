@@ -42,6 +42,9 @@ final class HomeData {
     static final class Item {
         long at; int kind; String title = "", sub = ""; int col; boolean done, due;
         long end, deadline; String loc; boolean allDay;           // an event's end, place and all-day flag; a task's deadline (0: none)
+        long likely;                                              // when an event is usually over, where that is known and differs (Lengths); 0
+        /** when it lets go of you: the later of planned and usual */
+        long till() { return Math.max(end, likely); }
         long id;                                                  // an event's calendar id (0: not an event)
         String note; int noteCol;                                 // what a delay or a move does to it (Knock), or null
         String line() { return note == null ? sub : note + (sub.isEmpty() ? "" : " \u00b7 " + sub); }
@@ -214,6 +217,7 @@ final class HomeData {
                     it.end = en; it.loc = loc; it.allDay = all; it.id = id;
                     if (all) { it.at = a + 7 * 3600000L; it.end = b; }    // an all-day event: a marker early in the morning
                     it.sub = (all ? "all day" : Day.hm(it.at) + "-" + Day.hm(en)) + (loc == null || loc.isEmpty() ? "" : " \u00b7 " + loc.replace('\n', ' '));
+                    Lengths.tell(c, it);
                     final Item evIt = it;
                     it.open = new Runnable() { public void run() {
                         if (MetroStart.self != null) EventSheet.show(MetroStart.self, evIt);

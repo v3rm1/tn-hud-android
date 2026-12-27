@@ -14,6 +14,11 @@ public class ShareAct extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Intent in = getIntent();
+        if (in != null && SendLater.OPEN.equals(in.getAction()) && in.getComponent() != null && in.getComponent().getClassName().equals(ShareAct.class.getName())) {      // not through an alias: only TN-HUD itself
+            Integrations.chat(this, in.getStringExtra("pkg"), in.getStringExtra("who"), in.getStringExtra("text"));
+            finish();
+            return;
+        }
         String text = in == null ? null : str(in.getCharSequenceExtra(Intent.EXTRA_TEXT));   // styled text arrives as a CharSequence, not a String
         String subject = in == null ? null : str(in.getCharSequenceExtra(Intent.EXTRA_SUBJECT));
         String how = in != null && in.getComponent() != null ? in.getComponent().getShortClassName() : "";

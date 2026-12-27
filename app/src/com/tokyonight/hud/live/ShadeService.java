@@ -20,7 +20,7 @@ import android.widget.FrameLayout;
  * the status bar (TYPE_ACCESSIBILITY_OVERLAY); it puts a thin, invisible strip over part of the status bar and,
  * on a tap there, shows the HUD panel (Shade) as a full-screen overlay. A swipe down still opens Android's own
  * shade: One UI's status bar watches that gesture itself and takes it over (the strip only sees a cancel), so the
- * tap is the trigger; a downward drag counts too where the system leaves it alone (e.g. with its shade open). The service reads a screen only when asked to: the thread pulled out over an app (OverThread), Ask about a screen, a demonstration being recorded.
+ * tap is the trigger; a downward drag counts too where the system leaves it alone (e.g. with its shade open). The service reads a screen only when asked to, or for whose chat you write in (Written): the thread pulled out over an app (OverThread), Ask about a screen, a demonstration being recorded.
  *
  * Prefs: shOn (strip on), shEdge (0 left half, 1 full width, 2 right half), shShow (tint the strip to see where it is).
  *
@@ -485,6 +485,11 @@ OverThread.open(this);
         go.setPadding(Math.round(18 * dp), 0, 0, 0);
         go.setMinHeight(Math.round(48 * dp));
         go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { send.run(); } });
+        go.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+            String a = e.getText().toString().trim(); if (a.isEmpty()) return false;
+            SendLater.of(ShadeService.this, s.key, a, new Runnable() { public void run() { ShadeExtras.clearDraft(s.key); popClose(); s.leave(0, -1); } });
+            return true;
+        } });
         r.addView(go);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, TYPE_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;

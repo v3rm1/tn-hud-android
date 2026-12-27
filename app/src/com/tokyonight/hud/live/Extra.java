@@ -14,7 +14,7 @@ final class Extra {
 
     interface Out { void text(String s); void plate(String label, Runnable act); }
 
-    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST }
+    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER }
 
     /** the module a line is for, or null when it is none of these requests; the order matters: the first match wins */
     static Route route(String line) {
@@ -23,6 +23,7 @@ final class Extra {
         long now = System.currentTimeMillis();
         if (Said.asked(line) != null) return Route.ROW;
         if (LastUntil.parse(line) != -1) return Route.LAST;
+        if (SendLater.parse(line, now) != null) return Route.LATER;
         if (Why.topic(l) != null) return Route.WHY;
         if (Repair.is(l)) return Route.REPAIR;
         if (Demo.handles(line)) return Route.DEMO;
@@ -49,6 +50,7 @@ final class Extra {
             switch (r) {
                 case ROW: o.text(Said.make(c, Said.asked(q))); return;
                 case LAST: o.text(LastUntil.answer(c, q)); return;
+                case LATER: SendLater.run(c, q, o); return;
                 case WHY: o.text(Why.answer(c, low(q))); return;
                 case REPAIR: Repair.run(c, o); return;
                 case DEMO: Demo.run(c, q, o); return;
@@ -81,6 +83,8 @@ final class Extra {
             Demo.refresh(c);
             Proof.tick(c);
             Depart.last = Depart.read(c, HudBus.data);
+            SendLater.tick(c);
+            Lengths.tick(c);
             Odds.tick(c);
             PcHome.tick(c);
             CtlDo.tick(c);

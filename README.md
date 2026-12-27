@@ -52,7 +52,7 @@ Later versions come through the app itself: it checks GitHub every six hours and
 
 ### Play Protect
 
-Sideloaded apps that ask for notification access, accessibility or device admin are restricted by Play Protect's enhanced fraud protection. Install with `adb install`, or allow restricted settings in *App info › ⋮*. Device admin is only for the optional count of failed unlocks. The accessibility service reads the screen when you ask it to (the thread over an app, Ask over an app, a region, a macro) and learns which app is in front for app rules and the focus shield; password managers and banking apps are left alone.
+Sideloaded apps that ask for notification access, accessibility or device admin are restricted by Play Protect's enhanced fraud protection. Install with `adb install`, or allow restricted settings in *App info › ⋮*. Device admin is only for the optional count of failed unlocks. The accessibility service reads the screen when you ask it to (the thread over an app, Ask over an app, a region, a macro), learns which app is in front for app rules and the focus shield, and, when you write in a chat with TN-HUD's keyboard, reads whose chat it is (Settings › Notifications switches that off); password managers and banking apps are left alone.
 
 ### In place of One UI
 

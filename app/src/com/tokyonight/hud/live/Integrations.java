@@ -241,6 +241,14 @@ final class Integrations {
         } catch (Throwable t) { return "Could not open chat."; }
     }
 
+    /** the chat with someone, with a text ready in it: WhatsApp takes it along, for another app it is copied. Nothing is sent */
+    static void chat(Context c, String pkg, String who, String text) {
+        if (pkg.startsWith("com.whatsapp") && write(c, who, text).startsWith("Opening")) return;
+        Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg); if (i == null) { Metro.toast(c, "The app is gone"); return; }
+        if (!text.isEmpty()) { Options.copy(c, text).run(); Metro.toast(c, "Copied: paste it in the chat with " + who); }
+        Options.go(c, i);
+    }
+
     /** WhatsApp with a message ready for a number or a full name; you send it there */
     static String write(Context c, String who, String text) {
         String num = Options.digits(who) ? who : findPhone(c, who.trim()); if (num == null) return "No phone number found for " + who;

@@ -396,10 +396,11 @@ public class InboxAct extends Activity {
         e.setHint("Reply to " + it.sender + "\u2026");
         e.setSingleLine(false);
         e.setMinLines(2);
-        g.sheet("Reply \u00b7 " + it.sender, it.appTag, g.padded(e), new String[]{"Cancel", "Send"}, new Glass.Pick() {
+        g.sheet("Reply \u00b7 " + it.sender, it.appTag, g.padded(e), new String[]{"Cancel", "Later\u2026", "Send"}, new Glass.Pick() {
             public void on(int w) {
-                if (w != 1) return;
+                if (w < 1) return;
                 String msg = e.getText().toString().trim();
+                if (w == 1) { if (!msg.isEmpty()) SendLater.of(InboxAct.this, it.key, msg, null); return; }
                 if (!msg.isEmpty()) {
                     Link.reply(InboxAct.this, it.key, msg);
                     Metro.toast(InboxAct.this, "Sent to " + it.sender);
