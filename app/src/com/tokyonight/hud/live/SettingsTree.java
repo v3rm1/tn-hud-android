@@ -37,7 +37,7 @@ final class SettingsTree {
             {"Days & notes", "plans, errands and money, notes in Obsidian, integrations, kitchen, music and games", "Days & plans", "Everyday", "Notes & screen time", "Integrations", "Kitchen, music & games"},
             {"Places & outdoors", "home, work and named places, weather, paths and the world around, Photo Assist", "Places", "Weather & location", "Paths & the world around", "Photo Assist"},
             {"Devices & calls", "Bluetooth devices, headphones, watch, the phone's sensors, dialler and calls", "Devices", "Headphones", "Watch", "Sensors", "Phone & calls"},
-            {"Security & permissions", "what is flagged, access audit, breached passwords, notification link, location, data", "Security", "Notification link", "Location", "Notifications", "Data on this phone", "Always granted"},
+            {"Security & permissions", "what is flagged, access audit, breached passwords, notification link, location, data", "Security", "Notification link", "Location", "Notifications", "Data on this phone", "Every file", "Always granted"},
             {"System", "One UI takeovers and debloat through Shizuku, the screen saver", "One UI takeovers", "Debloat", "TN-HUD screen saver"},
             {"Backup & about", "updates, the home on your PC, scripts, backup, diagnostics, privacy and credits", "Updates", "Home on your PC", "Scripts", "Backup", "Diagnostics", "About & privacy"},
     };

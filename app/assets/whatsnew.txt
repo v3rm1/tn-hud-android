@@ -1978,3 +1978,7 @@ The escape call and "Call screen on the thread" for another phone app look the s
 669
 Each page now has its name once and "back" once. One line at the top holds the name (tap it to go back), the page's own actions, "find" and "apps".
 The dialler no longer says keypad under Dialler and above its tabs, and Insights no longer repeats the tab's name. All other pages follow.
+
+670
+The search bar now does things. Under the best find stands what can be done with it: call or message a person, reply to an app's newest message, use an app's shortcuts, share a file. Hold another find to see its own.
+It also finds files by name. Type "file" and a name for files only. For documents and downloads, allow it once: Settings, Security & permissions, Every file.

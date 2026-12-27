@@ -26,17 +26,18 @@ import java.util.Comparator;
  * The search bar: a line to type in at the foot of the home, just above the keyboard, and nothing else until something is typed. What is
  * found hangs off the thread over it, the best next to the bar.
  *   text                 apps by name, people, events, pages, shortcuts, Android's settings, the web
+ *   file x               files by name
  *   hidden               the apps you hid; held, one can be shown again
  *   = expr / arithmetic  calculator (result copied on Enter)
  *   $ command            runs in Termux, output shown over the bar
- * Enter or a tap runs the best one; an app held brings its menu. Rofi is what it began as, a launcher of that name.
+ * Enter or a tap runs the best one. Under it stands what can be done with it at once (Ways); held, another one shows its own. Rofi is what it began as, a launcher of that name.
  */
 final class Rofi {
     static final int MAX = 8;
 
     /** rows other than apps, commands and contacts */
     static final class Row {
-        static final int CALC = 0, TERM = 1, SETTING = 2, SHORTCUT = 3, INFO = 4, ALLOW_TERMUX = 5, SNIPPET = 6, WEB = 7, CONTACT = 8, EVENT = 9, CONVERT = 10, PAGE = 11, ACTION = 12;
+        static final int CALC = 0, TERM = 1, SETTING = 2, SHORTCUT = 3, INFO = 4, ALLOW_TERMUX = 5, SNIPPET = 6, WEB = 7, CONTACT = 8, EVENT = 9, CONVERT = 10, PAGE = 11, ACTION = 12, FILE = 13, FILES = 14;
         final int kind; final String label, sub, arg; final Object ref;
         Row(int kind, String label, String sub, String arg, Object ref) { this.kind = kind; this.label = label; this.sub = sub; this.arg = arg; this.ref = ref; }
     }
@@ -79,7 +80,7 @@ final class Rofi {
         box.beside = new Threaded.Beside() { public void read(DayThread.Marks m) {   // a leaf to each thing found
             if (termOut != null || rows.isEmpty()) return;
             DayThread.Tree t = new DayThread.Tree(0, 30 * dp, (LEFT - 8) * dp, Metro.SUB); t.top = sv.getTop(); t.foot = sv.getBottom();
-            for (int i = 0; i < res.getChildCount(); i++) { View v = res.getChildAt(i); if (v.getHeight() > 0) t.at.add(sv.getTop() + (v.getTop() + v.getBottom()) / 2f - sv.getScrollY()); }
+            for (int i = 0; i < res.getChildCount(); i++) { View v = res.getChildAt(i); if (v.getHeight() > 0 && "leaf".equals(v.getTag())) t.at.add(sv.getTop() + (v.getTop() + v.getBottom()) / 2f - sv.getScrollY()); }
             if (t.at.isEmpty()) return; t.from = t.at.get(0) - 20 * dp; m.trees.add(t);
         } };
         box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));   // (it gives way to the bar when there is little room)
@@ -142,9 +143,13 @@ final class Rofi {
         for (Object o : rows) if (o instanceof Row && ((Row) o).kind == Row.TERM) { pickRow((Row) o); return; }
     }
 
+    /** something that takes a moment has arrived */
+    private final Runnable again = new Runnable() { public void run() { in.post(new Runnable() { public void run() { if (d.isShowing()) refresh(); } }); } };
+    private Object held; private String heldFor = ""; private String waysOf = ""; private Options.Opts ways = new Options.Opts();      // the one held; what can be done with the one that shows it
+
     void refresh() {
         rows.clear();
-        String raw = raw().trim();
+        String raw = raw().trim(); if (!raw.equals(heldFor)) { held = null; heldFor = raw; }
         if (termOut != null && !raw.equals(termFor)) termOut = null;
         if (raw.isEmpty()) { render(); return; }
         if (raw.startsWith("$")) { term(raw.substring(1).trim()); render(); return; }
@@ -152,12 +157,12 @@ final class Rofi {
         if (Calc.looksLike(raw)) calc(raw, false);
         String q = HudLauncher.norm(raw);
         apps(q);
-        for (Row x : Search.rows(l, raw, false, new Runnable() { public void run() {   // one search: contacts, events, units, money, pages
-            in.post(new Runnable() { public void run() { if (d.isShowing()) refresh(); } }); } })) {
+        for (Row x : Search.rows(l, raw, false, again)) {   // one search: contacts, events, units, money, pages
             if (rows.size() >= MAX - 1) break;
             if (x.kind != Row.CALC) rows.add(x);                     // the calculator row is already there
         }
         if (!q.isEmpty()) more(q);
+        ArrayList<Row> fl = new ArrayList<Row>(); boolean only = raw.toLowerCase(java.util.Locale.ROOT).startsWith("file "); Files.rows(l, raw, again, fl); if (only) rows.clear(); for (Row x : fl) if (rows.size() < MAX) rows.add(x);
         if (!raw.isEmpty() && rows.size() < MAX) rows.add(new Row(Row.WEB, "search the web", raw, raw, null));
         render();
     }
@@ -230,14 +235,26 @@ final class Rofi {
             for (String s : termOut) { TextView t = line(s, 13, s.startsWith("!") ? HomeData.RED : Metro.TEXT); t.setTypeface(MetroShade.mono(l)); t.setTextIsSelectable(true); res.addView(t); }
             return;
         }
+        Object shows = held != null ? held : rows.isEmpty() ? null : rows.get(0);
         for (int i = rows.size() - 1; i >= 0; i--) {              // the best stands next to the bar
-            final Object o = rows.get(i); final boolean app = o instanceof HudLauncher.App;
+            final Object o = rows.get(i);
             TextView t = line(words(o), 17, i == 0 ? Metro.ACCENT : o instanceof Row && ((Row) o).kind == Row.INFO ? Metro.SUB : Metro.TEXT);
-            t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setMinHeight(px(48)); t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setMinHeight(px(48)); t.setGravity(Gravity.CENTER_VERTICAL); t.setTag("leaf");
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick(o); } });
-            if (app) t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { d.dismiss(); l.appMenu((HudLauncher.App) o); return true; } });
+            t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { held = o; render(); return true; } });
             res.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            if (o == shows) waysLine(o);
         }
+    }
+    /** what can be done with one, in a line of words under it that can be slid along */
+    private void waysLine(Object o) {
+        String k = o instanceof HudLauncher.App ? "a" + ((HudLauncher.App) o).key : o instanceof Row ? ((Row) o).kind + ((Row) o).label + ((Row) o).arg : ""; if (!k.equals(waysOf)) { waysOf = k; ways = Ways.of(l, o); }
+        if (ways.size() == 0) return; LinearLayout L = new LinearLayout(l); android.widget.HorizontalScrollView s = new android.widget.HorizontalScrollView(l); s.setHorizontalScrollBarEnabled(false); s.addView(L);
+        for (int i = 0; i < ways.size(); i++) {
+            final Runnable r = ways.does.get(i); TextView t = line(ways.word.get(i), 15, i == 0 ? HomeData.CYAN : Metro.SUB); t.setSingleLine(true); t.setMaxWidth(px(240)); t.setEllipsize(TextUtils.TruncateAt.END); t.setMinHeight(px(44)); t.setMinWidth(px(44)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(0, 0, px(24), 0);
+            t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); d.dismiss(); r.run(); } }); L.addView(t);
+        }
+        res.addView(s, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
     private TextView line(CharSequence s, float sp, int col) { TextView t = new TextView(l); t.setText(s); t.setTextColor(col); t.setTypeface(MetroShade.regular); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); return t; }
 
@@ -301,6 +318,8 @@ final class Rofi {
                 catch (Exception e) { try { l.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
                 return;
             case Row.SHORTCUT: d.dismiss(); l.startShortcut(r.ref); return;
+            case Row.FILE: d.dismiss(); Files.open(l, (Files.Found) r.ref); return;
+            case Row.FILES: d.dismiss(); Files.allow(l); return;
             case Row.CONTACT: case Row.EVENT: case Row.CONVERT: case Row.PAGE: case Row.ACTION:
                 d.dismiss(); Search.run(l, r); return;
             case Row.WEB:

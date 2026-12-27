@@ -1008,6 +1008,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             pd.addView(permRow("Physical activity", "Step count on the lock screen.", new String[]{"android.permission.ACTIVITY_RECOGNITION"}, "android.permission.ACTIVITY_RECOGNITION", 5));
         if (Build.VERSION.SDK_INT >= 31)
             pd.addView(permRow("Nearby devices", "Battery levels of connected Bluetooth devices.", new String[]{"android.permission.BLUETOOTH_CONNECT"}, "android.permission.BLUETOOTH_CONNECT", 1));
+        LinearLayout fa = card("Every file", "The search bar finds files by name. Android shows TN-HUD only pictures and music until you allow it all files; it reads names and dates, and a file only when you open or share it.");
+        final TextView faS = body(""); onResumeHooks.add(new Runnable() { public void run() { faS.setText(Files.all() ? "Allowed." : "Not allowed."); Files.forget(); } }); fa.addView(faS);
+        fa.addView(button("Android's switch", 1, new View.OnClickListener() { public void onClick(View v) { Files.allow(SetWallpaper.this); } }));
         LinearLayout ps = card("Always granted", "Internet and network state (weather, NOAA, CelesTrak) are install-time permissions and can't be switched off per app.");
         LinearLayout rs = row();
         rs.addView(button("System app settings", 2, new View.OnClickListener() { public void onClick(View v) { appSettings(); } }));

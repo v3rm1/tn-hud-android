@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tokyonight.hud.live" android:versionCode="669" android:versionName="64.2">
+    package="com.tokyonight.hud.live" android:versionCode="670" android:versionName="64.3">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
@@ -48,6 +48,7 @@
   <!-- Metro Photos tile: the newest pictures in the gallery (asked for when the tile is tapped) -->
   <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>             <!-- files by name in the search bar (Files); only once you switch it on in Android's settings -->
   <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>                <!-- the library doctor and rediscovery: your music files -->
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
   <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
