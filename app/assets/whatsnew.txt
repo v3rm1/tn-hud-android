@@ -2045,3 +2045,6 @@ New: "sum" says it all in a few lines; "sum chats", "sum ignored" and "sum day" 
 684
 Fixed: "make a routine" opened nothing where Samsung's Modes and Routines was switched off by TN-HUD's debloat list. It is off that list now, and Ask or the page "routines" switches it on again (Shizuku).
 Better: when ntfy.sh doesn't answer through your VPN, "to my pc" says so sooner and uses the vault.
+
+685
+Better: when a routine has one of TN-HUD's actions or opens an app, Ask tells you which to choose in Samsung's editor. Samsung leaves that part empty in a routine that comes from outside.

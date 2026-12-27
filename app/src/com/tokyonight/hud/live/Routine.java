@@ -24,7 +24,8 @@ import java.util.zip.ZipOutputStream;
  * Actions: what a rule can do (offered to Samsung as a shortcut, Offer), an app opened, Do Not Disturb, dark mode, Wi-Fi.
  *
  * The format is Samsung's own and not documented: a zip of a head of 512 bytes, the routine as JSON and a foot. It is written as version
- * 1.0, the plain one. An update of theirs may stop reading it; then their app says so or shows nothing. A place goes into the file with its
+ * 1.0, the plain one. On import Samsung empties "open an app or do an app action" on purpose, so that a shared file can't start apps
+ * unseen: the action is there, which one is chosen by hand, and Ask says so. An update of theirs may stop reading it; then their app says so or shows nothing. A place goes into the file with its
  * position; the file stays in TN-HUD's cache, is readable by Samsung's app only, and the next one replaces it. parse, body and file are
  * pure (RoutineTest).
  */
@@ -220,12 +221,15 @@ final class Routine {
             for (int j = Math.max(0, made.length - 9); j < made.length; j++) if (!made[j].isEmpty()) k.append(made[j]).append('\n');
             Prefs.of(c).edit().putString("rtMade", k.append(System.currentTimeMillis()).append('\t').append(say(r)).append(": ").append(name).append('\n').toString()).apply();
             final Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(Gpx.uri(f), TYPE).setPackage(PKG).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            StringBuilder pick = new StringBuilder();                    // Samsung blanks app actions in a routine that comes from a file: you choose them there
+            for (Act a : A) if (a.tag.equals("launch_app_v3")) pick.append(pick.length() == 0 ? "" : ", then ").append(a.params[0][2].equals("2") ? "TN-HUD Live, " + a.label : a.label);
+            String hand = pick.length() == 0 ? "" : "\nSamsung leaves the app action empty in a routine from outside. Tap Edit, then \u201cOpen an app or do an app action\u201d, and choose " + pick + ".";
             if (Offer.off(c)) {
-                o.text("If: " + say(r) + "\nThen: " + does + "\nSamsung's Modes and Routines is switched off on this phone; TN-HUD's debloat list did that. Switch it on and it opens with the routine.");
+                o.text("If: " + say(r) + "\nThen: " + does + "\nSamsung's Modes and Routines is switched off on this phone; TN-HUD's debloat list did that. Switch it on and it opens with the routine." + hand);
                 o.plate("SWITCH IT ON", new Runnable() { public void run() { Offer.on(c, new Runnable() { public void run() { Options.go(c, i); } }); } });
                 return;
             }
-            o.text("If: " + say(r) + "\nThen: " + does + "\nSamsung's Modes and Routines shows it now. Check it and tap Save there; until then nothing is made.");
+            o.text("If: " + say(r) + "\nThen: " + does + "\nSamsung's Modes and Routines shows it now. Check it and tap Save there; until then nothing is made." + hand);
             o.plate("SHOW IT AGAIN", new Runnable() { public void run() { Options.go(c, i); } });
             Options.go(c, i);
         } catch (Trigger.No no) { o.text(no.getMessage()); }
