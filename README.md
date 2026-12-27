@@ -66,6 +66,8 @@ One look, everywhere (since 622 and 623): the day as a thread. Every screen has 
 
 ## What's in it
 
+Every feature with the gesture, word or setting that gets you to it: [Features.md](Features.md).
+
 **Start screen** (TN-HUD Launcher, set it as the home app)
 - Home: the time; what is happening (a track, a charge that won't last, a route, someone who just wrote); the rest of the day; and up to three figures that need you. It shows one of four views, picked by name in the header: NOW (the day as a whole), WORLD (weather, sky, the way around), FOCUS (what you have to do) and OPS (the phone itself). A tap on the bright name brings all of that view's figures; a tap on the time opens the dial's rings.
 - Views follow the situation (Look › Home): FOCUS in a busy calendar block or a focus session, OPS when the condition is 2 or worse, WORLD when you are out, else NOW. A view you pick holds for 30 minutes, and it never changes under your finger.
