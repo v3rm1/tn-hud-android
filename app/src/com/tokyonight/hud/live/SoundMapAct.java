@@ -50,7 +50,12 @@ public class SoundMapAct extends Activity {
                 for (int r = 0; r < SoundMap.ROWS; r++) {
                     float base = ground((r + 0.5f) / SoundMap.ROWS), hi = 0;
                     line.reset();
-                    for (int i = 0; i < SoundMap.COLS; i++) { float x = l + ww * i / (SoundMap.COLS - 1), y = base - ground[r][i] * AMP * dp; hi = Math.max(hi, ground[r][i]); if (i == 0) line.moveTo(x, y); else line.lineTo(x, y); }
+                    for (int i = 0; i < SoundMap.COLS; i++) {
+                        float x = l + ww * i / (SoundMap.COLS - 1), y = base - ground[r][i] * AMP * dp;
+                        hi = Math.max(hi, ground[r][i]);
+                        if (i == 0) line.moveTo(x, y);
+                        else line.lineTo(x, y);
+                    }
                     Path fill = new Path(line); fill.lineTo(l + ww, base + 12 * dp); fill.lineTo(l, base + 12 * dp); fill.close();
                     q.setStyle(Paint.Style.FILL); q.setColor(0xFF000000); k.drawPath(fill, q);
                     q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1f, 0.8f * dp)); q.setColor(HomeTimeline.withA(Metro.ACCENT, Math.round(0x38 + 0x90 * hi))); k.drawPath(line, q);
@@ -59,7 +64,11 @@ public class SoundMapAct extends Activity {
             q.setAlpha(255); c.drawBitmap(land, 0, 0, q);
             if (at.length != spots.size() || at.length > 0 && at[0][2] != w) {
                 at = new float[spots.size()][]; artist = new String[at.length];
-                for (int i = 0; i < at.length; i++) { SoundMap.Spot s = spots.get(i); at[i] = new float[]{left() + wide(w) * s.x, ground(s.y) - SoundMap.height(ground, s.x, s.y) * AMP * dp, w}; artist[i] = Mix.key(s.artist); }
+                for (int i = 0; i < at.length; i++) {
+                    SoundMap.Spot s = spots.get(i);
+                    at[i] = new float[]{left() + wide(w) * s.x, ground(s.y) - SoundMap.height(ground, s.x, s.y) * AMP * dp, w};
+                    artist[i] = Mix.key(s.artist);
+                }
             }
         }
 
@@ -78,7 +87,10 @@ public class SoundMapAct extends Activity {
             text(c, "BPM", w - 14 * dp, 20 * dp, 10, Metro.DIM, Paint.Align.RIGHT, true);
             for (int k = 1; k <= 12; k++) text(c, k + "", 24 * dp, ground((k - 0.5f) / 12) + 3 * dp, 10, Metro.DIM, Paint.Align.RIGHT, true);
             q.setStyle(Paint.Style.FILL);
-            for (int i = 0; i < at.length; i++) { q.setColor(HomeTimeline.withA(Metro.TEXT, spots.get(i).plays > 0 ? 0xAA : 0x55)); c.drawCircle(at[i][0], at[i][1], (spots.get(i).plays > 4 ? 2.2f : 1.4f) * dp, q); }
+            for (int i = 0; i < at.length; i++) {
+                q.setColor(HomeTimeline.withA(Metro.TEXT, spots.get(i).plays > 0 ? 0xAA : 0x55));
+                c.drawCircle(at[i][0], at[i][1], (spots.get(i).plays > 4 ? 2.2f : 1.4f) * dp, q);
+            }
             if (path.size() > 1) {
                 line.reset(); for (int i = 0; i < path.size(); i++) if (i == 0) line.moveTo(path.get(i)[0], path.get(i)[1]); else line.lineTo(path.get(i)[0], path.get(i)[1]);
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(2 * dp); q.setColor(HomeData.ORANGE); c.drawPath(line, q);
@@ -116,7 +128,11 @@ public class SoundMapAct extends Activity {
             return y;
         }
 
-        ArrayList<MusicLib.Track> tracks() { ArrayList<MusicLib.Track> L = new ArrayList<MusicLib.Track>(); for (int i : picked) { MusicLib.Track t = byId.get(spots.get(i).id); if (t != null) L.add(t); } return L; }
+        ArrayList<MusicLib.Track> tracks() {
+            ArrayList<MusicLib.Track> L = new ArrayList<MusicLib.Track>();
+            for (int i : picked) { MusicLib.Track t = byId.get(spots.get(i).id); if (t != null) L.add(t); }
+            return L;
+        }
 
         void clear() { path.clear(); picked = new ArrayList<Integer>(); named = -1; said = null; invalidate(); }
 

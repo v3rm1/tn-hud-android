@@ -191,7 +191,8 @@ final class PageWatch {
         for (Watch x : L) if (x.met) { w = x; break; }
         if (w == null) w = L.get(0);
         HomeData.Row r = new HomeData.Row("watch");
-        r.shown = "watch"; r.value = w.host() + (w.key.isEmpty() ? "" : " " + w.key) + " " + (Double.isNaN(w.last) ? "waiting" : fmt(w.last)) + (w.op.isEmpty() ? "" : " (" + (w.op.equals("<") ? "under " : "over ") + fmt(w.th) + ")");
+        r.shown = "watch";
+        r.value = w.host() + (w.key.isEmpty() ? "" : " " + w.key) + " " + (Double.isNaN(w.last) ? "waiting" : fmt(w.last)) + (w.op.isEmpty() ? "" : " (" + (w.op.equals("<") ? "under " : "over ") + fmt(w.th) + ")");
         r.right = w.met ? "met" : L.size() > 1 ? "+" + (L.size() - 1) : "";
         r.col = w.met ? HomeData.GREEN : HomeData.CYAN;
         if (w.hist.size() >= 2) {
@@ -209,7 +210,10 @@ final class PageWatch {
             ArrayList<Watch> L = load(c);
             if (L.isEmpty()) { o.text("Nothing watched. Say: watch https://... price under 40"); return; }
             StringBuilder b = new StringBuilder();
-            for (int i = 0; i < L.size(); i++) { Watch w = L.get(i); b.append(i + 1).append(". ").append(w.host()).append(w.key.isEmpty() ? "" : " " + w.key).append(": ").append(Double.isNaN(w.last) ? "not read yet" : fmt(w.last)).append(w.op.isEmpty() ? " (any change)" : " (" + (w.op.equals("<") ? "under " : "over ") + fmt(w.th) + ")").append('\n'); }
+            for (int i = 0; i < L.size(); i++) {
+                Watch w = L.get(i);
+                b.append(i + 1).append(". ").append(w.host()).append(w.key.isEmpty() ? "" : " " + w.key).append(": ").append(Double.isNaN(w.last) ? "not read yet" : fmt(w.last)).append(w.op.isEmpty() ? " (any change)" : " (" + (w.op.equals("<") ? "under " : "over ") + fmt(w.th) + ")").append('\n');
+            }
             o.text(b.toString().trim()); return;
         }
         if (isStop(q)) {
@@ -228,7 +232,10 @@ final class PageWatch {
         Bg.run(new Runnable() { public void run() {
             try {
                 double v = numberAfter(strip(fetch(w.url)), w.key);
-                if (Double.isNaN(v)) { out.text("The page loaded but no number " + (w.key.isEmpty() ? "" : "after \"" + w.key + "\" ") + "was found. Try another word from the page, e.g. watch " + w.url + " price"); return; }
+                if (Double.isNaN(v)) {
+                    out.text("The page loaded but no number " + (w.key.isEmpty() ? "" : "after \"" + w.key + "\" ") + "was found. Try another word from the page, e.g. watch " + w.url + " price");
+                    return;
+                }
                 apply(w, v, System.currentTimeMillis());
                 ArrayList<Watch> L = load(c);
                 if (L.size() >= 12) { out.text("Twelve watches is the limit: stop one first."); return; }

@@ -74,7 +74,9 @@ final class TimelineZoom {
                 boolean inMonth = mk.get(Calendar.MONTH) == thisMonth, isToday = ZoomData.daysBetween(today, Spend.dayStart(day)) == 0;
                 float f = ZoomData.heat(D[i]);
                 RectF q = new RectF(cx0 + 2 * dp, cy0 + 2 * dp, cx0 + cw - 2 * dp, cy0 + ch - 2 * dp);
-                p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(HomeData.ORANGE, Math.round((inMonth ? 0.10f + 0.7f * f : 0.04f + 0.3f * f) * 255))); if (f > 0 || inMonth) c.drawRect(q, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(HomeTimeline.withA(HomeData.ORANGE, Math.round((inMonth ? 0.10f + 0.7f * f : 0.04f + 0.3f * f) * 255)));
+                if (f > 0 || inMonth) c.drawRect(q, p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, isToday ? 2 * dp : dp)); p.setColor(isToday ? Metro.ACCENT : Metro.RULE); c.drawRect(q, p);
                 tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(12 * sd); tp.setColor(inMonth ? (f > 0.5f ? 0xFF000000 : Metro.TEXT) : Metro.SUB);
                 c.drawText(Calm.say(String.valueOf(mk.get(Calendar.DAY_OF_MONTH))), cx0 + cw / 2, cy0 + 22 * dp, tp);
@@ -93,7 +95,13 @@ final class TimelineZoom {
             int diff = ZoomData.daysBetween(today, Spend.dayStart(day + 3600000L));
             tl.performHapticFeedback(1);
             if (Math.abs(diff) <= 7) { tl.zoomLvl = 0; tl.dayOff = diff; tl.requestLayout(); tl.refresh(true); tl.post(new Runnable() { public void run() { tl.scrollToNow(); } }); }
-            else { try { tl.ms.l.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/" + (day + 12 * 3600000L))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable t) { Metro.toast(tl.ms.l, "No calendar app"); } }
+            else {
+                try {
+                    tl.ms.l.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/" + (day + 12 * 3600000L))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Throwable t) {
+                    Metro.toast(tl.ms.l, "No calendar app");
+                }
+            }
             return;
         }
     }

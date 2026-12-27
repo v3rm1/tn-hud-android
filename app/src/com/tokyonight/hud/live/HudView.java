@@ -78,7 +78,7 @@ abstract class HudView extends View {
         int acc = SubAppChrome.nightTint(getContext(), Metro.ACCENT);
         y += 14 * dp;
         float head = y;
-        cardOn = true; cardTop = head; cardC = c; cardX0 = Math.max(4 * dp, m - 8 * dp); cardX1 = W - cardX0;   // the deck card this section sits in, outlined at its end
+        cardOn = true; cardC = c; cardX0 = Math.max(4 * dp, m - 8 * dp); cardX1 = W - cardX0;   // the deck card this section sits in, outlined at its end
         y += 26 * dp;
         text(c, s, m, y, 13, acc, Paint.Align.LEFT, 0);
         final String key = "fold|" + getContext().getClass().getSimpleName() + "|" + s.split(" \u00b7 ")[0];
@@ -116,7 +116,7 @@ abstract class HudView extends View {
         return y;
     }
 
-    private boolean cardOn; private float cardTop, cardX0, cardX1; private Canvas cardC;
+    private boolean cardOn; private float cardX0, cardX1; private Canvas cardC;
 
     /** a cut-corner plate: filled in the accent when on (a chosen option), else outlined; glows on touch-down */
     void plateFilled(Canvas c, RectF r, boolean on, String label) {

@@ -2,7 +2,6 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 import android.content.Intent;
-import android.widget.TextView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -45,7 +44,7 @@ final class HomeOne {
         slp.topMargin = ms.px(6);
         box.addView(sv, slp);
 
-        final HomeRows term = new HomeRows(ms); term.tl = tl; term.dl = dial; term.now = now;      // all the figures, in a window in the same place
+        final HomeRows term = new HomeRows(ms); term.dl = dial; term.now = now;      // all the figures, in a window in the same place
         final ScrollView tsv = new ScrollView(ms.l);
         tsv.setVerticalScrollBarEnabled(false); tsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         tsv.setNestedScrollingEnabled(true); tsv.setVerticalFadingEdgeEnabled(true); tsv.setFadingEdgeLength(ms.px(28));
@@ -81,19 +80,24 @@ final class HomeOne {
             public void lend(ArrayList<HomeData.Row> rows) { term.lend(rows); } };
         box.beside = new Threaded.Beside() { public void read(DayThread.Marks m) {
             long due = tl.plain.untilNext(); box.thread.tight = due < 0 ? 0.12f : DayThread.pull(due); box.beatFrom = now.now.track == null ? -1 : now.getTop() + now.now.track.centerY();
-            now.now.beside(m, now.getTop(), now.getSd(), DayThread.hour(System.currentTimeMillis())); View win = term.termWin.getVisibility() == View.VISIBLE ? tsv : sv; DayThread.Marks in = new DayThread.Marks();
+            now.now.beside(m, now.getTop(), now.getSd(), DayThread.hour(System.currentTimeMillis()));
+            View win = term.termWin.getVisibility() == View.VISIBLE ? tsv : sv;
+            DayThread.Marks in = new DayThread.Marks();
             if (win == sv) tl.plain.beside(in, sv.getTop() - sv.getScrollY()); else term.beside(in, tsv.getTop() - tsv.getScrollY());
             for (float[] k : in.at) m.add(Math.max(win.getTop(), k[0]), Math.min(win.getBottom(), k[1]), k[2], k[3]);
             for (DayThread.Tree k : in.trees) { k.top = win.getTop(); k.foot = win.getBottom(); m.trees.add(k); } if (needs.getVisibility() == View.VISIBLE) needs.beside(m, needs.getTop());
         } };
-        View.OnScrollChangeListener moved = new View.OnScrollChangeListener() { public void onScrollChange(View v, int x, int y, int ox, int oy) { box.tug(oy - y); } }; sv.setOnScrollChangeListener(moved); tsv.setOnScrollChangeListener(moved);
+        View.OnScrollChangeListener moved = new View.OnScrollChangeListener() {
+            public void onScrollChange(View v, int x, int y, int ox, int oy) { box.tug(oy - y); }
+        };
+        sv.setOnScrollChangeListener(moved);
+        tsv.setOnScrollChangeListener(moved);
         tl.peers = new HomeView[]{dial, now, term};
         ms.homeView = tl;
         return box;
     }
 
     // ================================================================ the chips' numbers
-
 
     /** the hourly forecast's index nearest t (within 45 minutes), or -1 */
     static int hourAt(HudRenderer.Data d, long t) {
@@ -263,14 +267,22 @@ final class HomeOne {
             b.append("rows     hold: why it is here, pin, hide, snooze\ncommands free  next  leave  cell  doctor  trim  db [stn]  food <q>  recipe [q]  cook <q>  syn <w>  etym <w>  wiki <q>  netinfo  light  dof  nd  sunpath  npf  tl  dns  travel  awake  sleep  focus  timer  alarm  tz  dl  float  cal +  claude  gem  daily  obs  mail  drive  wa  tg  routines  history  (pipe: cmd1 | cmd2)");
         } else if (w.equals("free")) {
             long sum = 0;
-            if (now < end) for (long[] g : DayPlan.gaps(ev, now, end)) { b.append(Day.hm(g[0])).append('-').append(Day.hm(g[1])).append("  ").append(Ops.dur(g[1] - g[0])).append('\n'); sum += g[1] - g[0]; }
+            if (now < end) for (long[] g : DayPlan.gaps(ev, now, end)) {
+                b.append(Day.hm(g[0])).append('-').append(Day.hm(g[1])).append("  ").append(Ops.dur(g[1] - g[0])).append('\n');
+                sum += g[1] - g[0];
+            }
             b.append(sum == 0 ? "no free time left before 22:00" : "# " + Ops.dur(sum) + " free until 22:00");
         } else if (w.equals("next")) {
             int n = 0;
-            for (HomeData.Item e : ev) if (e.end > now && n < 3) { b.append(Day.hm(e.at)).append("  ").append(e.title).append(e.at > now ? "  in " + Ops.dur(e.at - now) : "  on now").append('\n'); n++; }
+            for (HomeData.Item e : ev) if (e.end > now && n < 3) {
+                b.append(Day.hm(e.at)).append("  ").append(e.title).append(e.at > now ? "  in " + Ops.dur(e.at - now) : "  on now").append('\n');
+                n++;
+            }
             if (n == 0) b.append("nothing more today");
         } else if (w.equals("leave")) {
-            try { for (HomeData.Item it : HomeData.day(c, ms, HudBus.data)) if (it.kind == HomeData.LEAVE && it.at > now - 600000L) b.append(Day.hm(it.at)).append("  ").append(it.title).append(it.sub.isEmpty() ? "" : "  " + it.sub).append('\n'); } catch (Throwable ignored) { }
+            try {
+                for (HomeData.Item it : HomeData.day(c, ms, HudBus.data)) if (it.kind == HomeData.LEAVE && it.at > now - 600000L) b.append(Day.hm(it.at)).append("  ").append(it.title).append(it.sub.isEmpty() ? "" : "  " + it.sub).append('\n');
+            } catch (Throwable ignored) { }
             if (b.length() == 0) b.append("nowhere to be: no event with a place to leave for");
         } else if (w.equals("cell")) {
             HudRenderer.Data d = HudBus.data;

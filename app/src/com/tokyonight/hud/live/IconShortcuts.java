@@ -23,7 +23,9 @@ final class IconShortcuts {
             final android.content.SharedPreferences sp = Prefs.of(c);
             ArrayList<Actions.A> pages = new ArrayList<Actions.A>();
             for (Actions.A a : Actions.ALL) if (a.kind == Actions.PAGE && Actions.use(sp, a.id) >= 2 && Actions.intent(c, a) != null) pages.add(a);
-            java.util.Collections.sort(pages, new java.util.Comparator<Actions.A>() { public int compare(Actions.A x, Actions.A y) { return Float.compare(Actions.use(sp, y.id), Actions.use(sp, x.id)); } });
+            java.util.Collections.sort(pages, new java.util.Comparator<Actions.A>() {
+                public int compare(Actions.A x, Actions.A y) { return Float.compare(Actions.use(sp, y.id), Actions.use(sp, x.id)); }
+            });
             ArrayList<String> ids = new ArrayList<String>();
             for (Actions.A a : pages) if (ids.size() < 4) ids.add(a.id);
             for (String f : FILL) if (ids.size() < 4 && !ids.contains(f)) ids.add(f);

@@ -22,7 +22,7 @@ import java.util.Locale;
  *              to draw); transit (Rails: rail, tram, subway and stops); blueprint (a lat/lon graticule and scale bar). None needs elevation tiles.
  *   on top     the week's paths, home and work (an orange triangle), and you (a violet dot); while a path records, its trail live
  *
- * Moving, every frame (cheap): the map shifts a little as you tilt the phone; no clouds, no pulse. Every line is LINE_DP (0.8 dp) wide and the one colour; lines differ by opacity, never by width.
+ * Nothing in it moves; no clouds, no pulse. Every line is LINE_DP (0.8 dp) wide and the one colour; lines differ by opacity, never by width.
  *
  * The map is rendered on a worker thread at half the screen's size, again when you move 3 km, every 20 minutes (the
  * Sun), or when today's paths change; a flat place (under 15 m of relief) or no terrain yet leaves the day's signature.
@@ -88,7 +88,15 @@ final class Topo {
 
     // ================================================================ render
     static final class Map0 {
-        Bitmap bmp, fog, ridges; double lat0, lat1, lon0, lon1; int w, h, z; float relief, you = Float.NaN, mn, mx; long at; String key; int paths, style, setting; boolean noTerrain;   // noTerrain: offline, the heights are zero (street, transit and blueprint still draw)
+        // noTerrain: offline, the heights are zero (street, transit and blueprint still draw)
+        Bitmap bmp, fog, ridges;
+        double lat0, lat1, lon0, lon1;
+        int w, h, z;
+        float relief, you = Float.NaN, mn, mx;
+        long at;
+        String key;
+        int paths, style, setting;
+        boolean noTerrain;
         float[] E; int gw, gh, ridgeW;                            // the heights, for the ridgelines
     }
 
@@ -110,7 +118,20 @@ final class Topo {
         int setting = style(c);
         boolean noTerrain = miss > gw * gh / 4;                     // the terrain isn't there (offline): the heights are zero; street, transit and blueprint still draw
         int style = setting == TRANSIT || setting == BLUEPRINT ? setting : STREET;   // no contour lines any more: Auto, Street and the old Contour choice are the street map
-        Map0 m = new Map0(); m.lat0 = lat0; m.lat1 = lat1; m.lon0 = lon0; m.lon1 = lon1; m.w = w; m.h = h; m.z = z; m.relief = mx - mn; m.at = when; m.you = you; m.style = style; m.setting = setting; m.noTerrain = noTerrain;
+        Map0 m = new Map0();
+        m.lat0 = lat0;
+        m.lat1 = lat1;
+        m.lon0 = lon0;
+        m.lon1 = lon1;
+        m.w = w;
+        m.h = h;
+        m.z = z;
+        m.relief = mx - mn;
+        m.at = when;
+        m.you = you;
+        m.style = style;
+        m.setting = setting;
+        m.noTerrain = noTerrain;
         m.E = E; m.gw = gw; m.gh = gh; m.mn = mn; m.mx = mx;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
@@ -284,15 +305,6 @@ final class Topo {
         return km >= 1 ? new long[]{t0 - 86400000L, t0} : null;
     }
 
-    /** "YESTERDAY · 8.4 KM · ↑ 420 M · 3 NEW BLOCKS" in the morning after a day with paths, else null */
-    static String postcardLine(Context c) {
-        long[] f = featured(c);
-        if (f == null || f[1] > System.currentTimeMillis()) return null;
-        float km = 0, up = 0; for (Tracker.Track t : Tracker.tracks(c)) if (t.start >= f[0] && t.start < f[1]) { km += t.km; up += t.gain; }
-        int nb = Prefs.of(c).getInt("exYesterday", 0);
-        return String.format(Locale.US, "YESTERDAY \u00B7 %.1f KM \u00B7 \u2191 %d M", km, Math.round(up)) + (nb > 0 ? " \u00B7 " + nb + " NEW BLOCKS" : "");
-    }
-
     /** a path walked, run or cycled (under 30 km/h on average); a train or a car misread as cycling is not */
     static boolean onFoot(Tracker.Track t) { return t.km / Math.max(0.01f, (t.end - t.start) / 3600000f) < 30; }
 
@@ -447,14 +459,11 @@ final class Topo {
     }
 
     /** the map with everything that moves on it; alpha 0..1 (start draws it faint) */
-    static void draw(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha, boolean tilt) {
+    static void draw(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha) {
         float dp = c.getResources().getDisplayMetrics().density;
         HudRenderer.Data d = HudBus.data;
         long t = android.os.SystemClock.uptimeMillis();
-        float ox = 0, oy = 0;
-        if (tilt && d != null) { ox = d.tiltX * 14 * dp; oy = d.tiltY * 14 * dp; }   // parallax: the ground shifts as you tilt
         int sv = cv.save();
-        cv.translate(ox, oy);
         Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
         p.setAlpha(Math.round(255 * alpha));
         android.graphics.RectF full = new android.graphics.RectF(-16 * dp, -16 * dp, W + 16 * dp, H + 16 * dp);   // a margin for the parallax
@@ -466,7 +475,6 @@ final class Topo {
         overlay(c, cv, m, W, H, accent, alpha, true, true, 0);
         cv.restoreToCount(sv);
     }
-
 
     /** paths of the week, the one recording (live), home and work, and you; words: how clearly your height is written beside you (0 behind other text, 1 with the map alone on the screen) */
     static void overlay(Context c, Canvas cv, Map0 m, int W, int H, int accent, float alpha, boolean still, boolean live, float words) {
@@ -579,13 +587,11 @@ final class Topo {
                     if (d != null && (d.wxCode == 45 || d.wxCode == 48) && m.fog != null) { bp.setAlpha(220); sc.drawBitmap(m.fog, null, dst, bp); }
                     overlay(c, sc, m, W, H, acc, 1f, true, false, 0);
                     stillFor = m; stillKey = k;
-                } catch (Throwable t) { still = null; Topo.draw(c, cv, m, W, H, Metro.ACCENT, a, true); return; }
+                } catch (Throwable t) { still = null; Topo.draw(c, cv, m, W, H, Metro.ACCENT, a); return; }
             }
             float dp = c.getResources().getDisplayMetrics().density;
             HudRenderer.Data d = HudBus.data;
-            float ox = d == null ? 0 : d.tiltX * 14 * dp, oy = d == null ? 0 : d.tiltY * 14 * dp;   // parallax: the ground shifts as you tilt
             int sv = cv.save();
-            cv.translate(ox, oy);
             Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
             p.setAlpha(Math.round(255 * a));
             cv.drawBitmap(still, 0, 0, p);

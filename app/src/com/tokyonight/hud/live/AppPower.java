@@ -3,7 +3,6 @@ package com.tokyonight.hud.live;
 import android.content.Context;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,9 +46,4 @@ final class AppPower {
         } }).start();
     }
 
-    /** "6 % battery since charge", or null under 3 % or unknown */
-    static String line(String pkg) {
-        Float f = pct.get(pkg);
-        return f == null || f < 3 ? null : String.format(Locale.US, "%.0f %% battery since charge", f);
-    }
 }

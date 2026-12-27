@@ -5,12 +5,9 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.Shader;
 import android.os.Build;
-import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
@@ -139,8 +136,6 @@ final class Cyber {
             } catch (Throwable ignored) { }
             if (m != mic) { mic = m; micActive = m; }
         }
-
-        boolean busy() { return on && (mic || !camBusy.isEmpty()); }
 
         // Privacy indicator is shown as a subtle dot in HudBar (status bar); no full-screen edge glow.
         @Override protected void onDraw(Canvas c) { }

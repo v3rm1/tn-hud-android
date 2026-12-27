@@ -61,7 +61,14 @@ final class Commute {
         for (String ln : sp(c).getString("cmStops", "").split("\n")) {
             String[] f = ln.split("\\|");
             if (f.length < 4) continue;
-            try { Stop s = new Stop(); s.name = f[0]; s.lat = Double.parseDouble(f[1]); s.lon = Double.parseDouble(f[2]); s.n = Integer.parseInt(f[3]); L.add(s); } catch (NumberFormatException ignored) { }
+            try {
+                Stop s = new Stop();
+                s.name = f[0];
+                s.lat = Double.parseDouble(f[1]);
+                s.lon = Double.parseDouble(f[2]);
+                s.n = Integer.parseInt(f[3]);
+                L.add(s);
+            } catch (NumberFormatException ignored) { }
         }
         return L;
     }
@@ -115,7 +122,13 @@ final class Commute {
         Bg.thread(new Runnable() { public void run() {
             try {
                 Object[] r = Transit.entur(s.lat, s.lon);
-                if (r != null) { @SuppressWarnings("unchecked") ArrayList<Transit.Dep> L = (ArrayList<Transit.Dep>) r[2]; stop = (String) r[0]; deps = L; fetchedAt = System.currentTimeMillis(); MetroLock.kickNow(); }
+                if (r != null) {
+                    @SuppressWarnings("unchecked") ArrayList<Transit.Dep> L = (ArrayList<Transit.Dep>) r[2];
+                    stop = (String) r[0];
+                    deps = L;
+                    fetchedAt = System.currentTimeMillis();
+                    MetroLock.kickNow();
+                }
             } catch (Throwable ignored) { } finally { busy = false; }
         } }).start();
     }

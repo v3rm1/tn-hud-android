@@ -7,7 +7,6 @@ import android.content.Context;
 import android.os.Build;
 import android.os.PersistableBundle;
 
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 

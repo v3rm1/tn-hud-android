@@ -82,20 +82,6 @@ final class Season {
     }
 
     // ================================================================ day length
-    static volatile long lenFor; static volatile long[] len;
-
-    /** {today's day length ms, the change since yesterday ms, days to the next solstice} */
-    static long[] daylight(double lat, double lon) {
-        Calendar k = Calendar.getInstance(); Days.midnight(k);
-        long d0 = k.getTimeInMillis();
-        if (lenFor == d0 && len != null) return len;
-        long a = dayLen(d0, lat, lon), b = dayLen(d0 - 86400000L, lat, lon);
-        int doy = k.get(Calendar.DAY_OF_YEAR), y = k.get(Calendar.YEAR);
-        Calendar s = Calendar.getInstance(); s.clear(); s.set(y, Calendar.JUNE, 21); int jun = s.get(Calendar.DAY_OF_YEAR); s.set(y, Calendar.DECEMBER, 21); int dec = s.get(Calendar.DAY_OF_YEAR);
-        int to = doy <= jun ? jun - doy : doy <= dec ? dec - doy : 365 - doy + 172;
-        len = new long[]{a, a - b, to}; lenFor = d0;
-        return len;
-    }
 
     static long dayLen(long d0, double lat, double lon) {
         long up = 0;

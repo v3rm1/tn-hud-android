@@ -83,30 +83,6 @@ final class Day {
         return n + " MESSAGE" + (n == 1 ? "" : "S") + (names.isEmpty() ? "" : " · " + android.text.TextUtils.join(", ", names).toUpperCase(Locale.getDefault()));
     }
 
-    /** the briefing's lines: {big, label, line, line}. The big figure is the day's range, not the temperature now,
-     *  and there is no conditions text: the clock tile shows both. */
-    static String[] brief(Context c, HudRenderer.Data d) {
-        boolean range = d != null && !Float.isNaN(d.wxHi) && !Float.isNaN(d.wxLo);
-        String big = range ? Math.round(d.wxLo) + "–" + Math.round(d.wxHi) + "°" : "--";
-        String ev = firstEvent(d, 0);
-        Moments.Leave lv = null;
-        try { lv = Moments.leave(c, d, false); } catch (Throwable ignored) { }
-        String go = lv != null ? "LEAVE BY " + hm(lv.by) + " · " + lv.place.toUpperCase(Locale.getDefault()) : ev != null ? "FIRST " + ev : "NOTHING IN THE CALENDAR TODAY";
-        if (lv != null && ev != null) go = "FIRST " + ev + " · LEAVE " + hm(lv.by);
-        return new String[]{big, range ? "GOOD MORNING · TODAY" : "GOOD MORNING", go, overnight(c)};
-    }
-
-    /** the shutdown's lines: {big, label, line, line, line}; the first line is bedtime's (the sleep left) */
-    static String[] shut(Context c, HudRenderer.Data d, int todos) {
-        long al = Moments.nextAlarm(c), left = (al - System.currentTimeMillis()) / 60000;
-        boolean alarm = al > 0 && left < 16 * 60;
-        String ev = firstEvent(d, 1);
-        String bat = d == null || d.battery < 0 ? "" : d.battery + " %" + (d.charging ? " CHARGING" : d.battery < 50 ? " · CHARGE IT" : "");
-        return new String[]{alarm ? hm(al) : "NO ALARM", "TAP: WIND DOWN" + (bat.isEmpty() ? "" : " · " + bat),
-                alarm ? Ops.MIN(left) + " SLEEP IF YOU GO NOW" : "NO ALARM SET",
-                ev == null ? "NOTHING EARLY TOMORROW" : "FIRST " + ev, todos == 0 ? "NO TO-DOS OPEN" : todos + " TO-DO" + (todos == 1 ? "" : "S") + " STILL OPEN"};
-    }
-
     /** bedtime stays away while the shutdown shows, and once it was read tonight (it carries the sleep left) */
     static boolean shutTonight(Context c) {
         Calendar k = Calendar.getInstance();

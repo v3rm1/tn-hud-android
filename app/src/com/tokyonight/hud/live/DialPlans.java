@@ -85,7 +85,13 @@ final class DialPlans {
     private void setStops() {
         long now = System.currentTimeMillis(); ArrayList<long[]> S = stops(dep, now); int n = S.size();
         stops = new float[n]; stopMs = new long[n]; stopName = new String[n];
-        for (int i = 0; i < n; i++) { long[] s = S.get(i); int k = (int) s[1]; stopMs[i] = s[0]; stops[i] = (s[0] - now) / LEAVE_MS; stopName[i] = k >= 0 ? dep.depLine[k] + " at " + Day.hm(dep.depAt[k]) : "last for " + dep.evTitle[-1 - k]; }
+        for (int i = 0; i < n; i++) {
+            long[] s = S.get(i);
+            int k = (int) s[1];
+            stopMs[i] = s[0];
+            stops[i] = (s[0] - now) / LEAVE_MS;
+            stopName[i] = k >= 0 ? dep.depLine[k] + " at " + Day.hm(dep.depAt[k]) : "last for " + dep.evTitle[-1 - k];
+        }
     }
 
     String stopName() { return caught < 0 ? "" : stopName[caught].toUpperCase(Locale.getDefault()); }
@@ -102,14 +108,22 @@ final class DialPlans {
     private float leaveDeg(long t) { float x = (t - System.currentTimeMillis()) / LEAVE_MS; return x < 0 || x > 350 ? -1 : grab + x; }
 
     private void triangle(Canvas c, float a, float tip, float base, int col) {
-        d.path.reset(); d.path.moveTo(d.px(a, tip * dp), d.py(a, tip * dp)); d.path.lineTo(d.px(a - 5, base * dp), d.py(a - 5, base * dp)); d.path.lineTo(d.px(a + 5, base * dp), d.py(a + 5, base * dp)); d.path.close();
+        d.path.reset();
+        d.path.moveTo(d.px(a, tip * dp), d.py(a, tip * dp));
+        d.path.lineTo(d.px(a - 5, base * dp), d.py(a - 5, base * dp));
+        d.path.lineTo(d.px(a + 5, base * dp), d.py(a + 5, base * dp));
+        d.path.close();
         d.p.setStyle(Paint.Style.FILL); d.p.setColor(col); c.drawPath(d.path, d.p);
     }
 
     /** the ring as a wire: waves of `amp` dp running round it */
     private void wire(Canvas c, float r, float amp, float t, int col) {
         d.path.reset();
-        for (int i = 0; i <= 120; i++) { float a = i * 3, x = (float) Math.toRadians(a), rr = (r + amp * (float) (Math.sin(x * 7 - t * 46) * (0.6 + 0.4 * Math.cos(x - Math.toRadians(grab))))) * dp; if (i == 0) d.path.moveTo(d.px(a, rr), d.py(a, rr)); else d.path.lineTo(d.px(a, rr), d.py(a, rr)); }
+        for (int i = 0; i <= 120; i++) {
+            float a = i * 3, x = (float) Math.toRadians(a), rr = (r + amp * (float) (Math.sin(x * 7 - t * 46) * (0.6 + 0.4 * Math.cos(x - Math.toRadians(grab))))) * dp;
+            if (i == 0) d.path.moveTo(d.px(a, rr), d.py(a, rr));
+            else d.path.lineTo(d.px(a, rr), d.py(a, rr));
+        }
         d.p.setStyle(Paint.Style.STROKE); d.p.setStrokeWidth(Math.max(1f, 1.5f * dp)); d.p.setColor(col); c.drawPath(d.path, d.p);
     }
 
@@ -118,7 +132,11 @@ final class DialPlans {
         if (leaveAt < 0) {
             if (rangAt >= 0) {
                 float t = (Motion.now() - rangAt) / 1000f;
-                if (t > 0.8f) rangAt = -1; else { wire(c, 76, 6 * rung * (float) Math.exp(-t * 4.2f), t, HomeTimeline.withA(Metro.ACCENT, Math.round(150 * (1 - t / 0.8f)))); d.postInvalidateOnAnimation(); }
+                if (t > 0.8f) rangAt = -1;
+                else {
+                    wire(c, 76, 6 * rung * (float) Math.exp(-t * 4.2f), t, HomeTimeline.withA(Metro.ACCENT, Math.round(150 * (1 - t / 0.8f))));
+                    d.postInvalidateOnAnimation();
+                }
             }
             boolean flying = !back.still(0);
             if (flying) { back.to(0, Motion.now()); d.postInvalidateOnAnimation(); }
@@ -225,10 +243,16 @@ final class DialPlans {
     private void drawBeads(Canvas c) {
         if (beadEv == null) return;
         Paint p = d.p; long now = Motion.now(); boolean on = Motion.on(d.ms.l);
-        float m = mid(), half = Math.max(7, (d.degAt(Math.min(beadEv.end, d.ringFrom() + d.ringSpan() - 1)) - d.degAt(beadEv.at)) / 2 + 6), ex = d.px(m, 68 * dp), ey = d.py(m, 68 * dp), qx = fx, qy = fy; boolean string = pulling;
+        float m = mid(), half = Math.max(7, (d.degAt(Math.min(beadEv.end, d.ringFrom() + d.ringSpan() - 1)) - d.degAt(beadEv.at)) / 2 + 6), ex = d.px(m, 68 * dp), ey = d.py(m, 68 * dp), qx = fx, qy = fy;
+        boolean string = pulling;
         if (!pulling && twangAt >= 0) {
             float t = (now - twangAt) / 1000f, k = on ? away * 0.5f * (float) (Math.exp(-t * 7) * Math.cos(t * 55)) : 0; string = t < 0.7f && on;
-            if (string) { float cx = d.cx() - ex, cy = d.cy() - ey, l = (float) Math.hypot(cx, cy); qx = ex + cx / l * k * dp; qy = ey + cy / l * k * dp; d.postInvalidateOnAnimation(); } else twangAt = -1;
+            if (string) {
+                float cx = d.cx() - ex, cy = d.cy() - ey, l = (float) Math.hypot(cx, cy);
+                qx = ex + cx / l * k * dp;
+                qy = ey + cy / l * k * dp;
+                d.postInvalidateOnAnimation();
+            } else twangAt = -1;
         }
         float ax = d.px(m - half, 68 * dp), ay = d.py(m - half, 68 * dp), bx = d.px(m + half, 68 * dp), by = d.py(m + half, 68 * dp), kx = (ax + bx) / 4 + qx / 2, ky = (ay + by) / 4 + qy / 2;   // the string's own middle
         if (string) {
@@ -294,7 +318,18 @@ final class DialPlans {
         if (rippleAt >= 0) {
             float t = (Motion.now() - rippleAt) / 1000f;
             if (t > 0.8f) rippleAt = -1;
-            else { for (int i = 0; i < 2; i++) { float u = t - i * 0.12f; if (u > 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(HomeTimeline.withA(HomeData.GREEN, Math.round(150 * (1 - t / 0.8f)))); c.drawCircle(cx, cy, (68 + u * 80) * dp, p); } } d.postInvalidateOnAnimation(); }
+            else {
+                for (int i = 0; i < 2; i++) {
+                    float u = t - i * 0.12f;
+                    if (u > 0) {
+                        p.setStyle(Paint.Style.STROKE);
+                        p.setStrokeWidth(1.5f * dp);
+                        p.setColor(HomeTimeline.withA(HomeData.GREEN, Math.round(150 * (1 - t / 0.8f))));
+                        c.drawCircle(cx, cy, (68 + u * 80) * dp, p);
+                    }
+                }
+                d.postInvalidateOnAnimation();
+            }
         }
         if (z < 0.02f || leaveAt >= 0) return;
         float r = 68 - 11 * z;

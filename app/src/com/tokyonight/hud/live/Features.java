@@ -71,7 +71,9 @@ final class Features {
         android.location.Location f = Places.fix;
         Habits.Place pl = f == null ? null : Habits.at(c, f);
         if (pl != null && Places.nowAt == null && !p.getBoolean("lnAskPlace_" + Habits.id(pl), false)) return new String[]{"place", "What is this place?"};
-        try { for (Devices.D dv : Devices.connected()) if (dv.kind != Devices.K_CAR && !p.getBoolean("lnAskDev_" + dv.name, false)) return new String[]{"device:" + dv.name, "Is " + dv.name + " your car?"}; } catch (Throwable ignored) { }
+        try {
+            for (Devices.D dv : Devices.connected()) if (dv.kind != Devices.K_CAR && !p.getBoolean("lnAskDev_" + dv.name, false)) return new String[]{"device:" + dv.name, "Is " + dv.name + " your car?"};
+        } catch (Throwable ignored) { }
         if (Learn.sleep(c, System.currentTimeMillis()) == null && !p.getBoolean("lnAskBed", false)) return new String[]{"bed", "When do you usually go to bed?"};
         int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (hr >= 5 && hr < 11 && !p.getBoolean("lnAskMorning", false)) return new String[]{"morning", "Which app do you open first in the morning?"};

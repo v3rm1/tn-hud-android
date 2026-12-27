@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 
@@ -114,5 +113,4 @@ final class KbPredict {
 
     private static String tok(String s) { return ".!?\n".contains(s) ? START : s.toLowerCase(Locale.ROOT); }
 
-    static HashSet<String> set(String... a) { return new HashSet<String>(java.util.Arrays.asList(a)); }
 }

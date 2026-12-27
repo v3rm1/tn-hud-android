@@ -22,7 +22,6 @@ final class ShareVerbs {
     private static final Pattern DUE = Pattern.compile("(?i)\\b(?:due|pay|payment|invoice|rechnung|fällig|zahlen|überweis\\w*|iban|bill|reminder|mahnung)\\b");
     private static final Pattern ASK = Pattern.compile("(?i)\\b(?:please|pls|can you|could you|remember to|don't forget|dont forget|need to|have to|bitte|vergiss nicht|denk daran|kannst du|musst|müssen)\\b");
     private static final Pattern ADDR = Pattern.compile("\\b[A-ZÄÖÜ][\\p{L}.'-]+(?: [A-ZÄÖÜ]?[\\p{L}.'-]+)? ?(?:[Ss]tra(?:ß|ss)e|[Ss]tr\\.|[Ss]treet|[Rr]oad|[Aa]venue|[Ll]ane|[Pp]latz|[Ww]eg|[Aa]llee|[Gg]asse|[Rr]ing)\\.? ?\\d{1,4}[a-z]?(?:,? ?\\d{4,5} [A-ZÄÖÜ][\\p{L}-]+)?");
-    private static final Pattern URL = Pattern.compile("https?://\\S+");
 
     /** the verbs that fit the text, most specific first (the plain ones, summarise and save, are always there and not listed) */
     static ArrayList<Verb> of(String text) {
@@ -42,7 +41,6 @@ final class ShareVerbs {
 
     /** a day word with a clock time, or a clock time with "at"/"um", is an appointment; a bare day word alone is not */
     private static boolean hasDateWords(String t) { return TIME.matcher(t).find() && (DAY.matcher(t).find() || Pattern.compile("(?i)\\b(?:at|um)\\b").matcher(t).find()); }
-
 
     private static String cut(String s, int n) { return s.length() <= n ? s : s.substring(0, n - 1) + "\u2026"; }
 }

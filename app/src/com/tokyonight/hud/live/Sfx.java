@@ -90,7 +90,13 @@ final class Sfx {
         double[] x = java.util.Arrays.copyOf(a, a.length + n(0.16)); double lp = 0;
         int[] d = {n(0.013), n(0.029), n(0.047)}; double[] g = {0.34, 0.24, 0.17};
         double[] src = x.clone();
-        for (int i = 0; i < x.length; i++) { double s = 0; for (int k = 0; k < 3; k++) if (i >= d[k]) s += g[k] * src[i - d[k]]; lp += 0.35 * (s - lp); src[i] += lp * 0.55; x[i] += lp * much * Math.min(1, (x.length - i) / (double) n(0.02)); }
+        for (int i = 0; i < x.length; i++) {
+            double s = 0;
+            for (int k = 0; k < 3; k++) if (i >= d[k]) s += g[k] * src[i - d[k]];
+            lp += 0.35 * (s - lp);
+            src[i] += lp * 0.55;
+            x[i] += lp * much * Math.min(1, (x.length - i) / (double) n(0.02));
+        }
         return x;
     }
 
@@ -166,7 +172,12 @@ final class Sfx {
             case 5: return at(mix(glide(0.16, A5, D5, 0), 1, air(0.16, 2600, 700, 0.25), 0.8), LOW);         // fold
             case 6: return at(mix(glide(0.24, D5, A5, 0), 1, air(0.24, 700, 2800, 0.7), 0.8), LOW);          // unfold: the way back up
             case 7: return at(wood(0.016, F6, 1.0), FAINT);                                                // typing
-            case 8: { double[] x = new double[0]; for (int k = 0; k < 6; k++) x = then(x, k * 0.1, mix(wood(0.03, A5, 1), 1, glass(0.05, LADDER[k], 0.3, 0), 0.5), 0.6 + 0.08 * k); return at(x, LOW); }   // tape loading: six ticks up the scale
+            // tape loading: six ticks up the scale
+            case 8: {
+                double[] x = new double[0];
+                for (int k = 0; k < 6; k++) x = then(x, k * 0.1, mix(wood(0.03, A5, 1), 1, glass(0.05, LADDER[k], 0.3, 0), 0.5), 0.6 + 0.08 * k);
+                return at(x, LOW);
+            }
             case 9: return at(wood(0.022, D5, 0.25), FAINT);                                               // touch: a finger on glass
             default: return at(room(then(glass(0.10, D5, 0.6, 0), 0.05, mix(glass(0.34, A5, 0.6, 0), 1, glass(0.30, D6, 0.4, 0), 0.5), 1), 0.4), MID);   // unlock: a fifth, opening
         }

@@ -20,7 +20,12 @@ final class TimelinePlain {
     void glance(long id) { if (id != 0) { lit = id; litOn = true; } else litOn = false; t.invalidate(); }
     private boolean litOn;
     /** the event dragged round the ring, among these rows, or -1 */
-    private int ringed() { HomeDial d = HomeDial.last == null ? null : HomeDial.last.get(); if (d == null || d.moving == null) return -1; for (int i = 0; i < t.items.size(); i++) if (t.items.get(i).id == d.moving.id && t.items.get(i).at == d.moving.at) return i; return -1; }
+    private int ringed() {
+        HomeDial d = HomeDial.last == null ? null : HomeDial.last.get();
+        if (d == null || d.moving == null) return -1;
+        for (int i = 0; i < t.items.size(); i++) if (t.items.get(i).id == d.moving.id && t.items.get(i).at == d.moving.at) return i;
+        return -1;
+    }
     /** where each row goes when row k is at another time: in the order of the times, each with its own height (pure) */
     static float[] order(long[] at, float[] h, int k, long t, float top, float gap) {
         int n = at.length; Integer[] o = new Integer[n]; final long[] a = at.clone(); a[k] = t; for (int i = 0; i < n; i++) o[i] = i;
@@ -33,9 +38,28 @@ final class TimelinePlain {
     private float out() { float g = outAt < 0 || !Motion.on(t.getContext()) ? 1 : Motion.out((Motion.now() - outAt) / 300f); if (g >= 1) outAt = -1; return g; }
     private int ways() { return opts.size() == 0 ? 0 : full ? Options.rows(opts, every) : 1; }
     private void unfold(HomeData.Item e) { chosen = HomeSeen.key(e); full = true; every = false; outAt = Motion.now(); t.refresh(true); reveal(); }
-    private final Runnable all = new Runnable() { public void run() { if (full) every = true; else full = true; if (open >= 0 && open < t.items.size()) chosen = HomeSeen.key(t.items.get(open)); outAt = Motion.now(); t.refresh(true); reveal(); } };
+    private final Runnable all = new Runnable() {
+        public void run() {
+            if (full) every = true;
+            else full = true;
+            if (open >= 0 && open < t.items.size()) chosen = HomeSeen.key(t.items.get(open));
+            outAt = Motion.now();
+            t.refresh(true);
+            reveal();
+        }
+    };
     /** the open one's foot into the window */
-    private void reveal() { t.post(new Runnable() { public void run() { if (t.own == null || open < 0 || open >= t.tops.length) return; float a = t.tops[open], b = a + t.hs[open]; int y = t.own.getScrollY(), h = t.own.getHeight(); if (b > y + h) t.own.smoothScrollTo(0, Math.round(Math.min(a - 6 * t.dp, b - h))); else if (a < y) t.own.smoothScrollTo(0, Math.round(a - 6 * t.dp)); } }); }
+    private void reveal() {
+        t.post(new Runnable() {
+            public void run() {
+                if (t.own == null || open < 0 || open >= t.tops.length) return;
+                float a = t.tops[open], b = a + t.hs[open];
+                int y = t.own.getScrollY(), h = t.own.getHeight();
+                if (b > y + h) t.own.smoothScrollTo(0, Math.round(Math.min(a - 6 * t.dp, b - h)));
+                else if (a < y) t.own.smoothScrollTo(0, Math.round(a - 6 * t.dp));
+            }
+        });
+    }
     private String chosen; private Options.Opts opts = new Options.Opts(); private String optsOf = "";
 
     TimelinePlain(HomeTimeline t) { this.t = t; }
@@ -69,14 +93,18 @@ final class TimelinePlain {
 
     ArrayList<HomeData.Item> items(ArrayList<HomeData.Item> L) {
         boolean ops = t.view == HomeViews.OPS, fold = t.dayOff == 0 && t.view != HomeViews.WORLD && t.about == null; int[] n = new int[1]; long now = System.currentTimeMillis();
-        String w = t.view + "#" + t.dayOff + (t.about == null ? "" : "#" + HomeSeen.key(t.about.of)); if (!w.equals(where)) { where = w; unfolded = false; chosen = null; full = false; flow.restart(); }
+        String w = t.view + "#" + t.dayOff + (t.about == null ? "" : "#" + HomeSeen.key(t.about.of));
+        if (!w.equals(where)) { where = w; unfolded = false; chosen = null; full = false; flow.restart(); }
         ArrayList<HomeData.Item> R = pick(L, now, fold, unfolded, ops, n);
         if (t.about == null && t.ms.term != null && t.ms.term.now != null) for (NowPick.Subject q : t.ms.term.now.now.all) if (q.key.equals("chat")) for (int i = R.size() - 1; i >= 0; i--) if (R.get(i).kind == HomeData.CHAT && R.get(i).title.equals(q.title)) R.remove(i);      // said on top already
         // one that is done with is drawn into the thread first, and runs off down it; the rest close up after that
         HomeThread th = t.getParent() == null ? null : HomeThread.of(t.ms); String at = w + "#" + unfolded;
         if (leaving != null) { if (Motion.now() - leaveAt < OUT) return t.items; leaving = null; }
         else if (th != null && at.equals(shownAt) && t.isShown() && Motion.on(t.getContext())) for (int i = 0; i < t.items.size() && i < t.tops.length; i++) {
-            HomeData.Item was = t.items.get(i); String k = HomeSeen.key(was); boolean there = false, ticked = false; for (HomeData.Item e : R) if (HomeSeen.key(e).equals(k)) { there = true; ticked = e.done && !was.done; }
+            HomeData.Item was = t.items.get(i);
+            String k = HomeSeen.key(was);
+            boolean there = false, ticked = false;
+            for (HomeData.Item e : R) if (HomeSeen.key(e).equals(k)) { there = true; ticked = e.done && !was.done; }
             if (ticked) th.off(t.rowY(i), HomeData.GREEN);
             else if (!there && (was.kind == HomeData.CHAT || was.kind == HomeData.TASK || was.kind == HomeData.EVENT || was.kind == HomeData.COOK || was.kind == HomeData.BILL)) {
                 leaving = k; leaveAt = Motion.now(); th.off(t.rowY(i), was.note0 != null ? HomeThread.colourOf(t.ms.l, was) : DayThread.hue(DayThread.hour(was.at)));
@@ -84,31 +112,57 @@ final class TimelinePlain {
             }
         }
         shownAt = at;
-        done = n[0]; open = fold && !ops ? opens(R, now) : -1; if (chosen != null) { int k = -1; for (int i = 0; i < R.size(); i++) if (HomeSeen.key(R.get(i)).equals(chosen)) k = i; if (chosen.isEmpty()) open = -1; else if (k >= 0) open = k; else { chosen = null; full = false; } }
-        String of = open < 0 ? "" : HomeSeen.key(R.get(open)) + now / 60000L + R.get(open).done; if (!of.equals(optsOf)) { optsOf = of; opts = open < 0 ? new Options.Opts() : Options.item(t.ms, t, R.get(open)); }
+        done = n[0];
+        open = fold && !ops ? opens(R, now) : -1;
+        if (chosen != null) {
+            int k = -1;
+            for (int i = 0; i < R.size(); i++) if (HomeSeen.key(R.get(i)).equals(chosen)) k = i;
+            if (chosen.isEmpty()) open = -1;
+            else if (k >= 0) open = k;
+            else { chosen = null; full = false; }
+        }
+        String of = open < 0 ? "" : HomeSeen.key(R.get(open)) + now / 60000L + R.get(open).done;
+        if (!of.equals(optsOf)) { optsOf = of; opts = open < 0 ? new Options.Opts() : Options.item(t.ms, t, R.get(open)); }
         return R;
     }
 
-    private boolean under(HomeData.Item e) { return e.kind == HomeData.FOUND && !e.sub.isEmpty() || t.about != null && e.note0 != null || !e.line().isEmpty() && (e.note != null || e.due && e.kind == HomeData.EVENT); }   // it can't be made, or a delay reaches it: said in full
+    // it can't be made, or a delay reaches it: said in full
+    private boolean under(HomeData.Item e) {
+        return e.kind == HomeData.FOUND && !e.sub.isEmpty() || t.about != null && e.note0 != null || !e.line().isEmpty() && (e.note != null || e.due && e.kind == HomeData.EVENT);
+    }
 
     float layout() {
         int n = t.items.size(); t.tops = new float[n]; t.hs = new float[n]; float dp = t.dp, k = t.k(), y = t.stripH() + 34 * dp * k;
         t.nowY = t.stripH() + 16 * dp * k;
         for (int i = 0; i < n; i++) {
             HomeData.Item e = t.items.get(i); boolean o = i == open;
-            t.tops[i] = y; t.hs[i] = (o ? e.line().isEmpty() && ways() == 0 ? 46 : HEAD + (e.line().isEmpty() ? 0 : SAYS) + ways() * Options.STEP + TAIL : under(e) ? 54 : 36) * dp * k; y += t.hs[i] + 2 * dp * t.dens;
+            t.tops[i] = y;
+            t.hs[i] = (o ? e.line().isEmpty() && ways() == 0 ? 46 : HEAD + (e.line().isEmpty() ? 0 : SAYS) + ways() * Options.STEP + TAIL : under(e) ? 54 : 36) * dp * k;
+            y += t.hs[i] + 2 * dp * t.dens;
         }
         return y + 28 * dp;
     }
 
     void draw(Canvas c) {
-        float w = t.getWidth(), dp = t.dp, sd = t.sd, k = t.k(), tx = t.axisX() + 6 * dp; long now = t.ref(); android.text.TextPaint tp = t.tp; Paint p = t.p; android.graphics.Typeface mono = MetroShade.mono(t.ms.l);
+        float w = t.getWidth(), dp = t.dp, sd = t.sd, k = t.k(), tx = t.axisX() + 6 * dp;
+        long now = t.ref();
+        android.text.TextPaint tp = t.tp;
+        Paint p = t.p;
+        android.graphics.Typeface mono = MetroShade.mono(t.ms.l);
         acts.clear(); ArrayList<String> keys = new ArrayList<String>(); t.drawWeek(c, w);
         if (Motion.booting()) t.postInvalidateOnAnimation();
         tp.setTypeface(mono); tp.setTextSize(13 * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(t.dayOff == 0 || t.about != null ? Metro.DIM : Metro.ACCENT);
-        float col0 = Threaded.TIME * dp * k; c.drawText(t.about != null ? t.about.looking ? "looking for what belongs to it" : "all about it" : t.dayOff != 0 ? t.dayLabel().toLowerCase(java.util.Locale.UK) : done > 0 ? done + " done" + (unfolded ? ", tap to fold" : free(now)) : t.items.isEmpty() ? "nothing more today" : "today" + free(now), col0, Metro.mid(tp, t.nowY), tp);
-        if (t.dayOff != 0 || t.about != null) { tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(t.about != null ? Metro.ACCENT : Metro.DIM); c.drawText(t.about != null ? "the day again" : "tap: today", w, Metro.mid(tp, t.nowY), tp); }
-        final float col = Threaded.TIME * dp * k; final int ink = DayThread.ink(DayThread.hour(System.currentTimeMillis())), ring = ringed(); final long to = ring < 0 ? 0 : HomeDial.last.get().moveBegin; float[] place = t.tops;
+        float col0 = Threaded.TIME * dp * k;
+        c.drawText(t.about != null ? t.about.looking ? "looking for what belongs to it" : "all about it" : t.dayOff != 0 ? t.dayLabel().toLowerCase(java.util.Locale.UK) : done > 0 ? done + " done" + (unfolded ? ", tap to fold" : free(now)) : t.items.isEmpty() ? "nothing more today" : "today" + free(now), col0, Metro.mid(tp, t.nowY), tp);
+        if (t.dayOff != 0 || t.about != null) {
+            tp.setTextAlign(Paint.Align.RIGHT);
+            tp.setColor(t.about != null ? Metro.ACCENT : Metro.DIM);
+            c.drawText(t.about != null ? "the day again" : "tap: today", w, Metro.mid(tp, t.nowY), tp);
+        }
+        final float col = Threaded.TIME * dp * k;
+        final int ink = DayThread.ink(DayThread.hour(System.currentTimeMillis())), ring = ringed();
+        final long to = ring < 0 ? 0 : HomeDial.last.get().moveBegin;
+        float[] place = t.tops;
         if (ring >= 0) { long[] ats = new long[t.items.size()]; for (int i = 0; i < ats.length; i++) ats[i] = t.items.get(i).at; place = order(ats, t.hs, ring, to, t.tops[0], 2 * dp * t.dens); }
         if (Math.abs(litQ - (litOn ? 1 : 0)) > 0.02f) { litQ += ((litOn ? 1 : 0) - litQ) * 0.22f; t.postInvalidateOnAnimation(); } else litQ = litOn ? 1 : 0;
         for (int i = 0; i < t.items.size(); i++) {
@@ -116,61 +170,119 @@ final class TimelinePlain {
             float[] f = flow.go(t, key, place[i], dp); keys.add(key); Object[] says = t.push.says(i);
             if (o) openTop = f[0] + t.push.offset(i); float top = f[0] + t.push.offset(i), sw = i == t.swipeIdx && t.swipeX > 0 ? Math.min(96 * dp, t.swipeX) : 0, mid = top + (o ? 22 : 18) * dp * k;
             boolean dim = t.push.busy() && e.kind != HomeData.EVENT;
-            long late = t.ms.comes(t, t.tops[i], i); float gone = key.equals(leaving) ? Math.min(1, (Motion.now() - leaveAt) / (OUT * 0.8f)) : 0, g = e.id != 0 && e.id == lit ? litQ : 0; if (gone > 0) t.postInvalidateOnAnimation();
+            long late = t.ms.comes(t, t.tops[i], i);
+            float gone = key.equals(leaving) ? Math.min(1, (Motion.now() - leaveAt) / (OUT * 0.8f)) : 0, g = e.id != 0 && e.id == lit ? litQ : 0;
+            if (gone > 0) t.postInvalidateOnAnimation();
             float al = f[1] * (1 - gone) * Motion.boot(late, 320) * (dim ? 0.22f : ring >= 0 && i != ring ? 0.5f : past ? 0.5f : 1);
             if (al <= 0) continue;
             int sc = al < 1 ? c.saveLayerAlpha(0, top - 4 * dp, w, top + t.hs[i] + 4 * dp, Math.round(255 * al)) : c.save();
             if (sw > 4 * dp) {                                              // swiped right: what letting go does
                 String act = TimelineSwipe.label(e, sw >= 76 * dp);
-                if (act != null) { tp.setTypeface(mono); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(10 * sd); tp.setColor(sw >= 60 * dp ? Metro.ACCENT : Metro.DIM); c.drawText(Metro.shrink(tp, act, sw - 6 * dp), 0, Metro.mid(tp, mid), tp); }
+                if (act != null) {
+                    tp.setTypeface(mono);
+                    tp.setTextAlign(Paint.Align.LEFT);
+                    tp.setTextSize(10 * sd);
+                    tp.setColor(sw >= 60 * dp ? Metro.ACCENT : Metro.DIM);
+                    c.drawText(Metro.shrink(tp, act, sw - 6 * dp), 0, Metro.mid(tp, mid), tp);
+                }
             }
             c.translate(sw + t.push.shiver(i) - (1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp - 38 * dp * gone * gone, 0);
             boolean bad = e.due && e.kind == HomeData.EVENT;
-            int hue = says != null ? (Integer) says[1] : i == ring ? Metro.ACCENT : bad ? HomeData.RED : e.kind == HomeData.LIVE || e.kind == HomeData.SCRIPT ? e.col : o ? ink : e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB; tp.setTypeface(mono);
+            int hue = says != null ? (Integer) says[1] : i == ring ? Metro.ACCENT : bad ? HomeData.RED : e.kind == HomeData.LIVE || e.kind == HomeData.SCRIPT ? e.col : o ? ink : e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB;
+            tp.setTypeface(mono);
             String r = says != null ? (String) says[0] : e.side != null ? e.side : t.dayOff == 0 ? when(e, now) : e.end > e.at && !e.allDay ? "until " + Day.hm(e.end) : e.allDay ? "all day" : "";
             tp.setTextSize(12 * sd); float rw = tp.measureText(r); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(says != null ? hue : Metro.DIM); c.drawText(r, w, Metro.mid(tp, mid), tp);
-            String at = e.when != null ? e.when : e.allDay ? "" : Day.hm(says != null ? (Long) says[2] : i == ring ? to : e.at); tp.setTextAlign(Paint.Align.LEFT); tp.setTypeface(mono); tp.setTextSize((o ? 15 : 13) * sd); tp.setColor(hue); tp.setFontFeatureSettings("tnum"); c.drawText(at, 0, Metro.mid(tp, mid), tp); tp.setFontFeatureSettings(null);
+            String at = e.when != null ? e.when : e.allDay ? "" : Day.hm(says != null ? (Long) says[2] : i == ring ? to : e.at);
+            tp.setTextAlign(Paint.Align.LEFT);
+            tp.setTypeface(mono);
+            tp.setTextSize((o ? 15 : 13) * sd);
+            tp.setColor(hue);
+            tp.setFontFeatureSettings("tnum");
+            c.drawText(at, 0, Metro.mid(tp, mid), tp);
+            tp.setFontFeatureSettings(null);
             tp.setTypeface(o ? MetroShade.light : mono); tp.setTextSize((o ? 24 : slim ? 14 : 16) * sd);
             tp.setColor(Metro.blend(slim ? e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB : e.kind == HomeData.PLAN ? Metro.SUB : Metro.TEXT, 0xFFFFFFFF, g)); tp.setStrikeThruText(e.done);
-            String name = Metro.shrink(tp, calm(e.title), w - col - rw - 10 * dp); float nw = col + tp.measureText(name); c.drawText(name, col, Metro.mid(tp, mid), tp); tp.setStrikeThruText(false); tp.setTypeface(mono);
-            if (t.seenKeys != null && !t.seenKeys.isEmpty() && !past && !slim && !t.seenKeys.contains(HomeSeen.flat(key))) { tp.setTextSize(12 * sd); tp.setColor(Metro.ACCENT); if (nw + 10 * dp + tp.measureText("new") < w - rw - 6 * dp) c.drawText("new", nw + 10 * dp, Metro.mid(tp, mid), tp); }   // since you last looked
+            String name = Metro.shrink(tp, calm(e.title), w - col - rw - 10 * dp);
+            float nw = col + tp.measureText(name);
+            c.drawText(name, col, Metro.mid(tp, mid), tp);
+            tp.setStrikeThruText(false);
+            tp.setTypeface(mono);
+            // since you last looked
+            if (t.seenKeys != null && !t.seenKeys.isEmpty() && !past && !slim && !t.seenKeys.contains(HomeSeen.flat(key))) {
+                tp.setTextSize(12 * sd);
+                tp.setColor(Metro.ACCENT);
+                if (nw + 10 * dp + tp.measureText("new") < w - rw - 6 * dp) c.drawText("new", nw + 10 * dp, Metro.mid(tp, mid), tp);
+            }
             if (says == null && (o || under(e)) && !e.line().isEmpty()) {
                 tp.setTypeface(mono); tp.setTextSize((o ? 14 : 12) * sd); tp.setColor(e.note != null ? e.noteCol : bad ? HomeData.RED : Metro.DIM);
                 c.drawText(Metro.shrink(tp, e.line(), w - col), col, Metro.mid(tp, o ? top + (HEAD + SAYS / 2f) * dp * k : mid + 19 * dp * k), tp);
             }
             if (o && says == null) {
                 float from = top + (HEAD + (e.line().isEmpty() ? 0 : SAYS)) * dp * k; if (outAt >= 0) t.postInvalidateOnAnimation(); tp.setTextSize(14 * sd);
-                if (full) Options.down(c, tp, opts, every, col, from, w - col, 15 * sd, k, ink, Metro.TEXT, 255, out(), dp, acts, all); else Options.draw(c, tp, t.ms, e.title, opts, col, Metro.mid(tp, from + Options.STEP / 2f * dp * k), w - col, 14 * sd, ink, Metro.SUB, 255, dp, acts, all);
+                if (full) Options.down(c, tp, opts, every, col, from, w - col, 15 * sd, k, ink, Metro.TEXT, 255, out(), dp, acts, all);
+                else Options.draw(c, tp, t.ms, e.title, opts, col, Metro.mid(tp, from + Options.STEP / 2f * dp * k), w - col, 14 * sd, ink, Metro.SUB, 255, dp, acts, all);
             }
             c.restoreToCount(sc);
         }
         flow.drawn(keys); t.push.springs(c, t.axisX() - 4 * dp, p);
         if (t.marker >= 0) {                                                  // the dial's hand, scrubbed
-            float my = t.yAt(t.marker); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, dp)); p.setColor(HomeData.ORANGE); p.setPathEffect(t.ghost); c.drawLine(tx, my, w, my, p); p.setPathEffect(null);
-            p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(0, my - 9 * dp, tx - 4 * dp, my + 9 * dp, p); tp.setTypeface(mono); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(12 * sd); tp.setColor(HomeData.ORANGE); c.drawText(Day.hm(t.marker), 0, Metro.mid(tp, my), tp);
+            float my = t.yAt(t.marker);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1f, dp));
+            p.setColor(HomeData.ORANGE);
+            p.setPathEffect(t.ghost);
+            c.drawLine(tx, my, w, my, p);
+            p.setPathEffect(null);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF000000);
+            c.drawRect(0, my - 9 * dp, tx - 4 * dp, my + 9 * dp, p);
+            tp.setTypeface(mono);
+            tp.setTextAlign(Paint.Align.LEFT);
+            tp.setTextSize(12 * sd);
+            tp.setColor(HomeData.ORANGE);
+            c.drawText(Day.hm(t.marker), 0, Metro.mid(tp, my), tp);
         }
     }
 
     /** a title all in capitals, said quietly, also when only its head is ("APP UPDATED  Maps") (pure) */
-    static String calm(String s) { int cut = s.indexOf("  "); return cut > 0 ? calm(s.substring(0, cut)) + ": " + s.substring(cut).trim() : s.length() < 5 || !s.equals(s.toUpperCase(java.util.Locale.ROOT)) || s.equals(s.toLowerCase(java.util.Locale.ROOT)) ? s : s.substring(0, 1) + s.substring(1).toLowerCase(java.util.Locale.ROOT); }
+    static String calm(String s) {
+        int cut = s.indexOf("  ");
+        return cut > 0 ? calm(s.substring(0, cut)) + ": " + s.substring(cut).trim() : s.length() < 5 || !s.equals(s.toUpperCase(java.util.Locale.ROOT)) || s.equals(s.toLowerCase(java.util.Locale.ROOT)) ? s : s.substring(0, 1) + s.substring(1).toLowerCase(java.util.Locale.ROOT);
+    }
 
     /** ", free until 11:00" when nothing is on */
     private String free(long now) {
-        if (t.view != HomeViews.NOW) return ""; for (HomeData.Item e : t.items) if (e.kind == HomeData.EVENT && !e.allDay && !over(e, now)) return e.at > now ? ", free until " + Day.hm(e.at) : ""; return ", free for the rest of it";
+        if (t.view != HomeViews.NOW) return "";
+        for (HomeData.Item e : t.items) if (e.kind == HomeData.EVENT && !e.allDay && !over(e, now)) return e.at > now ? ", free until " + Day.hm(e.at) : "";
+        return ", free for the rest of it";
     }
 
     /** minutes until you have to leave for the next event or it starts; 0 while one is on; -1 without one (pure) */
     static long untilNext(ArrayList<HomeData.Item> L, long now) {
-        for (HomeData.Item e : L) { if (e.kind != HomeData.EVENT || e.allDay || over(e, now)) continue; long go = e.at; for (HomeData.Item g : L) if (g.kind == HomeData.LEAVE && g.at < e.at && g.at > e.at - 3 * 3600000L) go = g.at; return Math.max(0, (go - now) / 60000L); }
+        for (HomeData.Item e : L) {
+            if (e.kind != HomeData.EVENT || e.allDay || over(e, now)) continue;
+            long go = e.at;
+            for (HomeData.Item g : L) if (g.kind == HomeData.LEAVE && g.at < e.at && g.at > e.at - 3 * 3600000L) go = g.at;
+            return Math.max(0, (go - now) / 60000L);
+        }
         return -1;
     }
     long untilNext() { return t.dayOff != 0 ? -1 : untilNext(t.items, System.currentTimeMillis()); }
 
     /** where the rows stand, for the day's thread: the open one parts it, the more the nearer it is */
     void beside(DayThread.Marks m, float top) {
-        for (int i = 0; i < t.items.size() && i < t.tops.length; i++) { HomeData.Item e = t.items.get(i); float y = top + t.tops[i]; m.add(y, y + t.hs[i] - 6 * t.dp, Math.max(e.id != 0 && e.id == lit ? litQ : 0, i == open ? chosen != null ? 0.9f : DayThread.pull(untilNext()) : 0), e.allDay || t.dayOff != 0 || t.about != null && e.kind != HomeData.EVENT ? -1 : DayThread.hour(e.at), gone(e, System.currentTimeMillis())); }
-        if (open < 0 || open >= t.items.size() || open >= t.tops.length || t.push.busy()) return; HomeData.Item e = t.items.get(open); int n = ways(); boolean says = !e.line().isEmpty(); if (n == 0 && !says) return;
-        float k = t.k() * t.dp, y = top + (openTop < 0 ? t.tops[open] : openTop), at = y + HEAD * k; DayThread.Tree b = Threaded.tree(y + 33 * k, e.note0 != null ? HomeThread.colourOf(t.ms.l, e) : DayThread.ink(e.allDay ? DayThread.hour(System.currentTimeMillis()) : DayThread.hour(e.at)), t.dp, t.k());
+        for (int i = 0; i < t.items.size() && i < t.tops.length; i++) {
+            HomeData.Item e = t.items.get(i);
+            float y = top + t.tops[i];
+            m.add(y, y + t.hs[i] - 6 * t.dp, Math.max(e.id != 0 && e.id == lit ? litQ : 0, i == open ? chosen != null ? 0.9f : DayThread.pull(untilNext()) : 0), e.allDay || t.dayOff != 0 || t.about != null && e.kind != HomeData.EVENT ? -1 : DayThread.hour(e.at), gone(e, System.currentTimeMillis()));
+        }
+        if (open < 0 || open >= t.items.size() || open >= t.tops.length || t.push.busy()) return;
+        HomeData.Item e = t.items.get(open);
+        int n = ways();
+        boolean says = !e.line().isEmpty();
+        if (n == 0 && !says) return;
+        float k = t.k() * t.dp, y = top + (openTop < 0 ? t.tops[open] : openTop), at = y + HEAD * k;
+        DayThread.Tree b = Threaded.tree(y + 33 * k, e.note0 != null ? HomeThread.colourOf(t.ms.l, e) : DayThread.ink(e.allDay ? DayThread.hour(System.currentTimeMillis()) : DayThread.hour(e.at)), t.dp, t.k());
         if (says) b.at.add(at + SAYS / 2f * k); else if (n > 0) b.at.add(at + Options.STEP / 2f * k); b.grow = out(); m.trees.add(b);
     }
 

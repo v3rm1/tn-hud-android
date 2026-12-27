@@ -94,10 +94,15 @@ final class HomeClean {
         @Override void refresh(boolean force) { }                    // the terminal feeds it (HomeRows.refresh)
 
         void feed(ArrayList<HomeData.Row> all, boolean lowCell, java.util.Set<String> told) {
-            ArrayList<HomeData.Row> L = pick(all, HomeMenu.set(Prefs.of(ms.l), "hmPin_" + HomeViews.of(ms.l)), facts, lowCell); for (int i = L.size() - 1; i >= 0; i--) if (told.contains(L.get(i).key) || L.get(i).stage) L.remove(i);
+            ArrayList<HomeData.Row> L = pick(all, HomeMenu.set(Prefs.of(ms.l), "hmPin_" + HomeViews.of(ms.l)), facts, lowCell);
+            for (int i = L.size() - 1; i >= 0; i--) if (told.contains(L.get(i).key) || L.get(i).stage) L.remove(i);
             int was = height(), yours = 0; for (HomeData.Row x : L) if (Said.is(x.key)) yours++; int most = Math.max(MOST, yours + 1); more = facts ? 0 : Math.max(0, L.size() - most);
             rows = facts || more == 0 ? L : new ArrayList<HomeData.Row>(L.subList(0, most));
-            if (chosen != null) { HomeData.Row at = null; for (HomeData.Row x : rows) if (x.key.equals(chosen)) at = x; if (at == null) { chosen = null; opts = null; } else opts = Options.row(ms, term, at); }
+            if (chosen != null) {
+                HomeData.Row at = null;
+                for (HomeData.Row x : rows) if (x.key.equals(chosen)) at = x;
+                if (at == null) { chosen = null; opts = null; } else opts = Options.row(ms, term, at);
+            }
             StringBuilder b = new StringBuilder(); for (HomeData.Row x : rows) b.append(x.label()).append(' ').append(x.value).append(' ').append(x.right).append(". ");
             setContentDescription(b.toString());
             if (height() != was) requestLayout();
@@ -113,14 +118,24 @@ final class HomeClean {
         /** what hangs off the thread: the open one's lines and what can be done */
         void beside(DayThread.Marks m, float top) {
             for (int i = 0; i < rows.size(); i++) {
-                HomeData.Row r = rows.get(i); if (!r.key.equals(chosen) || opts == null) continue; float k = row() / 38, y = top + topOf(i), at = y + row(); DayThread.Tree b = Threaded.tree(y + 31 * k, colour(r) == Metro.TEXT ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : colour(r), dp, Math.max(1f, sd / dp));
+                HomeData.Row r = rows.get(i);
+                if (!r.key.equals(chosen) || opts == null) continue;
+                float k = row() / 38, y = top + topOf(i), at = y + row();
+                DayThread.Tree b = Threaded.tree(y + 31 * k, colour(r) == Metro.TEXT ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : colour(r), dp, Math.max(1f, sd / dp));
                 if (lines(r) > 0) b.at.add(at + 13 * k); else if (Options.rows(opts, every) > 0) b.at.add(at + Options.STEP / 2f * k); b.grow = out(); m.trees.add(b);
             }
         }
         private int lines(HomeData.Row r) { return Math.min(r.key.equals("lasts") ? 5 : LINES, r.detail.size()); }
         private float high(HomeData.Row r) { return row() + (r.key.equals(chosen) ? (lines(r) * 26 + (opts == null ? 0 : Options.rows(opts, every)) * Options.STEP + 8) * row() / 38 : 0); }
         private float topOf(int i) { float y = 6 * dp; for (int k = 0; k < i; k++) y += high(rows.get(k)); return y; }
-        private void choose(HomeData.Row r) { chosen = r == null || r.key.equals(chosen) ? null : r.key; every = false; outAt = Motion.now(); opts = chosen == null ? null : Options.row(ms, term, r); requestLayout(); invalidate(); }
+        private void choose(HomeData.Row r) {
+            chosen = r == null || r.key.equals(chosen) ? null : r.key;
+            every = false;
+            outAt = Motion.now();
+            opts = chosen == null ? null : Options.row(ms, term, r);
+            requestLayout();
+            invalidate();
+        }
 
         int height() { return Math.round(rows.isEmpty() ? 0 : facts ? row() : topOf(rows.size()) + 2 * dp); }
 
@@ -142,17 +157,53 @@ final class HomeClean {
             } else {
                 hits.clear();
                 for (int i = 0; i < rows.size(); i++) {
-                    HomeData.Row r = rows.get(i); float[] f = flow.go(this, r.key, topOf(i), dp); keys.add(r.key); long late = ms.comes(this, topOf(i), i); int a = Math.round(255 * f[1] * Motion.boot(late, 320)); if (Motion.booting()) postInvalidateOnAnimation(); int sv = c.save(); c.translate(-(1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp, 0);
+                    HomeData.Row r = rows.get(i);
+                    float[] f = flow.go(this, r.key, topOf(i), dp);
+                    keys.add(r.key);
+                    long late = ms.comes(this, topOf(i), i);
+                    int a = Math.round(255 * f[1] * Motion.boot(late, 320));
+                    if (Motion.booting()) postInvalidateOnAnimation();
+                    int sv = c.save();
+                    c.translate(-(1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp, 0);
                     tp.setTextSize(13 * sd); base = Metro.mid(tp, f[0] + row() / 2);
-                    boolean acts = Said.is(r.key) && r.keys != null; String side = acts ? r.keys[0] : i == rows.size() - 1 && more > 0 ? more + " more" : r.right; tp.setTextSize((acts ? 14 : 10) * sd); float rw = side.isEmpty() ? 0 : Math.min(w * 0.32f, tp.measureText(side)) + 10 * dp;
-                    if (rw > 0) { tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(HomeTimeline.withA(acts ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : Metro.DIM, a)); if (acts) { final Runnable k0 = r.keyRun[0]; hits.add(new Object[]{new android.graphics.RectF(w - rw - 10 * dp, f[0], w, f[0] + row()), new Runnable() { public void run() { k0.run(); if (ms.homeView != null) ms.homeView.refresh(true); } }}); } c.drawText(Metro.shrink(tp, side, w * 0.32f), w, base, tp); tp.setTextAlign(Paint.Align.LEFT); }
-                    tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(Metro.DIM, a)); String name = Metro.shrink(tp, r.label(), w * 0.36f); c.drawText(name, 0, base, tp); float X = Threaded.TIME * sd, kw = Math.max(X, tp.measureText(name) + 12 * dp);
+                    boolean acts = Said.is(r.key) && r.keys != null;
+                    String side = acts ? r.keys[0] : i == rows.size() - 1 && more > 0 ? more + " more" : r.right;
+                    tp.setTextSize((acts ? 14 : 10) * sd);
+                    float rw = side.isEmpty() ? 0 : Math.min(w * 0.32f, tp.measureText(side)) + 10 * dp;
+                    if (rw > 0) {
+                        tp.setTextAlign(Paint.Align.RIGHT);
+                        tp.setColor(HomeTimeline.withA(acts ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : Metro.DIM, a));
+                        if (acts) {
+                            final Runnable k0 = r.keyRun[0];
+                            hits.add(new Object[]{
+                                new android.graphics.RectF(w - rw - 10 * dp, f[0], w, f[0] + row()), new Runnable() {
+                                    public void run() { k0.run(); if (ms.homeView != null) ms.homeView.refresh(true); }
+                                }
+                            });
+                        }
+                        c.drawText(Metro.shrink(tp, side, w * 0.32f), w, base, tp);
+                        tp.setTextAlign(Paint.Align.LEFT);
+                    }
+                    tp.setTextSize(13 * sd);
+                    tp.setColor(HomeTimeline.withA(Metro.DIM, a));
+                    String name = Metro.shrink(tp, r.label(), w * 0.36f);
+                    c.drawText(name, 0, base, tp);
+                    float X = Threaded.TIME * sd, kw = Math.max(X, tp.measureText(name) + 12 * dp);
                     tp.setTextSize(15 * sd); tp.setColor(HomeTimeline.withA(colour(r), a)); String v = Metro.shrink(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
                     Sure.rule(c, p, kw, kw + tp.measureText(v), base + 6 * dp, HomeTimeline.withA(colour(r), a), Sure.of(r), dp);
                     if (r.key.equals(chosen) && opts != null) {
                         float k = row() / 38, y = f[0] + row();
-                        for (int q = 0; q < lines(r); q++, y += 26 * k) { Object[] o = r.detail.get(q); tp.setTypeface(MetroShade.regular); tp.setTextSize(13 * sd); tp.setColor(HomeTimeline.withA(o.length > 1 && o[1] != null ? Metro.TEXT : Metro.SUB, a)); c.drawText(Metro.shrink(tp, String.valueOf(o[0]).trim(), w - X), X, Metro.mid(tp, y + 13 * k), tp); hits.add(new Object[]{new android.graphics.RectF(0, y, w, y + 26 * k), o.length > 1 ? o[1] : null}); }
-                        Options.down(c, tp, opts, every, X, y, w - X, 15 * sd, k / dp, DayThread.ink(DayThread.hour(System.currentTimeMillis())), Metro.TEXT, a, out(), dp, hits, all); if (outAt >= 0) postInvalidateOnAnimation(); tp.setTypeface(MetroShade.mono(ms.l));
+                        for (int q = 0; q < lines(r); q++, y += 26 * k) {
+                            Object[] o = r.detail.get(q);
+                            tp.setTypeface(MetroShade.regular);
+                            tp.setTextSize(13 * sd);
+                            tp.setColor(HomeTimeline.withA(o.length > 1 && o[1] != null ? Metro.TEXT : Metro.SUB, a));
+                            c.drawText(Metro.shrink(tp, String.valueOf(o[0]).trim(), w - X), X, Metro.mid(tp, y + 13 * k), tp);
+                            hits.add(new Object[]{new android.graphics.RectF(0, y, w, y + 26 * k), o.length > 1 ? o[1] : null});
+                        }
+                        Options.down(c, tp, opts, every, X, y, w - X, 15 * sd, k / dp, DayThread.ink(DayThread.hour(System.currentTimeMillis())), Metro.TEXT, a, out(), dp, hits, all);
+                        if (outAt >= 0) postInvalidateOnAnimation();
+                        tp.setTypeface(MetroShade.mono(ms.l));
                     }
                     c.restoreToCount(sv);
                 }
@@ -175,7 +226,11 @@ final class HomeClean {
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); longDone = false; postDelayed(hold, ViewConfiguration.getLongPressTimeout()); return true;
-                case MotionEvent.ACTION_MOVE: if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) { removeCallbacks(hold); longDone = true; } return true;
+                case MotionEvent.ACTION_MOVE: if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+                    removeCallbacks(hold);
+                    longDone = true;
+                }
+                return true;
                 case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); return true;
                 case MotionEvent.ACTION_UP: {
                     removeCallbacks(hold); if (longDone) return true;

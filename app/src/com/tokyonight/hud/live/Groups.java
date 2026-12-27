@@ -47,7 +47,11 @@ final class Groups {
         ArrayList<String> out = new ArrayList<String>();
         org.json.JSONObject o = load(c);
         java.util.Iterator<String> it = o.keys();
-        while (it.hasNext()) { String k = it.next(); org.json.JSONArray a = o.optJSONArray(k); for (int i = 0; a != null && i < a.length(); i++) if (group.equals(a.optString(i))) { out.add(k); break; } }
+        while (it.hasNext()) {
+            String k = it.next();
+            org.json.JSONArray a = o.optJSONArray(k);
+            for (int i = 0; a != null && i < a.length(); i++) if (group.equals(a.optString(i))) { out.add(k); break; }
+        }
         return out;
     }
 

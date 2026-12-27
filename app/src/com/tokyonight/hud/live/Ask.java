@@ -175,8 +175,6 @@ final class Ask {
         return IDLE_MIN[mode] == 0 || now < until || mode == WHILE && (screen || now - offAt < SCREEN_OFF_MS);
     }
 
-    static void setup(Context c) { AskSetup.run(c.getApplicationContext(), new AskSetup.Done() { public void on(String e) { } }); }
-
     /** the main thread, made when first needed (the persona and tic code above runs without one, in tests) */
     static final class Main {
         static final Handler H = new Handler(Looper.getMainLooper());

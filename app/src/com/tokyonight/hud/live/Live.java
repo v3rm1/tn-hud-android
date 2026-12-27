@@ -27,8 +27,24 @@ final class Live {
 
     /** when a text says it arrives, or 0: a time of day after a word for arriving, or so many minutes, not those it is late by or ago */
     static long says(String s, long now) {
-        Matcher m = CLOCK.matcher(s); if (m.find()) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(now); k.set(Calendar.HOUR_OF_DAY, Integer.parseInt(m.group(1))); k.set(Calendar.MINUTE, Integer.parseInt(m.group(2))); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0); if (k.getTimeInMillis() < now - 5 * MIN) k.add(Calendar.DAY_OF_YEAR, 1); long t = k.getTimeInMillis(); return t - now <= FAR ? t : 0; }
-        m = IN.matcher(s); while (m.find()) { if (s.substring(0, m.start()).toLowerCase(Locale.ROOT).matches("(?s).*(versp\u00e4tung|delayed|late|vor)[^.,;]{0,12}$")) continue; return now + Integer.parseInt(m.group(1)) * MIN; } return 0;
+        Matcher m = CLOCK.matcher(s);
+        if (m.find()) {
+            Calendar k = Calendar.getInstance();
+            k.setTimeInMillis(now);
+            k.set(Calendar.HOUR_OF_DAY, Integer.parseInt(m.group(1)));
+            k.set(Calendar.MINUTE, Integer.parseInt(m.group(2)));
+            k.set(Calendar.SECOND, 0);
+            k.set(Calendar.MILLISECOND, 0);
+            if (k.getTimeInMillis() < now - 5 * MIN) k.add(Calendar.DAY_OF_YEAR, 1);
+            long t = k.getTimeInMillis();
+            return t - now <= FAR ? t : 0;
+        }
+        m = IN.matcher(s);
+        while (m.find()) {
+            if (s.substring(0, m.start()).toLowerCase(Locale.ROOT).matches("(?s).*(versp\u00e4tung|delayed|late|vor)[^.,;]{0,12}$")) continue;
+            return now + Integer.parseInt(m.group(1)) * MIN;
+        }
+        return 0;
     }
 
     /** when progress p (0..1) that was at p0 a while of ms ago is through, or 0 while that can't be told */
@@ -43,13 +59,29 @@ final class Live {
     static synchronized ArrayList<HomeData.Item> items(final Context c, final MetroStart ms) {
         ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(); long now = System.currentTimeMillis(); java.util.HashSet<String> there = new java.util.HashSet<String>();
         for (int i = 0; i < Link.nKey.length; i++) {
-            int prog = i < Link.nProg.length ? Link.nProg[i] : -1; long until = i < Link.nUntil.length ? Link.nUntil[i] : 0; String brief = i < Link.nBrief.length ? Link.nBrief[i] : "", pkg = Moments.str(Link.nPkg, i);
+            int prog = i < Link.nProg.length ? Link.nProg[i] : -1;
+            long until = i < Link.nUntil.length ? Link.nUntil[i] : 0;
+            String brief = i < Link.nBrief.length ? Link.nBrief[i] : "", pkg = Moments.str(Link.nPkg, i);
             if (prog == -1 && until <= now && brief.isEmpty() || Link.isPlayerCard(i) || pkg.startsWith("com.tokyonight.") || i == Situ.nav() || i < Link.nConv.length && Link.nConv[i]) continue;
-            final String key = Link.nKey[i], title = Moments.str(Link.nTitle, i), text = Moments.str(Link.nText, i), sub = i < Link.nSub.length ? Link.nSub[i] : ""; String all = brief + "\n" + title + "\n" + text + "\n" + sub; float p = prog < 0 ? -1 : prog / 1000f; there.add(key);
+            final String key = Link.nKey[i], title = Moments.str(Link.nTitle, i), text = Moments.str(Link.nText, i), sub = i < Link.nSub.length ? Link.nSub[i] : "";
+            String all = brief + "\n" + title + "\n" + text + "\n" + sub;
+            float p = prog < 0 ? -1 : prog / 1000f;
+            there.add(key);
             Seen s = seen.get(key); if (s == null || p >= 0 && p < s.from) { seen.put(key, s = new Seen()); s.first = now; s.from = p; }
-            if (!all.equals(s.text) || until > now || p >= 0 && s.at == 0) { long at = arrives(until, all, s.from, p, now - s.first, now); if (at > 0 || !all.equals(s.text)) s.at = at; s.text = all; }      // "in 12 min" counts from when it was said
+            // "in 12 min" counts from when it was said
+            if (!all.equals(s.text) || until > now || p >= 0 && s.at == 0) {
+                long at = arrives(until, all, s.from, p, now - s.first, now);
+                if (at > 0 || !all.equals(s.text)) s.at = at;
+                s.text = all;
+            }
             if (s.at == 0 || s.at < now - 2 * MIN) continue;
-            HomeData.Item e = new HomeData.Item(); e.kind = HomeData.LIVE; e.at = s.at; e.note0 = key; e.title = title.isEmpty() ? Moments.str(Link.nApp, i) : title; e.sub = text; e.col = MetroIcons.app(c, pkg);
+            HomeData.Item e = new HomeData.Item();
+            e.kind = HomeData.LIVE;
+            e.at = s.at;
+            e.note0 = key;
+            e.title = title.isEmpty() ? Moments.str(Link.nApp, i) : title;
+            e.sub = text;
+            e.col = MetroIcons.app(c, pkg);
             e.open = new Runnable() { public void run() { int j = Options.index(key); if (j >= 0 && ms != null) ms.openNote(j); } }; L.add(e);
         }
         seen.keySet().retainAll(there); return L;

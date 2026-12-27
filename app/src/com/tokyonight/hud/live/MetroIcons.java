@@ -103,7 +103,11 @@ final class MetroIcons {
     static int app(Context c, String pkg) { int k = colour(c, pkg); return k == Metro.TILE_BG ? Metro.SUB : tokyo(k); }
     /** the Tokyo Night colour nearest in hue, whatever its shade, so that it can be read on black; a grey is the text's grey (pure) */
     static int tokyo(int k) {
-        int hi = Math.max(k >> 16 & 255, Math.max(k >> 8 & 255, k & 255)); if (hi < 24) return Metro.SUB; float q = 255f / hi; int full = 0xFF000000; for (int s = 0; s <= 16; s += 8) full |= Math.min(255, Math.round((k >> s & 255) * q)) << s;
+        int hi = Math.max(k >> 16 & 255, Math.max(k >> 8 & 255, k & 255));
+        if (hi < 24) return Metro.SUB;
+        float q = 255f / hi;
+        int full = 0xFF000000;
+        for (int s = 0; s <= 16; s += 8) full |= Math.min(255, Math.round((k >> s & 255) * q)) << s;
         int n = Palette.nearest(full); return n == Palette.PALE ? Metro.SUB : n;
     }
     /** (pure) */
@@ -112,6 +116,4 @@ final class MetroIcons {
 
     static float lum(int c) { return (0.2126f * ((c >> 16) & 255) + 0.7152f * ((c >> 8) & 255) + 0.0722f * (c & 255)) / 255f; }
 
-    /** text / glyph colour on a tile of this colour */
-    static int on(int bg) { return lum(bg) > 0.55f ? 0xFF000000 : 0xFFFFFFFF; }
 }

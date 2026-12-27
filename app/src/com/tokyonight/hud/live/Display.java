@@ -36,7 +36,9 @@ final class Display {
         return null;
     }
 
-    static String title(String p) { return p.equals("gray") ? "grayscale" : p.equals("dim") ? "extra dim" : p.equals("dark") ? "dark mode" : p.equals("light") ? "light mode" : p.equals("colour") ? "full colour" : p.equals("big") ? "big text" : p.equals("compact") ? "compact text" : p.equals("calm") ? "calm (no animations)" : "normal text and animations"; }
+    static String title(String p) {
+        return p.equals("gray") ? "grayscale" : p.equals("dim") ? "extra dim" : p.equals("dark") ? "dark mode" : p.equals("light") ? "light mode" : p.equals("colour") ? "full colour" : p.equals("big") ? "big text" : p.equals("compact") ? "compact text" : p.equals("calm") ? "calm (no animations)" : "normal text and animations";
+    }
 
     /** applies a profile; the answer in words (blocking: shell commands) */
     static String apply(Context c, String p) {

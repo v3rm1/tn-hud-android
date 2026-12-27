@@ -3,11 +3,7 @@ package com.tokyonight.hud.live;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
@@ -53,7 +49,11 @@ final class SubAppChrome {
         final float dp = a.getResources().getDisplayMetrics().density; MetroShade.fonts(a);
         if (PageBar.has(a)) {                                    // the line over the page has the name, once, and the actions
             LinearLayout none = new LinearLayout(a); TextView n = new TextView(a); n.setText(Calm.say(title)); n.setTextColor(Metro.TEXT); none.setTag(n);
-            String on = ModeEngine.active(a); PageBar.head(a, n, on == null || on.isEmpty() ? null : word(a, on, nightTint(a, ModeEngine.colorOf(on)), new Runnable() { public void run() { ModeEngine.showSheet(a); } }), rightAction); return none;
+            String on = ModeEngine.active(a);
+            PageBar.head(a, n, on == null || on.isEmpty() ? null : word(a, on, nightTint(a, ModeEngine.colorOf(on)), new Runnable() {
+                public void run() { ModeEngine.showSheet(a); }
+            }), rightAction);
+            return none;
         }
         LinearLayout wrap = new LinearLayout(a), row = new LinearLayout(a); wrap.setOrientation(LinearLayout.VERTICAL); row.setGravity(Gravity.CENTER_VERTICAL);
         TextView ttl = new TextView(a);
@@ -73,7 +73,11 @@ final class SubAppChrome {
 
     /** a word in the head that does something */
     private static TextView word(final Activity a, String s, int col, final Runnable r) {
-        float dp = a.getResources().getDisplayMetrics().density; TextView t = Deck.tv(a, s, 14, col); t.setPadding(Math.round(14 * dp), 0, 0, 0); t.setMinHeight(Math.round(44 * dp)); t.setGravity(Gravity.CENTER_VERTICAL);
+        float dp = a.getResources().getDisplayMetrics().density;
+        TextView t = Deck.tv(a, s, 14, col);
+        t.setPadding(Math.round(14 * dp), 0, 0, 0);
+        t.setMinHeight(Math.round(44 * dp));
+        t.setGravity(Gravity.CENTER_VERTICAL);
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.haptic(v, MetroFx.TICK); r.run(); } }); return t;
     }
 

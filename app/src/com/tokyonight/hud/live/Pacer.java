@@ -24,9 +24,6 @@ final class Pacer {
     private static volatile String activeLabel = "";
     private static Runnable loop;
 
-    static boolean running() { return running; }
-    static String label() { return activeLabel; }
-
     static void stop(Context c) {
         running = false;
         activeLabel = "";

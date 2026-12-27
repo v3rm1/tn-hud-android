@@ -117,9 +117,6 @@ final class Learn {
         return r;
     }
 
-    /** the grid the app list opened with, to score the next launch against */
-    static void shown(ArrayList<String> keys) { shownSet = keys.toArray(new String[0]); shownAt = System.currentTimeMillis(); }
-
     /** an app launched (from the app list, with the query typed, or "" ): the hit rate, and search memory */
     static void launched(Context c, String key, String query) {
         SharedPreferences p = sp(c);
@@ -412,17 +409,6 @@ final class Learn {
         if (b.length() > 0) b.append(',');
         b.append(key).append('=').append(n + 1);
         p.edit().putString(k, b.toString()).apply();
-    }
-
-    /** 0..1: how often this query ended in this app */
-    static float memory(Context c, String q, String key) {
-        if (q == null || q.isEmpty() || q.length() > 4) return 0;
-        String cur = sp(c).getString("lnQ_" + q.toLowerCase(Locale.ROOT), "");
-        for (String e : cur.split(",")) {
-            int i = e.lastIndexOf('=');
-            if (i > 0 && e.substring(0, i).equals(key)) try { return Math.min(1, Float.parseFloat(e.substring(i + 1)) / 3f); } catch (NumberFormatException ignored) { }
-        }
-        return 0;
     }
 
     // ================================================================ unusual use

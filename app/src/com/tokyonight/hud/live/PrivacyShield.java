@@ -52,11 +52,6 @@ final class PrivacyShield {
             {"com.instagram.barcelona", "Threads"}
     };
 
-    static final String[] SENSOR_OPS = {
-            "CAMERA", "RECORD_AUDIO",
-            "FINE_LOCATION", "COARSE_LOCATION", "MONITOR_LOCATION", "MONITOR_HIGH_POWER_LOCATION"
-    };
-
     private static volatile boolean sensorRuleApplied;
 
     static final String[] TRACK_OPS = {

@@ -138,4 +138,5 @@ final class Analyse {
     }
 
     static String name(int tonic, boolean major) { return NOTES[tonic] + (major ? " major" : " minor"); }
+
 }

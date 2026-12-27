@@ -81,7 +81,17 @@ final class Macro {
         for (String ln : t.split("\n")) {
             String[] f = ln.split("\t");
             if (f.length < 7) continue;
-            try { Step s = new Step(); s.kind = f[0]; s.x1 = Integer.parseInt(f[1]); s.y1 = Integer.parseInt(f[2]); s.x2 = Integer.parseInt(f[3]); s.y2 = Integer.parseInt(f[4]); s.delay = Long.parseLong(f[5]); s.dur = Long.parseLong(f[6]); S.add(s); } catch (NumberFormatException ignored) { }
+            try {
+                Step s = new Step();
+                s.kind = f[0];
+                s.x1 = Integer.parseInt(f[1]);
+                s.y1 = Integer.parseInt(f[2]);
+                s.x2 = Integer.parseInt(f[3]);
+                s.y2 = Integer.parseInt(f[4]);
+                s.delay = Long.parseLong(f[5]);
+                s.dur = Long.parseLong(f[6]);
+                S.add(s);
+            } catch (NumberFormatException ignored) { }
         }
         return S;
     }
@@ -95,7 +105,7 @@ final class Macro {
 
     // ---------------------------------------------------------------- recording
 
-    static volatile Rec rec; static volatile Priv.Stream stream; static volatile String recName = ""; static volatile long recAt; static volatile boolean running;
+    static volatile Rec rec; static volatile Priv.Stream stream; static volatile String recName = ""; static volatile boolean running;
     static android.os.Handler hh;
     static synchronized android.os.Handler H() { if (hh == null) hh = new android.os.Handler(android.os.Looper.getMainLooper()); return hh; }   // made when first needed: the tests load this class without Android
 
@@ -133,7 +143,7 @@ final class Macro {
         if (rec != null) return "Already recording \u201c" + recName + "\u201d. Say \u201cstop recording\u201d.";
         Object[] d = device(); float[] sc = screen();
         if (d == null || sc == null) return "Couldn't find the touchscreen or the screen size.";
-        rec = new Rec((Float) d[1], (Float) d[2], sc[0], sc[1]); recName = name; recAt = System.currentTimeMillis();
+        rec = new Rec((Float) d[1], (Float) d[2], sc[0], sc[1]); recName = name; 
         final Rec r = rec;
         stream = Priv.stream("getevent -l " + d[0], new Priv.Line() { public void on(String ln) { r.line(ln, System.currentTimeMillis()); } }, null);
         H().postDelayed(autoStop, 90000L);
@@ -169,7 +179,10 @@ final class Macro {
         try { Trigger.did(c, "macro:" + name); } catch (Throwable ignored) { }
         String t = Prefs.of(c).getString("mc_" + name, "");
         if (t.isEmpty()) return "No macro called \u201c" + name + "\u201d. Say \u201cmacros\u201d for the list.";
-        try { android.app.KeyguardManager km = (android.app.KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE); if (km != null && km.isKeyguardLocked()) return "Unlock the phone first: taps can't reach an app through the lock screen."; } catch (Throwable ignored) { }
+        try {
+            android.app.KeyguardManager km = (android.app.KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE);
+            if (km != null && km.isKeyguardLocked()) return "Unlock the phone first: taps can't reach an app through the lock screen.";
+        } catch (Throwable ignored) { }
         final ArrayList<Step> S = decode(t);
         if (S.isEmpty()) return "The macro \u201c" + name + "\u201d is empty.";
         running = true; cancel = false;

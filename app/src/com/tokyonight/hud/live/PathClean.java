@@ -306,7 +306,11 @@ final class PathClean {
             for (int i = 0; i < el.length(); i++) {
                 org.json.JSONArray gm = el.getJSONObject(i).optJSONArray("geometry");
                 if (gm == null || gm.length() < 2) continue;
-                for (int j = 0; j < gm.length(); j++) { org.json.JSONObject p = gm.getJSONObject(j); if (j > 0) b.append(' '); b.append(String.format(Locale.US, "%.7f,%.7f", p.getDouble("lat"), p.getDouble("lon"))); }
+                for (int j = 0; j < gm.length(); j++) {
+                    org.json.JSONObject p = gm.getJSONObject(j);
+                    if (j > 0) b.append(' ');
+                    b.append(String.format(Locale.US, "%.7f,%.7f", p.getDouble("lat"), p.getDouble("lon")));
+                }
                 b.append('\n');
             }
             body = b.toString();

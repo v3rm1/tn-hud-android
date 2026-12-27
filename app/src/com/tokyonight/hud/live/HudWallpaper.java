@@ -8,7 +8,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -35,7 +34,6 @@ public class HudWallpaper extends WallpaperService {
         public void drawPrefs(SharedPreferences sp, float[] tsc) {
             r.setTextScales(tsc[0], tsc[1]);
         }
-        public boolean launcherMode() { return true; }             // TN-HUD's launcher is the home: the HUD dashboard is gone
         public void autoView() { }                                 // the dashboard's tabs are gone (403)
         final Handler h = new Handler(Looper.getMainLooper());
         final HudRenderer r = new HudRenderer();
@@ -44,23 +42,6 @@ public class HudWallpaper extends WallpaperService {
         int mode = HudRenderer.STATIC;
         long unlockAt;
         boolean visible, ready, hw = true, registered;
-        /** lock screen: motion alert (only after the phone has been still for 3 s), spectrum ring. */
-        long lockLive(long now) {
-            s.setSensors(visible && s.lockMotion, false);
-            if (s.sensorsOn && (s.lastA[0] != 0 || s.lastA[1] != 0 || s.lastA[2] != 0)) {
-                float a = (float) Math.sqrt(s.lastA[0] * s.lastA[0] + s.lastA[1] * s.lastA[1] + s.lastA[2] * s.lastA[2]);
-                float dev = Math.abs(a - 9.81f);
-                float w = s.gyroOn ? (float) Math.sqrt(s.lastG[0] * s.lastG[0] + s.lastG[1] * s.lastG[1] + s.lastG[2] * s.lastG[2]) : 0;   // gravity alone on the lock screen
-                if (dev < 0.35f && w < 0.15f) { if (s.stillSince == 0) s.stillSince = now; }
-                else if (dev > 1.2f || w > 0.8f) {
-                    if (s.stillSince != 0 && now - s.stillSince > 3000) s.alertUntil = now + 2500;
-                    s.stillSince = 0;
-                }
-            }
-            d.alertLeft = Math.max(0, s.alertUntil - now);
-            return d.alertLeft > 0 ? 150 : Math.max(33, Math.min(1000, d.lockFrameMs));   // the one lock asks for its next frame
-        }
-
         Paint redP;
 
         /** night mode (a subtle cool slate tint; pref redMode): 0 off, 1 at night (sun < -6 deg), 2 aurora GO in the dark, 3 always */
@@ -83,19 +64,6 @@ public class HudWallpaper extends WallpaperService {
             return redP;
         }
 
-        /** light tick through the vibrator (EFFECT_TICK / EFFECT_CLICK on Android 10+, 12 ms pulse before) */
-        void haptic(boolean click) {
-            if (!Prefs.of(HudWallpaper.this).getBoolean("msHaptics", true)) return;
-            try {
-                android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-                if (v == null || !v.hasVibrator()) return;
-                if (Build.VERSION.SDK_INT >= 29) {
-                    v.vibrate(android.os.VibrationEffect.createPredefined(click ? android.os.VibrationEffect.EFFECT_CLICK : android.os.VibrationEffect.EFFECT_TICK));
-                } else v.vibrate(12);
-            } catch (Throwable ignored) { }
-        }
-
-
         final Runnable tick = new Runnable() { public void run() { frame(); } };
 
         final BroadcastReceiver rx = new BroadcastReceiver() {
@@ -103,7 +71,7 @@ public class HudWallpaper extends WallpaperService {
                 if (isPreview()) return;
                 String a = i.getAction();
                 if (Intent.ACTION_SCREEN_OFF.equals(a)) {
-                    mode = HudRenderer.LOCKED; s.mode = mode; h.removeCallbacks(tick); s.avOverride = false; s.avLast = -1;
+                    mode = HudRenderer.LOCKED; s.mode = mode; h.removeCallbacks(tick);
                 } else if (Intent.ACTION_USER_PRESENT.equals(a)) {
                     s.countUnlock();
                     if (mode == HudRenderer.LOCKED) startUnlock();
@@ -126,8 +94,6 @@ public class HudWallpaper extends WallpaperService {
                 in.close();
                 r.setStars(bo.toByteArray());
             } catch (Exception ignored) { }
-            try { r.setClockTypeface(MetroShade.mono(HudWallpaper.this)); }
-            catch (Exception ignored) { }
             r.lockPainter = MetroLock.create(HudWallpaper.this);
             if (!isPreview()) MetroLock.kick = new Runnable() { public void run() { h.post(new Runnable() { public void run() { if (visible) { h.removeCallbacks(tick); h.post(tick); } } }); } };
             super.onCreate(sh);
@@ -163,12 +129,10 @@ public class HudWallpaper extends WallpaperService {
             if (!v) s.setPassive(false);                            // re-registered by prefs() on the next refresh
             if (!v) {
                 h.removeCallbacks(tick);
-                s.setSensors(false);
                 if (mode == HudRenderer.UNLOCKING) mode = HudRenderer.STATIC;   // unlocked straight into an app
                 return;
             }
             s.refresh();
-            s.stillSince = 0; s.alertUntil = 0;
             if (!isPreview()) {
                 boolean locked = km != null && km.isKeyguardLocked();
                 if (locked) { if (mode != HudRenderer.UNLOCKING) mode = HudRenderer.LOCKED; }
@@ -210,13 +174,11 @@ public class HudWallpaper extends WallpaperService {
                 m = mode; u = now - unlockAt; s.mode = mode;
                 if (m == HudRenderer.STATIC || m == HudRenderer.LOCKED) s.sample();
                 if (m == HudRenderer.UNLOCKING) { mode = HudRenderer.STATIC; m = mode; s.mode = mode; }   // no HUD unlock reveal: straight to the backdrop
-                delay = m == HudRenderer.LOCKED ? lockLive(now) : -1;   // the backdrop is one still frame
+                delay = m == HudRenderer.LOCKED ? Math.max(33, Math.min(1000, d.lockFrameMs)) : -1;   // the lock asks for its next frame; the backdrop is one still frame
             }
-            if ((m != HudRenderer.STATIC && m != HudRenderer.LOCKED) || !visible) { s.setSensors(false); }
             render(m, now - t0, u);
             if (visible && delay >= 0) h.postDelayed(tick, delay);
         }
-
 
         /** what the wallpaper shows when it's seen without the lock screen (One UI's app switcher draws it behind the cards,
          *  and the keyguard reveals it while unlocking): the Metro start's own black, with the accent glowing from the top */

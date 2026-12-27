@@ -15,12 +15,9 @@ final class PlaceSnooze {
     static final String PREF = "psSnoozed";
 
     static String encodeLine(String place, String app, String title, String text) {
-        return clean(place) + "\t" + clean(app) + "\t" + clean(title) + "\t" + clean(text);
+        return Bonds.clean(place) + "\t" + Bonds.clean(app) + "\t" + Bonds.clean(title) + "\t" + Bonds.clean(text);
     }
 
-    private static String clean(String s) {
-        return s == null ? "" : s.replace('\t', ' ').replace('\n', ' ').trim();
-    }
 
     static void snooze(Context c, String place, String key, String app, String title, String text) {
         if (place == null || place.trim().isEmpty()) return;

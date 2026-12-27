@@ -1,6 +1,5 @@
 package com.tokyonight.hud.live;
 
-import android.content.Context;
 
 /**
  * The colours the tiles share (the map has one, Topo.mapCol).
@@ -28,11 +27,6 @@ final class Palette {
     /** the colours a tile can take: red, orange, yellow, green, teal, cyan, blue, violet */
     static final int[] TILE = {0xFFF7768E, 0xFFFF9E64, 0xFFE0AF68, 0xFF9ECE6A, 0xFF73DACA, 0xFF7DCFFF, 0xFF7AA2F7, 0xFFBB9AF7};
     static final int SLATE = 0xFF565F89, PALE = 0xFFA9B1D6, DEEP = 0xFF3D59A1;
-
-    static boolean harmonise(Context c) { return Prefs.of(c).getInt("msTilePal", 0) == 0; }
-
-    /** an app's colour for its tile: the nearest palette colour (pref msTilePal 0), or as it is (1); 0 stays 0 */
-    static int tile(Context c, int col) { return col == 0 || col == Metro.TILE_BG || !harmonise(c) ? col : nearest(col); }
 
     /** {hue 0..360, saturation 0..1, value 0..1} (android.graphics.Color's, without the framework) */
     static void hsv(int col, float[] o) {

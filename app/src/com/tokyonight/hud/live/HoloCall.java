@@ -85,7 +85,15 @@ final class HoloCall extends CallView {
         for (int i = 0; i < 2; i++) if (cx[i] != null) n.known.add(Calm.say(cx[i])); return n;
     }
     /** without the permission nothing happens here, and Android's call screen is underneath */
-    @Override void answer() { android.telecom.TelecomManager t = (android.telecom.TelecomManager) s.getSystemService(Context.TELECOM_SERVICE); if (s.checkSelfPermission("android.permission.ANSWER_PHONE_CALLS") == 0) t.acceptRingingCall(); hide(); }
-    @Override void decline() { android.telecom.TelecomManager t = (android.telecom.TelecomManager) s.getSystemService(Context.TELECOM_SERVICE); if (s.checkSelfPermission("android.permission.ANSWER_PHONE_CALLS") == 0) t.endCall(); hide(); }
+    @Override void answer() {
+        android.telecom.TelecomManager t = (android.telecom.TelecomManager) s.getSystemService(Context.TELECOM_SERVICE);
+        if (s.checkSelfPermission("android.permission.ANSWER_PHONE_CALLS") == 0) t.acceptRingingCall();
+        hide();
+    }
+    @Override void decline() {
+        android.telecom.TelecomManager t = (android.telecom.TelecomManager) s.getSystemService(Context.TELECOM_SERVICE);
+        if (s.checkSelfPermission("android.permission.ANSWER_PHONE_CALLS") == 0) t.endCall();
+        hide();
+    }
     @Override void end() { decline(); }
 }

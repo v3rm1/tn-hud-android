@@ -31,7 +31,14 @@ final class NoteLog {
             File f = file(c);
             if (!f.exists()) return;
             java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(f), "UTF-8"));
-            try { for (String ln; (ln = r.readLine()) != null; ) { String[] p = ln.split("\t", -1); if (p.length >= 4) { L.add(p); seen.add(p[1] + "|" + p[2] + "|" + p[3]); } } } finally { r.close(); }
+            try {
+                for (String ln; (ln = r.readLine()) != null; ) {
+                    String[] p = ln.split("\t", -1);
+                    if (p.length >= 4) { L.add(p); seen.add(p[1] + "|" + p[2] + "|" + p[3]); }
+                }
+            } finally {
+                r.close();
+            }
         } catch (Throwable ignored) { }
     }
 
@@ -103,7 +110,12 @@ final class NoteLog {
         if (R.isEmpty()) return "No notification in the last week matches “" + query + "”.";
         java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK);
         StringBuilder b = new StringBuilder("Notifications for “" + query + "”:");
-        for (String[] p : R) { String tx = p[3].length() > 90 ? p[3].substring(0, 89) + "…" : p[3]; try { b.append("\n").append(df.format(new java.util.Date(Long.parseLong(p[0])))).append("  ").append(p[1]).append(": ").append(p[2].isEmpty() ? "" : p[2] + " – ").append(tx); } catch (NumberFormatException ignored) { } }
+        for (String[] p : R) {
+            String tx = p[3].length() > 90 ? p[3].substring(0, 89) + "…" : p[3];
+            try {
+                b.append("\n").append(df.format(new java.util.Date(Long.parseLong(p[0])))).append("  ").append(p[1]).append(": ").append(p[2].isEmpty() ? "" : p[2] + " – ").append(tx);
+            } catch (NumberFormatException ignored) { }
+        }
         return b.toString();
     }
 

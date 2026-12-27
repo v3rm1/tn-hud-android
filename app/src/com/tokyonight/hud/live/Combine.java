@@ -226,7 +226,10 @@ final class Combine {
                 int pop = Depart.rain(in, from, to);
                 r.full = wet(in, from, to, where); r.brief = pop + " % on the way to " + where; r.matters = next != null && pop >= 30; return r;
             }
-            case OUTSIDE: r.full = outside(in, now, evening); r.brief = r.full.replaceFirst("^Best outside: ", "").replaceFirst(" chance of rain\\.$", ""); r.matters = r.full.startsWith("Best") && Depart.rain(in, now, evening) >= 30; return r;
+            case OUTSIDE: r.full = outside(in, now, evening);
+            r.brief = r.full.replaceFirst("^Best outside: ", "").replaceFirst(" chance of rain\\.$", "");
+            r.matters = r.full.startsWith("Best") && Depart.rain(in, now, evening) >= 30;
+            return r;
             case LASTS: return charge(r, in, now, next == null ? evening : Math.max(next.end, next.at), next == null ? "the evening" : "the end of " + next.title);
             case LASTS_TRIP: { Depart.Out o = Depart.at(in, now, now); return charge(r, in, now, o.arrive + (o.arrive - now), "the way there and back"); }
             case LASTS_NIGHT: { long al = Moments.nextAlarm(c); return charge(r, in, now, al > now ? al : HomeData.dayAt(1) + 7 * 3600000L, al > now ? "your alarm" : "the morning"); }
@@ -248,7 +251,9 @@ final class Combine {
             default: {
                 r.full = d == null || d.steps < 0 ? "No steps counted yet." : stepsLeft(d.steps, now, free);
                 int need = d == null || d.steps < 0 ? 0 : 10000 - d.steps;
-                r.brief = String.format(Locale.UK, "%,d to go, %s of walking", need, Depart.span((need + 99) / 100)); r.matters = need > 0 && free != null && now > HomeData.dayStart() + 15 * 3600000L; return r;
+                r.brief = String.format(Locale.UK, "%,d to go, %s of walking", need, Depart.span((need + 99) / 100));
+                r.matters = need > 0 && free != null && now > HomeData.dayStart() + 15 * 3600000L;
+                return r;
             }
         }
     }

@@ -32,9 +32,6 @@ final class Stage {
 
     static volatile long timerEndSeen, timerFirstSeen;              // a timer's full length: from when it was first seen
     static volatile long playedAt;                                  // when a track last played: the player stays on the dial 10 minutes after a pause
-    static final String[] KEYS = {"\u23ee", "\u23ef", "\u23ed"};      // previous, play/pause, next: set into the player's ring
-    static final String[] KEY_CMD = {"prev", "toggle", "next"};
-    static final float[] KEY_DEG = {270, 180, 90};                   // where on the ring (degrees clockwise from the top): 9, 6 and 3 o'clock
 
     /** the stage now, or null for none */
     static volatile Stage cached; static volatile long cachedAt;
@@ -139,7 +136,10 @@ final class Stage {
     }
 
     static void openPkg(Context c, String pkg) {
-        try { android.content.Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg); if (i != null) c.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+        try {
+            android.content.Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i != null) c.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable ignored) { }
     }
 
     /** seek the playing track to a share of its length */

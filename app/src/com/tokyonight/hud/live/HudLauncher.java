@@ -54,7 +54,14 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     FrameLayout root;
 
     static final class App {
-        String label, sortKey, key; ComponentName cn; UserHandle user; boolean work; int launches; LauncherActivityInfo info; android.content.pm.ShortcutInfo pin;   // pin: another app's shortcut put on the home (Pins); cn and info are then that app's
+        // pin: another app's shortcut put on the home (Pins); cn and info are then that app's
+        String label, sortKey, key;
+        ComponentName cn;
+        UserHandle user;
+        boolean work;
+        int launches;
+        LauncherActivityInfo info;
+        android.content.pm.ShortcutInfo pin;
         float score; long last;                                   // frecency: launches decayed with a 14-day time constant
         float now(long t) { return last == 0 ? 0 : score * (float) Math.exp(-(t - last) / (14 * 86400000.0)); }
     }
@@ -208,7 +215,13 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     /** every tap's side is counted (reach); a held app in the list opens its menu once the finger lifts */
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { Metro.touchX = e.getRawX(); Metro.touchY = e.getRawY(); Flow.touch(e.getEventTime()); MetroFx.cue(this, MetroFx.TOUCH); }   // tempo; a finger landing, heard
+        // tempo; a finger landing, heard
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            Metro.touchX = e.getRawX();
+            Metro.touchY = e.getRawY();
+            Flow.touch(e.getEventTime());
+            MetroFx.cue(this, MetroFx.TOUCH);
+        }
         Senses.touching = e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE;   // the hand's steadiness is measured while touching
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Senses.touch(this, true);
         else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) Senses.touch(this, false);
@@ -222,9 +235,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         }
         return super.dispatchTouchEvent(e);
     }
-
-    /** a long press on an app in the list: let go for its menu */
-    void hold(App a) { holdApp = a; }
 
     @Override protected void onPause() {
         resumed = false; Carry.home = false; Carry.sync();
@@ -331,12 +341,6 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     /** torch via CameraManager, state shared with the panel (Toggles) */
     void torch() { Toggles.torch(this); }
-
-    View.OnClickListener panelIntent(final String action) {
-        return new View.OnClickListener() { public void onClick(View v) {
-            try { startActivity(new Intent(action)); } catch (Exception e) { statusBar(true); }
-        } };
-    }
 
     Glass glass() { return new Glass(this, true, mono, true); }
 
@@ -616,7 +620,15 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         items.add("App info"); acts.add(new Runnable() { public void run() { try { la.startAppDetailsActivity(a.cn, a.user, null, null); } catch (Throwable ignored) { } } });
         items.add("Rename"); acts.add(new Runnable() { public void run() { rename(a); } });
         items.add(hid ? "Unhide" : "Hide from the list"); acts.add(new Runnable() { public void run() { sp.edit().putBoolean("lh_" + a.key, !hid).apply(); } });
-        items.add("Reset launch count"); acts.add(new Runnable() { public void run() { sp.edit().remove("lc_" + a.key).remove("lf_" + a.key).remove("lt_" + a.key).apply(); a.launches = 0; a.score = 0; a.last = 0; } });
+        items.add("Reset launch count");
+        acts.add(new Runnable() {
+            public void run() {
+                sp.edit().remove("lc_" + a.key).remove("lf_" + a.key).remove("lt_" + a.key).apply();
+                a.launches = 0;
+                a.score = 0;
+                a.last = 0;
+            }
+        });
         items.add("Uninstall"); acts.add(new Runnable() { public void run() {
             try { Intent i = new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", a.cn.getPackageName(), null)); i.putExtra("android.intent.extra.USER", a.user); startActivity(i); }
             catch (Exception ignored) { }

@@ -2,7 +2,6 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 import java.util.ArrayList;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -48,7 +47,10 @@ final class KbFacts {
         try {
             if (pkg == null) return null;
             int best = -1; long at = -1;
-            for (int i = 0; i < Link.nKey.length; i++) if (pkg.equals(i < Link.nPkg.length ? Link.nPkg[i] : null) && i < Link.nText.length && i < Link.nWhen.length && Link.nWhen[i] >= at && Link.nText[i] != null) { at = Link.nWhen[i]; best = i; }
+            for (int i = 0; i < Link.nKey.length; i++) if (pkg.equals(i < Link.nPkg.length ? Link.nPkg[i] : null) && i < Link.nText.length && i < Link.nWhen.length && Link.nWhen[i] >= at && Link.nText[i] != null) {
+                at = Link.nWhen[i];
+                best = i;
+            }
             return best >= 0 && System.currentTimeMillis() - at < 6 * 3600000L ? Link.nText[best] : null;
         } catch (Throwable e) { return null; }
     }

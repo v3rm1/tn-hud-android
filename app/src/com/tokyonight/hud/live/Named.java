@@ -60,7 +60,13 @@ final class Named {
     static void seen(Context c0) {
         final Context c = c0.getApplicationContext(); final ArrayList<String> L = new ArrayList<String>();
         for (int i = 0; i < Link.nKey.length; i++) if (i < Link.nClear.length && Link.nClear[i] && !(i < Link.nVis.length && Link.nVis[i] < 0)) L.add(words(i));
-        synchronized (known) { for (int i = L.size() - 1; i >= 0; i--) if (known.containsKey(L.get(i))) L.remove(i); if (L.isEmpty()) return; if (reading) { more = true; return; } reading = true; more = false; }
+        synchronized (known) {
+            for (int i = L.size() - 1; i >= 0; i--) if (known.containsKey(L.get(i))) L.remove(i);
+            if (L.isEmpty()) return;
+            if (reading) { more = true; return; }
+            reading = true;
+            more = false;
+        }
         Bg.thread(new Runnable() { public void run() {
             try { for (String s : L) in(c, s); } finally { synchronized (known) { reading = false; } }
             boolean again; synchronized (known) { again = more; }

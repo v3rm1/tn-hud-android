@@ -9,7 +9,6 @@ package com.tokyonight.hud.live;
  */
 public final class Astro {
     public static final int SUN = -2, MOON = -1, MERCURY = 0, VENUS = 1, MARS = 2, JUPITER = 3, SATURN = 4;
-    public static final String[] PNAME = {"MERCURY", "VENUS", "MARS", "JUPITER", "SATURN"};
     static final double D2R = Math.PI / 180, R2D = 180 / Math.PI;
 
     // a, e, I, L, long.perihelion, long.node  (J2000) and rates per Julian century
@@ -150,7 +149,6 @@ public final class Astro {
         return new double[]{best, ba};
     }
 
-
     // ------------------------------------------------------------------ v20: lock-screen astronomy
 
     public static final double AU_KM = 149597870.7, C_KMS = 299792.458;
@@ -273,6 +271,7 @@ public final class Astro {
     }
 
     public static String SHOWER_CODE(int i) { return (String) SHOWERS[i][0]; }
+
     public static String SHOWER_NAME(int i) { return (String) SHOWERS[i][1]; }
     public static int SHOWER_ZHR(int i) { return (Integer) SHOWERS[i][7]; }
 

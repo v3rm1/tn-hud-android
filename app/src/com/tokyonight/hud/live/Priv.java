@@ -22,7 +22,7 @@ final class Priv {
     static final String PROC_DESC = "moe.shizuku.server.IRemoteProcess";
     static final int FIRST = IBinder.FIRST_CALL_TRANSACTION;
     // IShizukuService transaction ids (the AIDL's explicit numbers)
-    static final int T_VERSION = FIRST + 2, T_NEW_PROCESS = FIRST + 7, T_REQUEST = FIRST + 14, T_CHECK_SELF = FIRST + 15, T_ATTACH = FIRST + 17;
+    static final int T_NEW_PROCESS = FIRST + 7, T_REQUEST = FIRST + 14, T_CHECK_SELF = FIRST + 15, T_ATTACH = FIRST + 17;
     // IRemoteProcess, in declaration order
     static final int P_IN = FIRST + 1, P_WAIT = FIRST + 3, P_DESTROY = FIRST + 5;
 

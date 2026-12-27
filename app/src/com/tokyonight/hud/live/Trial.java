@@ -140,7 +140,14 @@ final class Trial {
         r.value = told == null ? "done: working it out" : told; r.right = "done";
         r.open = new Runnable() { public void run() {
             if (MetroStart.self == null || told == null) return;
-            MetroStart.self.l.glass().message("The trial", told, new String[]{"Keep the row", "Done with it"}, new Glass.Pick() { public void on(int w) { if (w == 1) { save(c, null); if (MetroStart.self != null && MetroStart.self.homeView != null) MetroStart.self.homeView.refresh(true); } } }).show();
+            MetroStart.self.l.glass().message("The trial", told, new String[]{"Keep the row", "Done with it"}, new Glass.Pick() {
+                public void on(int w) {
+                    if (w == 1) {
+                        save(c, null);
+                        if (MetroStart.self != null && MetroStart.self.homeView != null) MetroStart.self.homeView.refresh(true);
+                    }
+                }
+            }).show();
         } };
         return r;
     }

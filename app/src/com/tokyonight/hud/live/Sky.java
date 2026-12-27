@@ -68,35 +68,8 @@ final class Sky {
 
     // ================================================================ rain
     /** {start, end} of the next rain (start <= now: raining; end 0: past the two hours), peak mm/h; null: none in sight */
-    static volatile long[] rain; static volatile float rainPeak; static volatile long rainChecked;
+    static volatile long[] rain; static volatile long rainChecked;
     static volatile float[] series; static volatile long seriesAt;                // the next two hours, mm an hour every 5 min
-
-    /** the next two hours of rain as a heartbeat: flat while dry, a beat per 5 minutes of rain, as tall as it is heavy */
-    static void heartbeat(android.graphics.Canvas c, android.graphics.RectF r, int col, float dp) {
-        float[] s = series;
-        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(1.4f * dp); p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
-        float base = r.bottom - r.height() * 0.3f;
-        android.graphics.Path path = new android.graphics.Path(); path.moveTo(r.left, base);
-        boolean any = false;
-        if (s != null && s.length > 1 && System.currentTimeMillis() - rainChecked < 40 * 60000L) {
-            float sw = r.width() / s.length;
-            for (int i = 0; i < s.length; i++) {
-                float x = r.left + i * sw, v = s[i];
-                if (v < 0.25f) { path.lineTo(x + sw, base); continue; }
-                any = true;
-                float a = (float) Math.min(1, Math.sqrt(v / 8f)) * (base - r.top);   // 8 mm an hour reaches the top
-                path.lineTo(x + sw * 0.30f, base);
-                path.lineTo(x + sw * 0.38f, base + a * 0.15f);
-                path.lineTo(x + sw * 0.50f, base - a);
-                path.lineTo(x + sw * 0.60f, base + a * 0.28f);
-                path.lineTo(x + sw * 0.70f, base);
-                path.lineTo(x + sw, base);
-            }
-        } else path.lineTo(r.right, base);
-        p.setColor(any ? col : (col & 0x00FFFFFF) | 0x50000000);
-        c.drawPath(path, p);
-    }
 
     /** inside Germany (the DWD's radar and warnings, and NINA); elsewhere MET Norway's nowcast and alerts */
     static boolean germany(double lat, double lon) { return lat > 47.2 && lat < 55.1 && lon > 5.8 && lon < 15.1; }
@@ -126,7 +99,7 @@ final class Sky {
             }
             series = java.util.Arrays.copyOf(ser, sn); seriesAt = s0;
             rain = start == 0 ? null : new long[]{start, end};
-            rainPeak = peak; rainChecked = now;
+            rainChecked = now;
         } catch (Throwable ignored) { }
     }
 
@@ -152,7 +125,7 @@ final class Sky {
             }
             series = java.util.Arrays.copyOf(ser, sn); seriesAt = s0;
             rain = start == 0 ? null : new long[]{start, end};
-            rainPeak = peak; rainChecked = now;
+            rainChecked = now;
         } catch (Throwable ignored) { }
     }
 
@@ -164,23 +137,6 @@ final class Sky {
         if (r[0] <= now + 60000L) return r[1] == 0 ? "RAINING · FOR OVER AN HOUR" : "RAIN STOPS IN " + Math.max(1, (r[1] - now) / 60000) + " MIN";
         return "RAIN IN " + (r[0] - now) / 60000 + " MIN" + (r[1] == 0 ? " · FOR A WHILE" : " · ABOUT " + (r[1] - r[0]) / 60000 + " MIN");
     }
-
-    /** the rain's strength in words, by the usual bands (light under 2.5 mm an hour, heavy from 7.6): now, and the
-     *  heaviest spell ahead when it is a band stronger, e.g. "light now, moderate around 00:50" */
-    static String rainSub() {
-        float[] s = series; long t0 = seriesAt;
-        if (s == null || s.length == 0) return "";
-        long now = System.currentTimeMillis();
-        int i0 = (int) Math.max(0, Math.min(s.length - 1, (now - t0) / 300000L));
-        int pk = i0; for (int i = i0; i < s.length; i++) if (s[i] > s[pk]) pk = i;
-        String a = band(s[i0]), b = band(s[pk]);
-        String hm = Days.hm(t0 + pk * 300000L);
-        if (s[i0] < 0.25f) return b + " rain from " + hm;
-        return a + " now" + (rank(s[pk]) > rank(s[i0]) ? ", " + b + " around " + hm : "");
-    }
-
-    static int rank(float mmh) { return mmh < 2.5f ? 0 : mmh < 7.6f ? 1 : 2; }
-    static String band(float mmh) { return new String[]{"light", "moderate", "heavy"}[rank(mmh)]; }
 
     // ================================================================ warnings
     /** {title, source, severity 1..4} for where you are, most severe first */

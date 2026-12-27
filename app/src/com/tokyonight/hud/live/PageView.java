@@ -22,7 +22,14 @@ abstract class PageView extends View {
     RectF pressed;
     int contentH;
 
-    PageView(Context c) { super(c); dp = c.getResources().getDisplayMetrics().density; setBackgroundColor(0xFF000000); MetroShade.fonts(c); CanvasA11y.attach(this, (CanvasA11y.Hits) hits); q.setFontFeatureSettings("tnum"); }
+    PageView(Context c) {
+        super(c);
+        dp = c.getResources().getDisplayMetrics().density;
+        setBackgroundColor(0xFF000000);
+        MetroShade.fonts(c);
+        CanvasA11y.attach(this, (CanvasA11y.Hits) hits);
+        q.setFontFeatureSettings("tnum");
+    }
 
     /** draw from the top; returns the y it ended at */
     abstract float draw(Canvas c, float w);
@@ -92,7 +99,7 @@ abstract class PageView extends View {
         if (cardC != c) cardOn = false;
         if (foldOn && foldC != c) foldOn = false;
         if (foldOn || cardOn) y = foldEnd(y) + 16 * dp;            // the section before ends here (its card is closed), a little lower
-        cardOn = true; cardTop = y - 22 * dp; cardC = c; cardX0 = Math.max(4 * dp, m - 8 * dp); cardX1 = w - cardX0;
+        cardOn = true; cardC = c; cardX0 = Math.max(4 * dp, m - 8 * dp); cardX1 = w - cardX0;
         text(c, title, m, y, 13, Metro.ACCENT, Paint.Align.LEFT, true);
         final String pk = "fold|" + getContext().getClass().getSimpleName() + "|" + key;
         boolean shut = Prefs.of(getContext()).getBoolean(pk, false);
@@ -122,7 +129,7 @@ abstract class PageView extends View {
         return y;
     }
 
-    private boolean cardOn; private float cardTop, cardX0, cardX1; private Canvas cardC;
+    private boolean cardOn; private float cardX0, cardX1; private Canvas cardC;
 
     TextView deckTitle;                                          // the shared header's title (host() sets it)
 

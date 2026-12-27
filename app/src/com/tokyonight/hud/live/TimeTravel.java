@@ -49,7 +49,10 @@ final class TimeTravel {
         m = Pattern.compile("^(\\d{4})-(\\d{2})-(\\d{2})$").matcher(s);
         if (m.matches()) { k.set(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)) - 1, Integer.parseInt(m.group(3))); return k.getTimeInMillis(); }
         int dow0 = k.get(Calendar.DAY_OF_WEEK) - 1;
-        for (int i = 0; i < 7; i++) if (s.equals(Replay.DAYS[i]) || s.equals("last " + Replay.DAYS[i]) || s.equals("on " + Replay.DAYS[i])) { int back = (dow0 - i + 7) % 7; return today - (back == 0 ? 7 : back) * day; }
+        for (int i = 0; i < 7; i++) if (s.equals(Replay.DAYS[i]) || s.equals("last " + Replay.DAYS[i]) || s.equals("on " + Replay.DAYS[i])) {
+            int back = (dow0 - i + 7) % 7;
+            return today - (back == 0 ? 7 : back) * day;
+        }
         m = Pattern.compile("^(?:the )?(\\d{1,2})(?:st|nd|rd|th)?(?: of)? ([a-z]{3})[a-z]*(?: (\\d{4}))?$").matcher(s);
         Matcher m2 = Pattern.compile("^([a-z]{3})[a-z]* (\\d{1,2})(?:st|nd|rd|th)?(?:,? (\\d{4}))?$").matcher(s);
         int d = -1, mo = -1, y = k.get(Calendar.YEAR); String yy = null;
@@ -80,7 +83,11 @@ final class TimeTravel {
         return null;
     }
 
-    static String date(long t) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(t); return String.format(Locale.US, "%04d-%02d-%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH)); }
+    static String date(long t) {
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(t);
+        return String.format(Locale.US, "%04d-%02d-%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH));
+    }
 
     /** the shell command: the file as it was at the end of that day, or what changed in phone/ (or one file) since the start of it */
     static String command(String root, Q q) {

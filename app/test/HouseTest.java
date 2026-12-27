@@ -154,7 +154,6 @@ public class HouseTest {
             ok(dd.has("Hello") && !dd.has("helo"), "has");
         }
         ok(Dict.cased("hello", "He").equals("Hello") && Dict.cased("hello", "HE").equals("HELLO") && Dict.cased("hello", "he").equals("hello") && Dict.cased("hello", "H").equals("Hello"), "cased");
-        ok(Dict.lastWord("see you ").equals("you") && Dict.lastWord("zażółć gęślą ").equals("gęślą") && Dict.lastWord("Hello, ").isEmpty() && Dict.lastWord("12 ").isEmpty(), "last word");
         {   // Emoji: the tabs and the recent list
             boolean allOk = true;
             for (int i = 1; i <= 7; i++) { java.util.ArrayList<String> el = Emoji.tab(i); java.util.HashSet<String> eu = new java.util.HashSet<String>(el); if (el.size() < 20 || eu.size() != el.size()) allOk = false; }
@@ -755,9 +754,8 @@ public class HouseTest {
             ScheduleRule.Rule sr1 = ScheduleRule.parse("Deep work|540|690|focus|12345|1");
             ok(sr1 != null && ScheduleRule.matches(sr1, 1, 600) && !ScheduleRule.matches(sr1, 6, 600), "ScheduleRule match");
             ok("BUSY".equals(LockHome.maskRow("next", "Dentist", true)) && "LOCKED MESSAGES".equals(LockHome.maskRow("chats", "Anna: hi", true)) && "Dentist".equals(LockHome.maskRow("next", "Dentist", false)), "LockHome maskRow");
-            ok(HudFrame.viewCol(HomeViews.FOCUS) == HomeData.VIOLET && HudFrame.cmdChipCol("claude hi") == HomeData.VIOLET && HudFrame.cmdChipCol("slots") == HomeData.ORANGE, "HudFrame hues");
             ok(CalColor.nearest(0xFF88CC44) == HomeData.GREEN && CalColor.nearest(0xFF4477EE) == HomeData.BLUE && CalColor.nearest(0) == HomeData.ORANGE, "CalColor nearest");
-            ok(HudFrame.groupCol(0) == HomeData.GREEN && HudFrame.isMissedCall("com.android.dialer", "Missed call", "Anna"), "HudFrame group/missed");
+            ok(HudFrame.isMissedCall("com.android.dialer", "Missed call", "Anna"), "HudFrame missed");
             ok("Seckenheimer Str. 12".equals(NoteExtract.findAddress("Meet at Seckenheimer Str. 12 tonight")) || NoteExtract.findAddress("Meet at Hauptstraße 42") != null, "NoteExtract addr");
             ok(VolumeRail.displayPct5(1, 15) == 5 && VolumeRail.displayPct5(2, 15) == 15 && VolumeRail.nextIndex(10, 100, 1) == 15, "VolumeRail 5% steps");
             java.util.TimeZone tz0 = java.util.TimeZone.getDefault();
@@ -788,7 +786,6 @@ public class HouseTest {
             ok(AwakeTimer.parseMinutes("15m") == 15 && AwakeTimer.parseMinutes("") == 10 && AwakeTimer.parseMinutes("bad") == -1, "AwakeTimer parseMinutes");
             ok(SleepFade.fadeVol(10, 60000L) == 5 && SleepFade.fadeVol(10, 180000L) == 10 && SleepFade.fadeVol(10, 0L) == 0, "SleepFade fadeVol");
             ok(NetInfo.format("1.2.3.4", "Frankfurt", "DE", "Mullvad", "39351", 42).contains("1.2.3.4") && NetInfo.format("1.2.3.4", "Frankfurt", "DE", "Mullvad", "39351", 42).contains("AS39351"), "NetInfo format");
-            ok("LDAC \u00b7 96 kHz".equals(BtSheet.parseCodec("mCodecType = CODEC_TYPE_LDAC\nmSampleRate = 96000")), "BtSheet parseCodec");
             ok(EventSheet.isVenueChange("Office A", "Cafe B") && !EventSheet.isVenueChange("https://meet.google.com/x", "Office A"), "EventSheet isVenueChange");
             String[] ml = LinkExtract.find("Notion", "Click https://www.notion.so/login/magic?token=abc123");
             ok(ml != null && "SIGN IN".equals(ml[0]), "LinkExtract magic link");

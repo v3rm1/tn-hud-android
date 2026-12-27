@@ -82,7 +82,10 @@ final class Report {
         if (u < 0) return null;
         AppPower.refresh(c);
         String top = null; float tv = 0;
-        for (java.util.Map.Entry<String, Float> e : AppPower.pct.entrySet()) if (e.getValue() > tv && !e.getKey().startsWith("com.android.") && !e.getKey().equals("android")) { tv = e.getValue(); top = e.getKey(); }
+        for (java.util.Map.Entry<String, Float> e : AppPower.pct.entrySet()) if (e.getValue() > tv && !e.getKey().startsWith("com.android.") && !e.getKey().equals("android")) {
+            tv = e.getValue();
+            top = e.getKey();
+        }
         String app = null;
         if (top != null && tv >= 3) try { app = String.valueOf(c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(top, 0))); } catch (Throwable ignored) { }
         boolean today = Day.sameDay(u, 0);

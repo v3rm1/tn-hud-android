@@ -20,7 +20,10 @@ final class Typed {
     }
 
     /** commands that open a sheet over the home: Ask steps aside first */
-    static boolean onHome(String q) { String w = q.trim().toLowerCase(Locale.ROOT); return w.equals("focus") || w.equals("power") || w.equals("mode") || w.equals("pad") || w.equals("scratch") || w.equals("snapshot"); }
+    static boolean onHome(String q) {
+        String w = q.trim().toLowerCase(Locale.ROOT);
+        return w.equals("focus") || w.equals("power") || w.equals("mode") || w.equals("pad") || w.equals("scratch") || w.equals("snapshot");
+    }
 
     /** true when the line was a command; the answer comes through out, at once or a moment later */
     static boolean run(final Context c, final String q, final Out out) {
@@ -30,7 +33,13 @@ final class Typed {
         if (DockPipe.runAsync(ms, first, pipe == null ? null : pipe[1], out)) return true;
         if (pipe == null && q.toLowerCase(Locale.ROOT).startsWith("mix ")) {
             final String mood = q.substring(4).trim(); out.say("mixing\u2026", false);
-            Bg.thread(new Runnable() { public void run() { String r; try { r = Mix.make(c, mood); } catch (Throwable t) { r = null; } out.say(r == null ? "No mix: it needs your music library and the model running." : r, true); } }, "tnhud-typed-mix").start();
+            Bg.thread(new Runnable() {
+                public void run() {
+                    String r;
+                    try { r = Mix.make(c, mood); } catch (Throwable t) { r = null; }
+                    out.say(r == null ? "No mix: it needs your music library and the model running." : r, true);
+                }
+            }, "tnhud-typed-mix").start();
             return true;
         }
         String a = HomeOne.command(ms, first); if (a == null || a.startsWith("Usage")) return false;

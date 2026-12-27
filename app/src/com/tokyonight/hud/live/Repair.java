@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 
 import java.util.ArrayList;
-import java.util.Locale;
 
 /**
  * "Fix it": looks over what TN-HUD depends on (notification access, accessibility, usage access, calendar and location, Termux and
@@ -37,7 +36,12 @@ final class Repair {
 
     static void run(final Context c, Extra.Out o) {
         boolean listener = false, access = ShadeService.instance != null, usage = false, cal, loc;
-        try { String en = android.provider.Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners"); listener = en != null && en.contains(c.getPackageName()); } catch (Throwable e) { listener = false; }
+        try {
+            String en = android.provider.Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+            listener = en != null && en.contains(c.getPackageName());
+        } catch (Throwable e) {
+            listener = false;
+        }
         try {
             android.app.AppOpsManager ao = (android.app.AppOpsManager) c.getSystemService(Context.APP_OPS_SERVICE);
             usage = ao != null && ao.checkOpNoThrow("android:get_usage_stats", android.os.Process.myUid(), c.getPackageName()) == android.app.AppOpsManager.MODE_ALLOWED;

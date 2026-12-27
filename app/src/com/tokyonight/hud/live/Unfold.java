@@ -126,7 +126,14 @@ final class Unfold {
             }
             RectF r = between(f.at, getWidth(), getHeight(), q);
             p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawRect(r, p);
-            if (q < 1) { p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(1.8f * dp); p.setColor(f.col); c.drawLine(r.left, r.top, r.right, r.top, p); c.drawLine(r.left, r.bottom, r.right, r.bottom, p); }      // two lines part, the page between them
+            // two lines part, the page between them
+            if (q < 1) {
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeWidth(1.8f * dp);
+                p.setColor(f.col);
+                c.drawLine(r.left, r.top, r.right, r.top, p);
+                c.drawLine(r.left, r.bottom, r.right, r.bottom, p);
+            }
             // the name goes to where a page has its title, the value under it and out
             float lx = f.at.left + 16 * dp + 4 * dp * q, ly = f.at.top + 24 * dp + (96 * dp - f.at.top - 24 * dp) * q;
             c.save(); c.clipRect(r);

@@ -67,7 +67,11 @@ public class RewindAct extends Activity {
             float bx = m;
             for (int i = 0; i < RANGES.length; i++) {
                 final int k = i;
-                bx = (i == range ? solid(c, RANGES[i], bx, y, new Runnable() { public void run() { range = k; } }) : button(c, RANGES[i], bx, y, Metro.DIM, new Runnable() { public void run() { range = k; } })) + 6 * dp;
+                bx = (i == range ? solid(c, RANGES[i], bx, y, new Runnable() {
+                    public void run() { range = k; }
+                }) : button(c, RANGES[i], bx, y, Metro.DIM, new Runnable() {
+                    public void run() { range = k; }
+                })) + 6 * dp;
             }
             y += 34 * dp;
             if (plays.isEmpty()) {

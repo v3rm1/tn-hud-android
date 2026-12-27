@@ -143,13 +143,30 @@ public class ShadeService extends AccessibilityService {
                 // most of TN-HUD's main-thread CPU and made frames late; what shows a card stays here
                 minuteH().post(new Runnable() { public void run() {
                 Cost.run(cx, "quiet routines", new Runnable() { public void run() { Habits.routineTick(cx); } });
-                Cost.run(cx, "paths and climbing", new Runnable() { public void run() { Tracker.tick(cx, minuteH()); TurnBack.tick(cx); AutoFlight.tick(cx); Below.flight(cx); Signal.tick(cx); if (((android.os.PowerManager) cx.getSystemService(POWER_SERVICE)).isInteractive()) Rooms.tick(cx); } });
+                Cost.run(cx, "paths and climbing", new Runnable() {
+                    public void run() {
+                        Tracker.tick(cx, minuteH());
+                        TurnBack.tick(cx);
+                        AutoFlight.tick(cx);
+                        Below.flight(cx);
+                        Signal.tick(cx);
+                        if (((android.os.PowerManager) cx.getSystemService(POWER_SERVICE)).isInteractive()) Rooms.tick(cx);
+                    }
+                });
                 Cost.run(cx, "self-healing", new Runnable() { public void run() { Care.heal(cx); } });
                 try { LastUntil.tick(cx); } catch (Throwable e) { Incidents.fail(cx, "last until", e); }
                 Cost.run(cx, "signal", new Runnable() { public void run() { Senses.signal(cx); } });
                 Cost.run(cx, "rain, warnings, planes", new Runnable() { public void run() { Sky.tick(cx); } });
                 Cost.run(cx, "daylight, floors, rhythm", new Runnable() { public void run() { Body.tick(cx); } });
-                Cost.run(cx, "explorer, stories, gigs", new Runnable() { public void run() { Explore.tick(cx); Geotag.log(cx); Stories.tick(cx); Season.tick(cx); if (System.currentTimeMillis() / 60000 % 10 == 0) Gigs.tick(cx); } });
+                Cost.run(cx, "explorer, stories, gigs", new Runnable() {
+                    public void run() {
+                        Explore.tick(cx);
+                        Geotag.log(cx);
+                        Stories.tick(cx);
+                        Season.tick(cx);
+                        if (System.currentTimeMillis() / 60000 % 10 == 0) Gigs.tick(cx);
+                    }
+                });
                 Cost.run(cx, "places", new Runnable() { public void run() { Life.dwell(cx); } });
                 Cost.run(cx, "commute", new Runnable() { public void run() { Commute.tick(cx); LeaveBy.tick(cx); LiveUp.tick(cx); Smart.tick(cx); Extra.tick(cx); } });
                 if (System.currentTimeMillis() / 60000 % 5 == 2) Cost.run(cx, "arrivals", new Runnable() { public void run() { Places.track(cx); } });   // arrivals without start on screen
@@ -285,41 +302,85 @@ OverThread.open(this);
     HudToast hudToast;
     final java.util.HashMap<String, Object[]> popData = new java.util.HashMap<String, Object[]>();   // key -> {PendingIntent, clearable}
 
-    private final java.util.ArrayList<Intent> popNext = new java.util.ArrayList<Intent>(); private final java.util.HashMap<String, Long> popQuiet = new java.util.HashMap<String, Long>();      // waiting for the one that shows; swiped up: quiet for a minute
+    // waiting for the one that shows; swiped up: quiet for a minute
+    private final java.util.ArrayList<Intent> popNext = new java.util.ArrayList<Intent>();
+    private final java.util.HashMap<String, Long> popQuiet = new java.util.HashMap<String, Long>();
     private static final java.util.HashSet<String> MUST = new java.util.HashSet<String>(java.util.Arrays.asList("alarm", "reminder", "event", "call", "missed_call", "navigation"));      // what isn't held back as noise
     static final long POP_LEAST = 2500;
 
     void pop(Intent i) {
         if (!popsActive(this) || win != null || panelUp) return; String key = i.getStringExtra("key"), pkg = i.getStringExtra("pkg"), cat = i.getStringExtra("cat"); if (key == null) return;
-        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE); android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (pm != null && !pm.isInteractive()) return; boolean locked = km != null && km.isKeyguardLocked(); if (locked) { String f = front(); if (f == null || f.equals("com.android.systemui") || f.equals(getPackageName())) return; i.putExtra("locked", true); }      // the lock screen has its own; an app over it (the camera, a map) has not
-        if (fullscreen && !sp.getBoolean("popFull", true)) return; boolean own = key.startsWith("tnhud:"), must = cat != null && MUST.contains(cat) || i.getBooleanExtra("stays", false) || getPackageName().equals(pkg);
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        // the lock screen has its own; an app over it (the camera, a map) has not
+        if (pm != null && !pm.isInteractive()) return;
+        boolean locked = km != null && km.isKeyguardLocked();
+        if (locked) {
+            String f = front();
+            if (f == null || f.equals("com.android.systemui") || f.equals(getPackageName())) return;
+            i.putExtra("locked", true);
+        }
+        if (fullscreen && !sp.getBoolean("popFull", true)) return;
+        boolean own = key.startsWith("tnhud:"), must = cat != null && MUST.contains(cat) || i.getBooleanExtra("stays", false) || getPackageName().equals(pkg);
         if (!must && !own && AppRules.now.has(AppRules.HUSH) && !fgPkg.equals(pkg)) return;   // the app in front wants no pop-ups over it: they are in the panel
         Long q = popQuiet.get(pkg); if (q != null && q > System.currentTimeMillis() && !must) return;
         if (Learn.muted(this, pkg) || sp.getBoolean("lnNq_" + pkg, false) || !must && Learn.quietSender(this, pkg)) return;          // you nearly always swipe these away: no pop-up
         if (!must && Flow.hold(this, i)) return;                    // busy: it waits for the next break
         if (!must && !i.getBooleanExtra("reply", false) && !own && Prefs.of(this).getBoolean("lnNoteLearn", true) && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
         for (int k = popNext.size() - 1; k >= 0; k--) if (key.equals(popNext.get(k).getStringExtra("key"))) popNext.remove(k);
-        if (popView != null && !popView.key.equals(key) && (popView.rings || popView.stays || popView.big || popView.busy || popView.shownFor() < POP_LEAST)) { popNext.add(i); if (popNext.size() > 4) popNext.remove(0); hh.removeCallbacks(popTurn); if (!popView.rings) hh.postDelayed(popTurn, POP_LEAST); return; }
+        if (popView != null && !popView.key.equals(key) && (popView.rings || popView.stays || popView.big || popView.busy || popView.shownFor() < POP_LEAST)) {
+            popNext.add(i);
+            if (popNext.size() > 4) popNext.remove(0);
+            hh.removeCallbacks(popTurn);
+            if (!popView.rings) hh.postDelayed(popTurn, POP_LEAST);
+            return;
+        }
         popShow(i);
     }
     /** the next one's turn: the one that shows had its time */
     private final Runnable popTurn = new Runnable() { public void run() {
         if (popView != null && (popView.rings || popView.stays || popView.big || popView.busy)) return;      // it comes when that one goes (gone)
-        while (!popNext.isEmpty()) { Intent i = popNext.remove(0); String k = i.getStringExtra("key"); if (!k.startsWith("tnhud:") && Options.index(k) < 0) continue; popShow(i); if (!popNext.isEmpty()) hh.postDelayed(this, POP_LEAST); return; }
+        while (!popNext.isEmpty()) {
+            Intent i = popNext.remove(0);
+            String k = i.getStringExtra("key");
+            if (!k.startsWith("tnhud:") && Options.index(k) < 0) continue;
+            popShow(i);
+            if (!popNext.isEmpty()) hh.postDelayed(this, POP_LEAST);
+            return;
+        }
     } };
 
     private void popShow(Intent i) {
-        final String key = i.getStringExtra("key"), pkg = i.getStringExtra("pkg"); boolean locked = i.getBooleanExtra("locked", false); int at = Options.index(key); String[] smart = i.getStringArrayExtra("smart"); if (smart != null && smart.length > 0) Moments.popSmart.put(key, smart); else Moments.popSmart.remove(key);
-        String title = i.getStringExtra("title"), text = i.getStringExtra("text"); if (locked) { title = at < 0 ? i.getStringExtra("app") : Link.lockTitle(this, at); text = at < 0 ? "" : Link.lockText(this, at); }
+        final String key = i.getStringExtra("key"), pkg = i.getStringExtra("pkg");
+        boolean locked = i.getBooleanExtra("locked", false);
+        int at = Options.index(key);
+        String[] smart = i.getStringArrayExtra("smart");
+        if (smart != null && smart.length > 0) Moments.popSmart.put(key, smart);
+        else Moments.popSmart.remove(key);
+        String title = i.getStringExtra("title"), text = i.getStringExtra("text");
+        if (locked) { title = at < 0 ? i.getStringExtra("app") : Link.lockTitle(this, at); text = at < 0 ? "" : Link.lockText(this, at); }
         if (i.hasExtra("prog")) text = (text == null || text.isEmpty() ? "" : text + ", ") + i.getIntExtra("prog", 0) + " %";
-        final ShardView s = new ShardView(this, popHost, key, i.getStringExtra("app"), title, text, i.getLongExtra("when", System.currentTimeMillis())); s.col = ShardView.appColour(this, pkg); s.stays = i.getBooleanExtra("stays", false); s.sealed = locked; boolean clears = i.getBooleanExtra("clear", true);
+        final ShardView s = new ShardView(this, popHost, key, i.getStringExtra("app"), title, text, i.getLongExtra("when", System.currentTimeMillis()));
+        s.col = ShardView.appColour(this, pkg);
+        s.stays = i.getBooleanExtra("stays", false);
+        s.sealed = locked;
+        boolean clears = i.getBooleanExtra("clear", true);
         if (!locked) {
-            String full = i.getStringExtra("full"); if (full != null && full.trim().length() > s.body.length() && !i.hasExtra("prog")) s.full = full.replace('\n', ' ').trim(); byte[] pic = i.getByteArrayExtra("pic"); if (pic != null) s.pic = android.graphics.BitmapFactory.decodeByteArray(pic, 0, pic.length);
-            s.own = i.getStringArrayExtra("actT"); android.os.Parcelable[] a = i.getParcelableArrayExtra("actI"); if (s.own != null && a != null && a.length == s.own.length) { s.its = new android.app.PendingIntent[a.length]; for (int k = 0; k < a.length; k++) s.its[k] = a[k] instanceof android.app.PendingIntent ? (android.app.PendingIntent) a[k] : null; } else s.own = null;
+            String full = i.getStringExtra("full");
+            if (full != null && full.trim().length() > s.body.length() && !i.hasExtra("prog")) s.full = full.replace('\n', ' ').trim();
+            byte[] pic = i.getByteArrayExtra("pic");
+            if (pic != null) s.pic = android.graphics.BitmapFactory.decodeByteArray(pic, 0, pic.length);
+            s.own = i.getStringArrayExtra("actT");
+            android.os.Parcelable[] a = i.getParcelableArrayExtra("actI");
+            if (s.own != null && a != null && a.length == s.own.length) {
+                s.its = new android.app.PendingIntent[a.length];
+                for (int k = 0; k < a.length; k++) s.its[k] = a[k] instanceof android.app.PendingIntent ? (android.app.PendingIntent) a[k] : null;
+            } else s.own = null;
             s.message(new Runnable() { public void run() { popAnswer(s); } }, i.getBooleanExtra("reply", false), clears && !key.startsWith("tnhud:"));
         }
-        if (!pop(s, new Object[]{i.getParcelableExtra("intent"), i.hasExtra("auto") ? i.getBooleanExtra("auto", false) && clears : clears, pkg, i.getStringExtra("channel")})) return; Feel.pop(this, pkg); if (locked) return;
+        if (!pop(s, new Object[]{i.getParcelableExtra("intent"), i.hasExtra("auto") ? i.getBooleanExtra("auto", false) && clears : clears, pkg, i.getStringExtra("channel")})) return;
+        Feel.pop(this, pkg);
+        if (locked) return;
         if (Prefs.bool(sp, "tkEdgePulse", false)) {
             if (edgePulse == null) edgePulse = new EdgePulse(this, wm);
             int c0 = MetroIcons.app(this, i.getStringExtra("pkg"));
@@ -328,29 +389,110 @@ OverThread.open(this);
 
     /** under the status bar, as wide as the screen; data: what a tap opens, whether that clears it, its app and channel. False when it can't be shown */
     boolean pop(ShardView s, Object[] data) {
-        final ShardView was = popView; boolean same = was != null && was.key.equals(s.key); popData.clear(); popData.put(s.key, data); popView = s; if (was != null) { popClose(); try { wm.removeView(was); } catch (IllegalArgumentException e) { Incidents.fail(this, "pop-up", e); } }
+        final ShardView was = popView;
+        boolean same = was != null && was.key.equals(s.key);
+        popData.clear();
+        popData.put(s.key, data);
+        popView = s;
+        if (was != null) { popClose(); try { wm.removeView(was); } catch (IllegalArgumentException e) { Incidents.fail(this, "pop-up", e); } }
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, s.heightPx(), TYPE_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | (s.rings ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0), PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START; lp.y = fullscreen ? 0 : statusBarHeight(); coverBars(lp); s.setLayoutParams(lp);
-        try { wm.addView(s, lp); } catch (RuntimeException e) { popView = null; Incidents.fail(this, "pop-up", e); return false; } if (same) s.stay(s.life()); else s.drop(); hh.removeCallbacks(popWatch); hh.postDelayed(popWatch, 1500); return true;
+        try { wm.addView(s, lp); } catch (RuntimeException e) { popView = null; Incidents.fail(this, "pop-up", e); return false; }
+        if (same) s.stay(s.life());
+        else s.drop();
+        hh.removeCallbacks(popWatch);
+        hh.postDelayed(popWatch, 1500);
+        return true;
     }
     /** its notification changed or went (read on the watch, taken back by its app): so does the pop-up */
-    private final Runnable popWatch = new Runnable() { public void run() { ShardView s = popView; if (s == null || s.rings || s.key.startsWith("tnhud:") || s.busy) return; int i = Options.index(s.key); if (i < 0 && Link.live()) s.leave(0, -1); else if (i >= 0 && !popData.isEmpty() && s.shownFor() > 1200 && !s.sealed) { int pc = i < Link.nProg.length ? Link.nProg[i] : -1; String x = Moments.str(Link.nText, i); s.update(Moments.str(Link.nTitle, i), pc < 0 ? x : (x.isEmpty() ? "" : x + ", ") + Math.round(pc / 10f) + " %"); } } };
+    private final Runnable popWatch = new Runnable() {
+        public void run() {
+            ShardView s = popView;
+            if (s == null || s.rings || s.key.startsWith("tnhud:") || s.busy) return;
+            int i = Options.index(s.key);
+            if (i < 0 && Link.live()) s.leave(0, -1);
+            else if (i >= 0 && !popData.isEmpty() && s.shownFor() > 1200 && !s.sealed) {
+                int pc = i < Link.nProg.length ? Link.nProg[i] : -1;
+                String x = Moments.str(Link.nText, i);
+                s.update(Moments.str(Link.nTitle, i), pc < 0 ? x : (x.isEmpty() ? "" : x + ", ") + Math.round(pc / 10f) + " %");
+            }
+        }
+    };
 
     // ---- an answer typed right under the pop-up
     private View popField;
-    private void popClose() { if (popField == null) return; View f = popField; popField = null; if (popView != null) popView.busy = false; try { wm.removeView(f); } catch (IllegalArgumentException e) { Incidents.fail(this, "pop-up answer", e); } }
+    private void popClose() {
+        if (popField == null) return;
+        View f = popField;
+        popField = null;
+        if (popView != null) popView.busy = false;
+        try { wm.removeView(f); } catch (IllegalArgumentException e) { Incidents.fail(this, "pop-up answer", e); }
+    }
     void popAnswer(final ShardView s) {
-        if (popView != s || popField != null) return; s.busy = true; s.stay(0); final android.content.Context t = new android.view.ContextThemeWrapper(this, android.R.style.Theme_Material); final android.widget.EditText e = new android.widget.EditText(t);
-        final android.widget.LinearLayout r = new android.widget.LinearLayout(t) { @Override public boolean dispatchKeyEvent(KeyEvent k) { if (k.getKeyCode() == KeyEvent.KEYCODE_BACK) { if (k.getAction() == KeyEvent.ACTION_UP) { popClose(); s.stay(4000); } return true; } return super.dispatchKeyEvent(k); } };
-        r.setBackgroundColor(0xFF000000); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(Math.round((6 + Threaded.ROOM + Threaded.TIME) * dp), 0, Math.round(16 * dp), Math.round(10 * dp)); e.setTypeface(MetroShade.regular); e.setTextColor(Metro.TEXT); e.setHintTextColor(Metro.DIM); e.setTextSize(16); e.setHint("reply to " + s.title); e.setText(ShadeExtras.getDraft(s.key)); e.setSelection(e.length()); e.setMaxLines(4); e.setBackground(new Motion.Rule(s.col, Math.max(1, Math.round(dp))));
-        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT); e.setHorizontallyScrolling(false); e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        final Runnable send = new Runnable() { public void run() { String a = e.getText().toString().trim(); if (a.isEmpty()) return; Link.reply(ShadeService.this, s.key, a); ShadeExtras.clearDraft(s.key); MetroFx.pattern(ShadeService.this, MetroFx.SENT); popClose(); s.leave(0, -1); } };
-        e.addTextChangedListener(new android.text.TextWatcher() { public void beforeTextChanged(CharSequence x, int a, int b, int n) { } public void onTextChanged(CharSequence x, int a, int b, int n) { } public void afterTextChanged(android.text.Editable x) { ShadeExtras.saveDraft(s.key, x.toString()); } });
-        e.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() { public boolean onEditorAction(android.widget.TextView v, int id, KeyEvent k) { send.run(); return true; } }); r.addView(e, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        android.widget.TextView go = new android.widget.TextView(t); go.setText("send"); go.setTypeface(MetroShade.regular); go.setTextColor(s.col); go.setTextSize(16); go.setGravity(Gravity.CENTER); go.setPadding(Math.round(18 * dp), 0, 0, 0); go.setMinHeight(Math.round(48 * dp)); go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { send.run(); } }); r.addView(go);
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, TYPE_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT); lp.gravity = Gravity.TOP | Gravity.START; lp.y = (fullscreen ? 0 : statusBarHeight()) + s.heightPx() - Math.round(14 * dp); lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING; coverBars(lp);
-        try { wm.addView(r, lp); popField = r; } catch (RuntimeException x) { s.busy = false; Incidents.fail(this, "pop-up answer", x); return; } App.backOn(r, new Runnable() { public void run() { popClose(); s.stay(4000); } });
+        if (popView != s || popField != null) return;
+        s.busy = true;
+        s.stay(0);
+        final android.content.Context t = new android.view.ContextThemeWrapper(this, android.R.style.Theme_Material);
+        final android.widget.EditText e = new android.widget.EditText(t);
+        final android.widget.LinearLayout r = new android.widget.LinearLayout(t) {
+            @Override public boolean dispatchKeyEvent(KeyEvent k) {
+                if (k.getKeyCode() == KeyEvent.KEYCODE_BACK) { if (k.getAction() == KeyEvent.ACTION_UP) { popClose(); s.stay(4000); } return true; }
+                return super.dispatchKeyEvent(k);
+            }
+        };
+        r.setBackgroundColor(0xFF000000);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Math.round((6 + Threaded.ROOM + Threaded.TIME) * dp), 0, Math.round(16 * dp), Math.round(10 * dp));
+        e.setTypeface(MetroShade.regular);
+        e.setTextColor(Metro.TEXT);
+        e.setHintTextColor(Metro.DIM);
+        e.setTextSize(16);
+        e.setHint("reply to " + s.title);
+        e.setText(ShadeExtras.getDraft(s.key));
+        e.setSelection(e.length());
+        e.setMaxLines(4);
+        e.setBackground(new Motion.Rule(s.col, Math.max(1, Math.round(dp))));
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
+        e.setHorizontallyScrolling(false);
+        e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        final Runnable send = new Runnable() {
+            public void run() {
+                String a = e.getText().toString().trim();
+                if (a.isEmpty()) return;
+                Link.reply(ShadeService.this, s.key, a);
+                ShadeExtras.clearDraft(s.key);
+                MetroFx.pattern(ShadeService.this, MetroFx.SENT);
+                popClose();
+                s.leave(0, -1);
+            }
+        };
+        e.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence x, int a, int b, int n) { }
+            public void onTextChanged(CharSequence x, int a, int b, int n) { }
+            public void afterTextChanged(android.text.Editable x) { ShadeExtras.saveDraft(s.key, x.toString()); }
+        });
+        e.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
+            public boolean onEditorAction(android.widget.TextView v, int id, KeyEvent k) { send.run(); return true; }
+        });
+        r.addView(e, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        android.widget.TextView go = new android.widget.TextView(t);
+        go.setText("send");
+        go.setTypeface(MetroShade.regular);
+        go.setTextColor(s.col);
+        go.setTextSize(16);
+        go.setGravity(Gravity.CENTER);
+        go.setPadding(Math.round(18 * dp), 0, 0, 0);
+        go.setMinHeight(Math.round(48 * dp));
+        go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { send.run(); } });
+        r.addView(go);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, TYPE_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.y = (fullscreen ? 0 : statusBarHeight()) + s.heightPx() - Math.round(14 * dp);
+        lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
+        coverBars(lp);
+        try { wm.addView(r, lp); popField = r; } catch (RuntimeException x) { s.busy = false; Incidents.fail(this, "pop-up answer", x); return; }
+        App.backOn(r, new Runnable() { public void run() { popClose(); s.stay(4000); } });
         e.post(new Runnable() { public void run() { e.requestFocus(); ((android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(e, 0); } });
     }
 
@@ -375,15 +517,38 @@ OverThread.open(this);
     final ShardView.Host popHost = new ShardView.Host() {
         public void open(ShardView s) {
             Object[] o = popData.get(s.key); if (o == null) return;
-            try { Shade.open(ShadeService.this, (String) o[2], (Boolean) o[1], (android.app.PendingIntent) o[0]); Learn.noteOpen(ShadeService.this, (String) o[2], System.currentTimeMillis()); if ((Boolean) o[1]) Link.send(ShadeService.this, "dismiss", s.key, 0); } catch (Exception e) { Incidents.fail(ShadeService.this, "pop-up open", e); }
+            try {
+                Shade.open(ShadeService.this, (String) o[2], (Boolean) o[1], (android.app.PendingIntent) o[0]);
+                Learn.noteOpen(ShadeService.this, (String) o[2], System.currentTimeMillis());
+                if ((Boolean) o[1]) Link.send(ShadeService.this, "dismiss", s.key, 0);
+            } catch (Exception e) {
+                Incidents.fail(ShadeService.this, "pop-up open", e);
+            }
         }
         public void clear(ShardView s) { if (!s.key.startsWith("tnhud:")) Link.send(ShadeService.this, "dismiss", s.key, 0); }
-        public void grow(ShardView s) { if (popView != s) return; WindowManager.LayoutParams lp = (WindowManager.LayoutParams) s.getLayoutParams(); lp.height = s.heightPx(); try { wm.updateViewLayout(s, lp); } catch (IllegalArgumentException e) { Incidents.fail(ShadeService.this, "pop-up", e); } }
+        public void grow(ShardView s) {
+            if (popView != s) return;
+            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) s.getLayoutParams();
+            lp.height = s.heightPx();
+            try { wm.updateViewLayout(s, lp); } catch (IllegalArgumentException e) { Incidents.fail(ShadeService.this, "pop-up", e); }
+        }
         public void away(ShardView s) { Object[] o = popData.get(s.key); if (o != null && o[2] != null) popQuiet.put((String) o[2], System.currentTimeMillis() + 60000L); }
         public void settings(ShardView s) {
-            Object[] o = popData.get(s.key); if (o == null || o[2] == null) return; boolean ch = o.length > 3 && o[3] != null; Intent i = new Intent(ch ? android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS : android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, (String) o[2]); if (ch) i.putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, (String) o[3]); Options.go(ShadeService.this, i);
+            Object[] o = popData.get(s.key);
+            if (o == null || o[2] == null) return;
+            boolean ch = o.length > 3 && o[3] != null;
+            Intent i = new Intent(ch ? android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS : android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, (String) o[2]);
+            if (ch) i.putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, (String) o[3]);
+            Options.go(ShadeService.this, i);
         }
-        public void gone(ShardView s) { if (popView != s) return; popClose(); popView = null; try { wm.removeView(s); } catch (IllegalArgumentException e) { Incidents.fail(ShadeService.this, "pop-up", e); } hh.removeCallbacks(popTurn); hh.postDelayed(popTurn, 150); }
+        public void gone(ShardView s) {
+            if (popView != s) return;
+            popClose();
+            popView = null;
+            try { wm.removeView(s); } catch (IllegalArgumentException e) { Incidents.fail(ShadeService.this, "pop-up", e); }
+            hh.removeCallbacks(popTurn);
+            hh.postDelayed(popTurn, 150);
+        }
     };
 
 
@@ -448,17 +613,54 @@ OverThread.open(this);
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
             try {                                                  // lock views and how they end (Glances)
-                if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Glances.unlocked(ShadeService.this); Vault.sync(ShadeService.this); MetroFx.cue(ShadeService.this, MetroFx.UNLOCK); }   // and the vault: what changed on the Mac
+                // and the vault: what changed on the Mac
+                if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) {
+                    Glances.unlocked(ShadeService.this);
+                    Vault.sync(ShadeService.this);
+                    MetroFx.cue(ShadeService.this, MetroFx.UNLOCK);
+                }
                 else if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) Glances.off(ShadeService.this);
                 else if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
                     android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
                     if (km != null && km.isKeyguardLocked()) Glances.on(ShadeService.this);
                 }
             } catch (Throwable ignored) { }
-            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Ask.screenOn(true); Carry.sync(); MetroLock.markSeen(ShadeService.this); MetroLock.lockView = -1; MetroLock.peekRow = null; Incidents.log(ShadeService.this, "UNLOCK", ""); Day.unlocked(ShadeService.this); FocusTimer.unlocked(ShadeService.this); Rooms.unlocked(ShadeService.this); }   // the morning briefing starts at the first unlock
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { Ask.screenOff(); Carry.sync(); layersOffUntil = 0; Learn.screen(ShadeService.this, false); Senses.stopPocket(ShadeService.this); timeTouch(true); }
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { screenBack = true; Ask.screenOn(false); timeTouch(false); Senses.startPocket(ShadeService.this); Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0)); Learn.screen(ShadeService.this, true); }   // next wake: the layers are back
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { Priv.reapply(ShadeService.this); Debloat.afterUpdate(ShadeService.this); Situ.flushSteps(ShadeService.this); Places.loud(ShadeService.this); }   // SystemUI may have dropped the takeovers; batched steps arrive
+            // the morning briefing starts at the first unlock
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) {
+                Ask.screenOn(true);
+                Carry.sync();
+                MetroLock.markSeen(ShadeService.this);
+                MetroLock.lockView = -1;
+                MetroLock.peekRow = null;
+                Incidents.log(ShadeService.this, "UNLOCK", "");
+                Day.unlocked(ShadeService.this);
+                FocusTimer.unlocked(ShadeService.this);
+                Rooms.unlocked(ShadeService.this);
+            }
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+                Ask.screenOff();
+                Carry.sync();
+                layersOffUntil = 0;
+                Learn.screen(ShadeService.this, false);
+                Senses.stopPocket(ShadeService.this);
+                timeTouch(true);
+            }
+            // next wake: the layers are back
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
+                screenBack = true;
+                Ask.screenOn(false);
+                timeTouch(false);
+                Senses.startPocket(ShadeService.this);
+                Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0));
+                Learn.screen(ShadeService.this, true);
+            }
+            // SystemUI may have dropped the takeovers; batched steps arrive
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
+                Priv.reapply(ShadeService.this);
+                Debloat.afterUpdate(ShadeService.this);
+                Situ.flushSteps(ShadeService.this);
+                Places.loud(ShadeService.this);
+            }
         }
     };
     final Runnable retry = new Runnable() { public void run() { lockLayer(); } };
@@ -512,7 +714,14 @@ OverThread.open(this);
                         break;
                     case MotionEvent.ACTION_UP: {
                         hh.removeCallbacks(hold);
-                        if (seeking) { seeking = false; if (MetroLock.scrubF >= 0) Stage.seek(ShadeService.this, MetroLock.scrubF); MetroLock.scrubF = -1; v.performHapticFeedback(1); MetroLock.kickNow(); break; }
+                        if (seeking) {
+                            seeking = false;
+                            if (MetroLock.scrubF >= 0) Stage.seek(ShadeService.this, MetroLock.scrubF);
+                            MetroLock.scrubF = -1;
+                            v.performHapticFeedback(1);
+                            MetroLock.kickNow();
+                            break;
+                        }
                         if (longed) break;
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                         if (dy < -90 * dp && Math.abs(dy) > 1.5f * Math.abs(dx) && !inNote(x0, y0)) { unlockSwipe(); break; }   // a swipe up anywhere on the layers: unlock
@@ -722,7 +931,11 @@ OverThread.open(this);
             CharSequence p0 = e.getPackageName();
             if (p0 != null) {
                 String pk = p0.toString();
-                if (!pk.equals("com.android.systemui") && !pk.contains("inputmethod") && !pk.equals(getPackageName()) && !pk.equals(fgPkg)) { fgPkg = pk; Ctl.event("app:" + pk); }   // the app in front: the switcher opens on the one before it
+                // the app in front: the switcher opens on the one before it
+                if (!pk.equals("com.android.systemui") && !pk.contains("inputmethod") && !pk.equals(getPackageName()) && !pk.equals(fgPkg)) {
+                    fgPkg = pk;
+                    Ctl.event("app:" + pk);
+                }
                 FocusShield.intercept(this, pk);
                 AppRules.onForegroundFast(this, pk, e.getClassName() == null ? null : e.getClassName().toString());
             }
@@ -1056,11 +1269,21 @@ OverThread.open(this);
     /** writes into the field of the app in front, the one with the focus or the first; false when there is none */
     static boolean write(String text) {
         ShadeService s = instance; android.view.accessibility.AccessibilityNodeInfo root = s == null ? null : s.getRootInActiveWindow(); if (root == null) return false;
-        android.view.accessibility.AccessibilityNodeInfo f = root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT); if (f == null || !f.isEditable()) f = field(root, 0); if (f == null || f.isPassword()) return false;
-        android.os.Bundle b = new android.os.Bundle(); b.putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text); return f.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT, b);
+        android.view.accessibility.AccessibilityNodeInfo f = root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT);
+        if (f == null || !f.isEditable()) f = field(root, 0);
+        if (f == null || f.isPassword()) return false;
+        android.os.Bundle b = new android.os.Bundle();
+        b.putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+        return f.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT, b);
     }
     private static android.view.accessibility.AccessibilityNodeInfo field(android.view.accessibility.AccessibilityNodeInfo n, int depth) {
-        if (n == null || depth > 20) return null; if (n.isEditable()) return n; for (int i = 0; i < n.getChildCount(); i++) { android.view.accessibility.AccessibilityNodeInfo r = field(n.getChild(i), depth + 1); if (r != null) return r; } return null;
+        if (n == null || depth > 20) return null;
+        if (n.isEditable()) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            android.view.accessibility.AccessibilityNodeInfo r = field(n.getChild(i), depth + 1);
+            if (r != null) return r;
+        }
+        return null;
     }
 
     private static boolean scrollNode(android.view.accessibility.AccessibilityNodeInfo n, boolean down) {

@@ -76,7 +76,10 @@ final class Decide {
     static String head(ArrayList<HomeData.Item> day, long now) {
         long free = freeMin(day, now);
         long end = HomeData.dayStart() + 22 * 3600000L, next = end; String what = "22:00";
-        for (HomeData.Item it : day) if (it.kind == HomeData.EVENT && !it.allDay && it.at > now && it.at < next) { next = it.at; what = it.title.toLowerCase(Locale.getDefault()) + " " + Day.hm(it.at); }
+        for (HomeData.Item it : day) if (it.kind == HomeData.EVENT && !it.allDay && it.at > now && it.at < next) {
+            next = it.at;
+            what = it.title.toLowerCase(Locale.getDefault()) + " " + Day.hm(it.at);
+        }
         return free + " min free until " + what;
     }
 

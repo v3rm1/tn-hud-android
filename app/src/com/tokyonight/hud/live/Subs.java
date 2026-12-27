@@ -1,11 +1,7 @@
 package com.tokyonight.hud.live;
 
 import android.app.Notification;
-import android.app.NotificationManager;
-import android.content.Context;
-import android.service.notification.StatusBarNotification;
 
-import java.util.HashMap;
 
 /**
  * TN-HUD's own notifications by the sub-app they belong to. All of them come from one package, so the app list's badge
@@ -48,60 +44,4 @@ final class Subs {
         return n;
     }
 
-    /** the active notifications of one of TN-HUD's own entries: {"title · text", PendingIntent or null} */
-    static java.util.ArrayList<Object[]> list(Context c, String className) {
-        java.util.ArrayList<Object[]> out = new java.util.ArrayList<Object[]>();
-        String entry = className.substring(className.lastIndexOf('.') + 1);
-        try {
-            for (StatusBarNotification s : ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getActiveNotifications()) {
-                Notification n = s.getNotification();
-                if (n == null || (n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_GROUP_SUMMARY)) != 0) continue;
-                String sub = n.extras == null ? null : n.extras.getString(KEY);
-                if (sub == null || sub.isEmpty()) sub = MAIN;
-                if (!sub.equals(entry)) continue;
-                CharSequence t = n.extras == null ? null : n.extras.getCharSequence(Notification.EXTRA_TITLE), x = n.extras == null ? null : n.extras.getCharSequence(Notification.EXTRA_TEXT);
-                out.add(new Object[]{(t == null ? "" : t) + (x == null || x.length() == 0 ? "" : " \u00b7 " + x), n.contentIntent});
-            }
-        } catch (Throwable ignored) { }
-        return out;
-    }
-
-    /** clear one of TN-HUD's own entries' notifications */
-    static void clear(Context c, String className) {
-        String entry = className.substring(className.lastIndexOf('.') + 1);
-        try {
-            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            for (StatusBarNotification s : nm.getActiveNotifications()) {
-                Notification n = s.getNotification();
-                if (n == null || (n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_GROUP_SUMMARY)) != 0) continue;
-                String sub = n.extras == null ? null : n.extras.getString(KEY);
-                if (sub == null || sub.isEmpty()) sub = MAIN;
-                if (sub.equals(entry)) nm.cancel(s.getTag(), s.getId());
-            }
-        } catch (Throwable ignored) { }
-    }
-
-    private static final HashMap<String, Integer> counts = new HashMap<String, Integer>();
-    private static long at, linkAt = -1;
-
-    /** how many of TN-HUD's own notifications this entry (a component class name) has: not the ongoing ones, not a summary */
-    static synchronized int badge(Context c, String className) {
-        long now = System.currentTimeMillis();
-        if (now - at > 1500 || linkAt != Link.at) {
-            at = now; linkAt = Link.at; counts.clear();
-            try {
-                StatusBarNotification[] a = ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getActiveNotifications();
-                for (StatusBarNotification s : a) {
-                    Notification n = s.getNotification();
-                    if (n == null || (n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_GROUP_SUMMARY)) != 0) continue;
-                    String sub = n.extras == null ? null : n.extras.getString(KEY);
-                    if (sub == null || sub.isEmpty()) sub = MAIN;
-                    Integer k = counts.get(sub); counts.put(sub, k == null ? 1 : k + 1);
-                }
-            } catch (Throwable ignored) { }
-        }
-        int i = className.lastIndexOf('.');
-        Integer n = counts.get(i >= 0 ? className.substring(i + 1) : className);
-        return n == null ? 0 : n;
-    }
 }

@@ -53,9 +53,9 @@ final class FilmRecipeVault {
         StringBuilder sb = new StringBuilder();
         for (Recipe r : list) {
             if (sb.length() > 0) sb.append('\n');
-            sb.append(clean(r.name)).append('\t').append(clean(r.sim)).append('\t').append(clean(r.grain)).append('\t')
-              .append(clean(r.wb)).append('\t').append(clean(r.dr)).append('\t').append(clean(r.tone)).append('\t')
-              .append(clean(r.color)).append('\t').append(clean(r.notes));
+            sb.append(Bonds.clean(r.name)).append('\t').append(Bonds.clean(r.sim)).append('\t').append(Bonds.clean(r.grain)).append('\t')
+              .append(Bonds.clean(r.wb)).append('\t').append(Bonds.clean(r.dr)).append('\t').append(Bonds.clean(r.tone)).append('\t')
+              .append(Bonds.clean(r.color)).append('\t').append(Bonds.clean(r.notes));
         }
         Prefs.of(c).edit().putString("xt50Recipes", sb.toString()).apply();
     }
@@ -128,5 +128,4 @@ final class FilmRecipeVault {
         return "";
     }
 
-    private static String clean(String s) { return s == null ? "" : s.replace('\t', ' ').replace('\n', ' ').trim(); }
 }

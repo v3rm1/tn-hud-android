@@ -44,7 +44,11 @@ final class TimelinePush {
     }
 
     /** a card that can be dragged: an event of today still to come */
-    boolean can(int i) { if (i < 0 || i >= t.items.size() || t.dayOff != 0) return false; HomeData.Item e = t.items.get(i); return e.kind == HomeData.EVENT && e.id != 0 && !e.allDay && e.at > System.currentTimeMillis(); }
+    boolean can(int i) {
+        if (i < 0 || i >= t.items.size() || t.dayOff != 0) return false;
+        HomeData.Item e = t.items.get(i);
+        return e.kind == HomeData.EVENT && e.id != 0 && !e.allDay && e.at > System.currentTimeMillis();
+    }
 
     void hold(int i) { from = i; dragging = false; dy = 0; }
 
@@ -61,7 +65,11 @@ final class TimelinePush {
         int n = chain.length; long[] at = new long[n], end = new long[n]; float[] top = new float[n], h = new float[n];
         for (int i = 0; i < n; i++) { HomeData.Item e = t.items.get(chain[i]); at[i] = e.at; end[i] = e.end; top[i] = t.tops[chain[i]]; h[i] = t.hs[chain[i]]; }
         Out was = now; now = push(at, end, way, top, h, dy, dp);
-        for (int i = 1; i < n; i++) if (now.late[i] >= 1 && (was == null || was.late.length <= i || was.late[i] < 1)) { hit.put(key(chain[i]), Motion.now()); t.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.knock(t.getContext()); }
+        for (int i = 1; i < n; i++) if (now.late[i] >= 1 && (was == null || was.late.length <= i || was.late[i] < 1)) {
+            hit.put(key(chain[i]), Motion.now());
+            t.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MetroFx.knock(t.getContext());
+        }
         if (was != null && step(was.moved) != step(now.moved)) t.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         HomeDial dl = HomeDial.last == null ? null : HomeDial.last.get(); if (dl != null) dl.shift(t.items.get(from), t.items.get(from).at + step(now.moved) * M);
         t.invalidate();
@@ -79,7 +87,16 @@ final class TimelinePush {
         dl.askMove(e, nb, nb + (e.end - e.at), new Runnable() { public void run() { end(); } });
     }
 
-    void end() { HomeDial d0 = HomeDial.last == null ? null : HomeDial.last.get(); if (d0 != null && from >= 0 && from < t.items.size()) d0.shift(t.items.get(from), 0); from = -1; dragging = asking = false; now = null; MetroFx.cue(t.getContext(), MetroFx.FOLD); t.invalidate(); t.post(new Runnable() { public void run() { t.refresh(true); } }); }
+    void end() {
+        HomeDial d0 = HomeDial.last == null ? null : HomeDial.last.get();
+        if (d0 != null && from >= 0 && from < t.items.size()) d0.shift(t.items.get(from), 0);
+        from = -1;
+        dragging = asking = false;
+        now = null;
+        MetroFx.cue(t.getContext(), MetroFx.FOLD);
+        t.invalidate();
+        t.post(new Runnable() { public void run() { t.refresh(true); } });
+    }
 
     boolean busy() { return from >= 0 && (dragging || asking); }
 
@@ -119,8 +136,15 @@ final class TimelinePush {
         for (int k = 1; k < chain.length; k++) {
             float a = t.tops[chain[k - 1]] + t.hs[chain[k - 1]] + offset(chain[k - 1]) + 2 * dp, b = t.tops[chain[k]] + offset(chain[k]) - 2 * dp, f = now.flat[k]; if (b - a < 3 * dp) continue;
             t.path.reset(); int n = 8;
-            for (int i = 0; i <= n; i++) { float y = a + (b - a) * i / n, x = ax + (i == 0 || i == n ? 0 : (i % 2 == 0 ? -1 : 1) * (4 + 6 * f) * dp); if (i == 0) t.path.moveTo(x, y); else t.path.lineTo(x, y); }
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(f >= 1 ? HomeData.RED : f > 0.5f ? HomeData.ORANGE : HomeTimeline.withA(HomeData.GREEN, 0xCC)); c.drawPath(t.path, p);
+            for (int i = 0; i <= n; i++) {
+                float y = a + (b - a) * i / n, x = ax + (i == 0 || i == n ? 0 : (i % 2 == 0 ? -1 : 1) * (4 + 6 * f) * dp);
+                if (i == 0) t.path.moveTo(x, y);
+                else t.path.lineTo(x, y);
+            }
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.5f * dp);
+            p.setColor(f >= 1 ? HomeData.RED : f > 0.5f ? HomeData.ORANGE : HomeTimeline.withA(HomeData.GREEN, 0xCC));
+            c.drawPath(t.path, p);
         }
     }
 }

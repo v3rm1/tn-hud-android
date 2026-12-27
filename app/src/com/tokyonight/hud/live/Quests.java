@@ -37,7 +37,9 @@ final class Quests {
         } catch (NumberFormatException e) { return null; }
     }
 
-    static String line(Q q) { return q.id + "\t" + Bonds.clean(q.name) + "\t" + q.kind + "\t" + String.format(Locale.US, "%.6f\t%.6f", q.lat, q.lon) + "\t" + q.at + "\t" + Bonds.clean(q.brief == null ? "" : q.brief); }
+    static String line(Q q) {
+        return q.id + "\t" + Bonds.clean(q.name) + "\t" + q.kind + "\t" + String.format(Locale.US, "%.6f\t%.6f", q.lat, q.lon) + "\t" + q.at + "\t" + Bonds.clean(q.brief == null ? "" : q.brief);
+    }
 
     static Q current(Context c) { String s = sp(c).getString("sqCur", ""); return s.isEmpty() ? null : parse(s); }
 

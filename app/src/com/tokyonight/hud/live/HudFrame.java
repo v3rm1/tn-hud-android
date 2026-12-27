@@ -1,8 +1,5 @@
 package com.tokyonight.hud.live;
 
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RectF;
 
 import java.util.Locale;
 
@@ -16,37 +13,12 @@ final class HudFrame {
     private HudFrame() { }
 
     static final int TEAL = 0xFF73DACA;
-    static final int[] VIEW_COL = {HomeData.CYAN, HomeData.BLUE, HomeData.VIOLET, TEAL};
-
-    static int viewCol(int view) {
-        return view >= 0 && view < VIEW_COL.length ? VIEW_COL[view] : Metro.ACCENT;
-    }
 
     /** Tokyo Night hue for an AppGroups index (comms Green, work Blue, media Violet, tools Cyan, finance Yellow, etc.) */
-    static final int[] GROUP_COLS = {
-        HomeData.GREEN, HomeData.BLUE, HomeData.VIOLET, HomeData.CYAN,
-        HomeData.YELLOW, HomeData.ORANGE, TEAL, HomeData.RED
-    };
-
-    static int groupCol(int g) {
-        if (g == AppGroups.TNHUD) return HomeData.CYAN;
-        return GROUP_COLS[Math.abs(g) % GROUP_COLS.length];
-    }
 
     static boolean isMissedCall(String pkg, String title, String text) {
         String s = ((title == null ? "" : title) + " " + (text == null ? "" : text)).toLowerCase(Locale.ROOT);
         return s.contains("missed call") || s.contains("verpasster anruf") || s.contains("tapte anrop");
     }
 
-    /** syntax-highlighted Tokyo Night hue for a terminal dock command chip */
-    static int cmdChipCol(String cmd) {
-        if (cmd == null) return Metro.SUB;
-        String w = cmd.trim().toLowerCase(Locale.ROOT);
-        if (w.startsWith("claude") || w.startsWith("gem") || w.startsWith("obs") || w.startsWith("daily") || w.startsWith("focus")) return HomeData.VIOLET;
-        if (w.startsWith("next") || w.startsWith("free") || w.startsWith("slots") || w.startsWith("cal") || w.startsWith("timer") || w.startsWith("alarm") || w.startsWith("leave")) return HomeData.ORANGE;
-        if (w.startsWith("watch") || w.startsWith("dl") || w.startsWith("routines") || w.startsWith("history") || w.startsWith("cell") || w.startsWith("macro")) return TEAL;
-        if (w.startsWith("mail") || w.startsWith("wa") || w.startsWith("tg") || w.startsWith("who")) return HomeData.GREEN;
-        if (w.startsWith("tz") || w.startsWith("drive") || w.startsWith("last")) return HomeData.BLUE;
-        return HomeData.CYAN;
-    }
 }

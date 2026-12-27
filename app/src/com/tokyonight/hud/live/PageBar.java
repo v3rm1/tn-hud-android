@@ -2,7 +2,6 @@ package com.tokyonight.hud.live;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,29 +40,56 @@ final class PageBar {
 
     private static void fill(final Activity a, Head h) {
         final float dp = a.getResources().getDisplayMetrics().density; h.names.removeAllViews(); h.does.removeAllViews();
-        TextView n = h.name == null ? word(a, label(a), Metro.TEXT, null, null) : h.name; n.setTextSize(21); n.setTypeface(MetroShade.light); n.setPadding(0, 0, Math.round(8 * dp), 0); n.setMaxLines(1); n.setEllipsize(android.text.TextUtils.TruncateAt.END); n.setGravity(Gravity.CENTER_VERTICAL);
+        TextView n = h.name == null ? word(a, label(a), Metro.TEXT, null, null) : h.name;
+        n.setTextSize(21);
+        n.setTypeface(MetroShade.light);
+        n.setPadding(0, 0, Math.round(8 * dp), 0);
+        n.setMaxLines(1);
+        n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        n.setGravity(Gravity.CENTER_VERTICAL);
         n.setContentDescription("Back, from " + n.getText()); n.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); a.onBackPressed(); } });
         put(h.names, n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         if (h.own != null) for (View v : h.own) if (v != null) put(h.does, v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
     /** what the manifest calls it, or "back" where that is only the app's own name */
-    private static String label(Activity a) { CharSequence t = a.getTitle(), app = a.getApplicationInfo().loadLabel(a.getPackageManager()); return t == null || t.length() == 0 || t.toString().contentEquals(app) ? "back" : Calm.say(t.toString()); }
+    private static String label(Activity a) {
+        CharSequence t = a.getTitle(), app = a.getApplicationInfo().loadLabel(a.getPackageManager());
+        return t == null || t.length() == 0 || t.toString().contentEquals(app) ? "back" : Calm.say(t.toString());
+    }
     private static void put(LinearLayout to, View v, LinearLayout.LayoutParams lp) { if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v); to.addView(v, lp); }
 
     /** null when the page gets none */
     static View make(final Activity a) {
         if (!has(a)) return null; final float dp = a.getResources().getDisplayMetrics().density; MetroShade.fonts(a); final Head h = of(a);
         final LinearLayout bar = new LinearLayout(a); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(Math.round(16 * dp), 0, Math.round(4 * dp), 0); h.bar = bar;
-        TextView mark = word(a, "\u2039", Metro.ACCENT, "Back", new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); a.onBackPressed(); } }); mark.setTextSize(24); mark.setMinWidth(Math.round(22 * dp)); mark.setPadding(0, 0, 0, Math.round(3 * dp)); mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        TextView mark = word(a, "\u2039", Metro.ACCENT, "Back", new View.OnClickListener() {
+            public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); a.onBackPressed(); }
+        });
+        mark.setTextSize(24);
+        mark.setMinWidth(Math.round(22 * dp));
+        mark.setPadding(0, 0, 0, Math.round(3 * dp));
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         bar.addView(mark, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         h.names = new LinearLayout(a); h.does = new LinearLayout(a); h.does.setGravity(Gravity.CENTER_VERTICAL);
         final EditText q = new EditText(a);                          // find on this page: hidden until "find"
-        q.setHint("find on this page"); q.setHintTextColor(Metro.DIM); q.setTextColor(Metro.ACCENT); q.setTypeface(MetroShade.regular); q.setTextSize(16); q.setSingleLine(true); q.setBackground(null); q.setVisibility(View.GONE);
+        q.setHint("find on this page");
+        q.setHintTextColor(Metro.DIM);
+        q.setTextColor(Metro.ACCENT);
+        q.setTypeface(MetroShade.regular);
+        q.setTextSize(16);
+        q.setSingleLine(true);
+        q.setBackground(null);
+        q.setVisibility(View.GONE);
         q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH); q.setContentDescription("Find on this page");
         bar.addView(h.names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)); bar.addView(q, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         bar.addView(h.does, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         final int[] at = {-1};
-        q.setOnEditorActionListener(new TextView.OnEditorActionListener() { public boolean onEditorAction(TextView v, int act, android.view.KeyEvent ev) { at[0] = PageFind.next(a, v.getText().toString(), at[0]); return true; } });
+        q.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            public boolean onEditorAction(TextView v, int act, android.view.KeyEvent ev) {
+                at[0] = PageFind.next(a, v.getText().toString(), at[0]);
+                return true;
+            }
+        });
         q.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int x, int y, int z) { }
             public void onTextChanged(CharSequence s, int x, int y, int z) { }
@@ -76,13 +102,23 @@ final class PageBar {
             android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
             if (show) { q.requestFocus(); im.showSoftInput(q, 0); } else { q.setText(""); im.hideSoftInputFromWindow(q.getWindowToken(), 0); }
         } }));
-        if (!(a instanceof AppsAct)) bar.addView(word(a, "apps", Metro.SUB, "TN-HUD apps", new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); a.startActivity(new android.content.Intent(a, AppsAct.class)); } }));
+        if (!(a instanceof AppsAct)) bar.addView(word(a, "apps", Metro.SUB, "TN-HUD apps", new View.OnClickListener() {
+            public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); a.startActivity(new android.content.Intent(a, AppsAct.class)); }
+        }));
         fill(a, h);
         ((FrameLayout) a.getWindow().getDecorView()).addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(TALL * dp), Gravity.TOP)); return bar;
     }
 
     private static TextView word(Activity a, String s, int col, String desc, View.OnClickListener l) {
-        float dp = a.getResources().getDisplayMetrics().density; TextView t = new TextView(a); t.setText(s); t.setTextColor(col); t.setTypeface(MetroShade.regular); t.setTextSize(14); t.setGravity(Gravity.CENTER); t.setPadding(Math.round(9 * dp), 0, Math.round(9 * dp), 0); t.setMinWidth(Math.round(44 * dp));
+        float dp = a.getResources().getDisplayMetrics().density;
+        TextView t = new TextView(a);
+        t.setText(s);
+        t.setTextColor(col);
+        t.setTypeface(MetroShade.regular);
+        t.setTextSize(14);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(Math.round(9 * dp), 0, Math.round(9 * dp), 0);
+        t.setMinWidth(Math.round(44 * dp));
         t.setContentDescription(desc); t.setOnClickListener(l); t.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)); return t;
     }
 }

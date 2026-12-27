@@ -173,20 +173,6 @@ final class Smart {
 
     // ---------------------------------------------------------------------------------------------- the dial: countdown ring and ghost
 
-    /** the share of the window still to run until at: 1 at the window's start, 0 at the moment; -1 when at is past or further off than the window */
-    static float countdown(long now, long at, int windowMin) {
-        long left = at - now;
-        if (left <= 0 || left > windowMin * 60000L) return -1;
-        return left / (windowMin * 60000f);
-    }
-
-    /** the start of the next timed event within the window, or 0 */
-    static long nextAt(ArrayList<HomeData.Item> items, long now, int windowMin) {
-        long best = 0;
-        for (HomeData.Item it : items) if (it.id != 0 && !it.allDay && it.at > now && it.at - now <= windowMin * 60000L && (best == 0 || it.at < best)) best = it.at;
-        return best;
-    }
-
     /** steps by the hour, three days ("day hour steps" lines): this hour's reading replaces the last */
     static String snapSteps(String s, String day, int hour, long steps) {
         ArrayList<String> L = new ArrayList<String>();
@@ -207,14 +193,10 @@ final class Smart {
         return -1;
     }
 
-    static String yesterday() { Calendar k = Calendar.getInstance(); k.add(Calendar.DAY_OF_YEAR, -1); return String.format(Locale.US, "%04d%02d%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH)); }
-
-    /** the rings that carry a ghost in a home view: {ring index (1 middle, 2 inner), series key, value at a full ring}; the same figure, yesterday, by this hour */
-    static Object[][] ghostRings(int view) {
-        if (view == HomeViews.NOW) return new Object[][]{{1, "smSteps", 10000f}};
-        if (view == HomeViews.FOCUS) return new Object[][]{{2, "smDone", 1000f}};
-        if (view == HomeViews.OPS) return new Object[][]{{1, "smRam", 100f}, {2, "smDisk", 1000f}};
-        return new Object[0][];
+    static String yesterday() {
+        Calendar k = Calendar.getInstance();
+        k.add(Calendar.DAY_OF_YEAR, -1);
+        return String.format(Locale.US, "%04d%02d%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH));
     }
 
     private static final java.util.HashMap<String, long[]> GH = new java.util.HashMap<String, long[]>();
@@ -226,8 +208,6 @@ final class Smart {
         if (e == null || now - e[0] > 60000L) { e = new long[]{now, ghostSteps(Prefs.str(c, key, ""), yesterday(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY))}; GH.put(key, e); }
         return e[1];
     }
-
-    static long ghost(Context c) { return ghost(c, "smSteps"); }
 
     /** today's open and done tasks as a share of 1000 done, or -1 with no tasks */
     static long donePermille(ArrayList<HomeData.Item> items) {

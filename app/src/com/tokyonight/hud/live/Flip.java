@@ -38,9 +38,14 @@ final class Flip {
     /** "3 whatsapp, 1 gmail": the biggest first, at most three apps and the rest as "+n" */
     static String say(LinkedHashMap<String, Integer> m) {
         ArrayList<java.util.Map.Entry<String, Integer>> L = new ArrayList<java.util.Map.Entry<String, Integer>>(m.entrySet());
-        java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, Integer>>() { public int compare(java.util.Map.Entry<String, Integer> a, java.util.Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); } });
+        java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, Integer>>() {
+            public int compare(java.util.Map.Entry<String, Integer> a, java.util.Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); }
+        });
         StringBuilder b = new StringBuilder(); int rest = 0;
-        for (int i = 0; i < L.size(); i++) { if (i < 3) b.append(i > 0 ? ", " : "").append(L.get(i).getValue()).append(' ').append(L.get(i).getKey().toLowerCase(Locale.getDefault())); else rest += L.get(i).getValue(); }
+        for (int i = 0; i < L.size(); i++) {
+            if (i < 3) b.append(i > 0 ? ", " : "").append(L.get(i).getValue()).append(' ').append(L.get(i).getKey().toLowerCase(Locale.getDefault()));
+            else rest += L.get(i).getValue();
+        }
         if (rest > 0) b.append(" +").append(rest);
         return b.toString();
     }

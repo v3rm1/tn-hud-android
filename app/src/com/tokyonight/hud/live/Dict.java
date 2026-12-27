@@ -92,12 +92,6 @@ final class Dict {
         return Character.isUpperCase(typed.charAt(0)) ? Character.toUpperCase(w.charAt(0)) + w.substring(1) : w;
     }
 
-    /** the last word of a line of text, past any spaces after it ("see you " gives "you"); "" when it ends in none */
-    static String lastWord(String t) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\p{L}[\\p{L}'\u2019-]*)\\s*$").matcher(t);
-        return m.find() ? m.group(1) : "";
-    }
-
     // ---------------------------------------------------------------- the assets
 
     static final String[] LANGS = {"en", "de", "pl"};

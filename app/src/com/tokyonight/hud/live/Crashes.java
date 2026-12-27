@@ -102,13 +102,21 @@ final class Crashes {
         ms.l.glass().list(a.label + " · " + a.pkg, "CRASHES", items, -1, new Glass.Pick() { public void on(int w) {
             String it = w < items.length ? items[w] : "";
             if (it.equals("app info")) ms.startIntent(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + a.pkg)));
-            else if (it.equals("ignore for a week")) { Prefs.of(c).edit().putLong("crIgn_" + a.pkg, System.currentTimeMillis()).apply(); readAt = 0; if (ms.homeView != null) ms.homeView.refresh(true); }
+            else if (it.equals("ignore for a week")) {
+                Prefs.of(c).edit().putLong("crIgn_" + a.pkg, System.currentTimeMillis()).apply();
+                readAt = 0;
+                if (ms.homeView != null) ms.homeView.refresh(true);
+            }
             else if (it.equals("disable the app")) {
                 if (!Priv.ready() || !a.pkg.matches("[A-Za-z0-9._]+")) { Metro.toast(c, "Needs Shizuku"); return; }
                 Bg.thread(new Runnable() { public void run() {
                     Priv.run("pm disable-user --user 0 " + a.pkg + " 2>&1"); readAt = 0;
                     ms.l.runOnUiThread(new Runnable() { public void run() {
-                        Undo.offer(ms, a.label + " disabled", new Runnable() { public void run() { Bg.thread(new Runnable() { public void run() { Priv.run("pm enable --user 0 " + a.pkg + " 2>&1"); } }).start(); } });
+                        Undo.offer(ms, a.label + " disabled", new Runnable() {
+                            public void run() {
+                                Bg.thread(new Runnable() { public void run() { Priv.run("pm enable --user 0 " + a.pkg + " 2>&1"); } }).start();
+                            }
+                        });
                         if (ms.homeView != null) ms.homeView.refresh(true);
                     } });
                 } }).start();

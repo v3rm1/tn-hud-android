@@ -15,7 +15,15 @@ final class DayRing {
     private final RectF r = new RectF(); private Shader hours; private String hoursOf = "";
 
     /** where it stands, and which time it shows */
-    void at(float cx, float cy, float rad, float dp, long from, long span, float turn) { this.cx = cx; this.cy = cy; this.rad = rad; this.dp = dp; this.from = from; this.span = span; this.turn = turn; }
+    void at(float cx, float cy, float rad, float dp, long from, long span, float turn) {
+        this.cx = cx;
+        this.cy = cy;
+        this.rad = rad;
+        this.dp = dp;
+        this.from = from;
+        this.span = span;
+        this.turn = turn;
+    }
 
     private Shader hours() {
         String k = from + "|" + span + "|" + turn + "|" + cx + "|" + cy; if (hours != null && k.equals(hoursOf)) return hours;
@@ -40,7 +48,10 @@ final class DayRing {
     /** a mark across it at a time */
     void mark(Canvas c, Paint p, long t, float half, int col, float width, float sweep) {
         float a = (t - from) * 360f / span; if (a < 0 || a > sweep) return; double q = Math.toRadians(a + turn); float s = (float) Math.sin(q), k = (float) Math.cos(q);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(width * dp); p.setColor(col); c.drawLine(cx + (rad - half * dp) * s, cy - (rad - half * dp) * k, cx + (rad + half * dp) * s, cy - (rad + half * dp) * k, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(width * dp);
+        p.setColor(col);
+        c.drawLine(cx + (rad - half * dp) * s, cy - (rad - half * dp) * k, cx + (rad + half * dp) * s, cy - (rad + half * dp) * k, p);
     }
 
     /** the day at rest: what is over dim, its events thicker, a mark at now */
@@ -52,7 +63,15 @@ final class DayRing {
 
     /** the light on its way from now to the day's end; g: how far (DayThread.glow); alive: how bright */
     void light(Canvas c, Paint p, long now, float g, float alive) {
-        float a0 = (now - from) * 360f / span, a = a0 + (360 - a0) * g, fade = alive * (float) Math.sin(Math.PI * Math.min(1, g * 1.15f + 0.02f)); r.set(cx - rad, cy - rad, cx + rad, cy + rad); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.6f * dp);
-        for (int i = 0; i < 9; i++) { float at = a - i * 2.2f; if (at < a0) break; p.setColor(HomeTimeline.withA(0xFFFFFFFF, Math.round(210 * fade * (1 - i / 9f)))); c.drawArc(r, at + turn - 90, 2.3f, false, p); }
+        float a0 = (now - from) * 360f / span, a = a0 + (360 - a0) * g, fade = alive * (float) Math.sin(Math.PI * Math.min(1, g * 1.15f + 0.02f));
+        r.set(cx - rad, cy - rad, cx + rad, cy + rad);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2.6f * dp);
+        for (int i = 0; i < 9; i++) {
+            float at = a - i * 2.2f;
+            if (at < a0) break;
+            p.setColor(HomeTimeline.withA(0xFFFFFFFF, Math.round(210 * fade * (1 - i / 9f))));
+            c.drawArc(r, at + turn - 90, 2.3f, false, p);
+        }
     }
 }

@@ -109,15 +109,13 @@ mkdir -p keystore
 keytool -genkeypair -keystore keystore/tn-hud.jks -alias tnhud -keyalg RSA -keysize 4096 -validity 36500
 ```
 
-### Preview and tests
+### Tests
 
 ```sh
 ./test.sh                     # the checks CI runs
-./preview.sh                  # draws the wallpaper and lock screen to build/preview
-./preview.sh AodPreview       # the screen saver
 ```
 
-The tests run on any JDK, without a phone or an emulator: what is worth testing (parsing, planning, statistics, geometry) is kept free of Android classes. `app/shim` is a small AWT version of `android.graphics`, enough to draw the lock screen on a computer. SGP4 output matches python-sgp4 to the metre; look angles match skyfield to 1e-4°; moon phases and twilight were checked against PyEphem.
+The tests run on any JDK, without a phone or an emulator: what is worth testing (parsing, planning, statistics, geometry) is kept free of Android classes. SGP4 output matches python-sgp4 to the metre; look angles match skyfield to 1e-4°; moon phases and twilight were checked against PyEphem.
 
 ## Project layout
 
@@ -144,7 +142,7 @@ app/                     TN-HUD itself
     SetWallpaper, SettingsTree     the settings
     PageBar, SubAppChrome, *Act    the pages
   assets/                fonts, word lists, star catalogue, debloat list, what's new, tnhud.sh
-  test/                  the checks; shim/ android.graphics on AWT
+  test/                  the checks
 link/                    TN-HUD Link, the notification listener
 icons/                   the icon pack
 watch/, watch-app/       Galaxy Watch face and app

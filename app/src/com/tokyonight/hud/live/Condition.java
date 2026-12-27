@@ -43,6 +43,4 @@ final class Condition {
         return s;
     }
 
-    /** the header's colour for a level: dim when normal, then pale, accent, orange, red */
-    static int colour(int level) { return level >= 5 ? Metro.DIM : level == 4 ? Metro.SUB : level == 3 ? Metro.ACCENT : level == 2 ? Metro.ORANGE : Metro.RED; }
 }

@@ -2,7 +2,6 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -94,7 +93,13 @@ final class Carry {
             try { s.wm.removeView(x); } catch (IllegalArgumentException e) { Incidents.fail(s, "carried row", e); }
         }
         int n = 0;
-        for (String id : want) { if (!chips.containsKey(id)) { Chip x = new Chip(s, id, n); try { s.wm.addView(x, x.lp); chips.put(id, x); } catch (RuntimeException e) { Incidents.fail(s, "carried row", e); } } n++; }
+        for (String id : want) {
+            if (!chips.containsKey(id)) {
+                Chip x = new Chip(s, id, n);
+                try { s.wm.addView(x, x.lp); chips.put(id, x); } catch (RuntimeException e) { Incidents.fail(s, "carried row", e); }
+            }
+            n++;
+        }
         Main.H.removeCallbacks(TICK);
         if (!chips.isEmpty()) Main.H.post(TICK);
     } };
@@ -126,7 +131,14 @@ final class Carry {
                 }
                 if (!by.isEmpty()) fullAt = System.currentTimeMillis();
             } catch (Throwable e) { Incidents.fail(s, "carried row", e); } finally { reading = false; }
-            Main.H.post(new Runnable() { public void run() { for (java.util.Map.Entry<String, HomeData.Row> e : got.entrySet()) { Chip x = chips.get(e.getKey()); if (x != null) x.show(e.getValue()); } } });
+            Main.H.post(new Runnable() {
+                public void run() {
+                    for (java.util.Map.Entry<String, HomeData.Row> e : got.entrySet()) {
+                        Chip x = chips.get(e.getKey());
+                        if (x != null) x.show(e.getValue());
+                    }
+                }
+            });
         } });
     } };
     private static volatile long fullAt;

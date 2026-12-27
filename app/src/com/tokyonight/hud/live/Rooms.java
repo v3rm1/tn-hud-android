@@ -88,7 +88,12 @@ final class Rooms {
                 String[] x = ln.split("\t");
                 if (x.length < 3) continue;
                 Sample s = new Sample(); s.room = x[0]; s.at = Long.parseLong(x[1]);
-                for (int i = 2; i < x.length; i++) { int e = x[i].lastIndexOf('='); if (e > 0) try { s.ap.put(x[i].substring(0, e), Integer.parseInt(x[i].substring(e + 1))); } catch (NumberFormatException ignored) { } }
+                for (int i = 2; i < x.length; i++) {
+                    int e = x[i].lastIndexOf('=');
+                    if (e > 0) try {
+                        s.ap.put(x[i].substring(0, e), Integer.parseInt(x[i].substring(e + 1)));
+                    } catch (NumberFormatException ignored) { }
+                }
                 if (!s.ap.isEmpty()) out.add(s);
             }
         } catch (Throwable ignored) { }
@@ -135,7 +140,6 @@ final class Rooms {
 
     // ---------------------------------------------------------------- live
     static volatile String room, pendingRoom;
-    static volatile long roomSince;
     static volatile boolean appDone;
 
     static boolean atHome(Context c) {
@@ -162,7 +166,7 @@ final class Rooms {
         if (told.equals(room)) { pendingRoom = null; return; }
         if (!told.equals(pendingRoom)) { pendingRoom = told; return; }   // two readings in a row
         pendingRoom = null;
-        room = told; roomSince = System.currentTimeMillis(); appDone = false;
+        room = told; appDone = false;
         if (sp(c).getBoolean("rmFocus_" + told, false) && !FocusTimer.running(c)) FocusTimer.start(c, 50);
     }
 

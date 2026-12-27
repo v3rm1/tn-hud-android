@@ -141,7 +141,6 @@ public class FujiAct extends Activity {
         recipeBox.setOrientation(LinearLayout.VERTICAL);
         body.addView(recipeBox);
 
-
         // the week's assignment, tonight's stars, the firmware
         body.addView(fsec("THIS WEEK'S ASSIGNMENT"));
         LinearLayout as = card(Metro.LINE);
@@ -352,7 +351,6 @@ public class FujiAct extends Activity {
         return e;
     }
 
-
     private TextView chip(String label, int col, final Runnable tap) { return Deck.chip(this, label, col, tap); }
 
     private TextView sec(String title) { return Deck.head(this, title); }
@@ -367,12 +365,6 @@ public class FujiAct extends Activity {
     private LinearLayout.LayoutParams rowLp() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Math.round(8 * dp);
-        return lp;
-    }
-
-    private LinearLayout.LayoutParams wt(boolean left) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        if (left) lp.rightMargin = Math.round(8 * dp);
         return lp;
     }
 

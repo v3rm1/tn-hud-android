@@ -32,7 +32,9 @@ final class Emoji {
 
     static ArrayList<String> hearts() {
         ArrayList<String> L = new ArrayList<String>();
-        list(L, 0x2764); range(L, 0x1F493, 0x1F49F); list(L, 0x1F5A4, 0x1F90D, 0x1F90E, 0x1F9E1, 0x2728, 0x1F525, 0x1F4A5, 0x1F4AF, 0x2705, 0x274C, 0x2757, 0x2753, 0x26A1, 0x1F389, 0x1F38A, 0x1F381, 0x1F31F, 0x2B50, 0x1F308);
+        list(L, 0x2764);
+        range(L, 0x1F493, 0x1F49F);
+        list(L, 0x1F5A4, 0x1F90D, 0x1F90E, 0x1F9E1, 0x2728, 0x1F525, 0x1F4A5, 0x1F4AF, 0x2705, 0x274C, 0x2757, 0x2753, 0x26A1, 0x1F389, 0x1F38A, 0x1F381, 0x1F31F, 0x2B50, 0x1F308);
         return L;
     }
 
@@ -63,7 +65,16 @@ final class Emoji {
 
     /** the lists for tabs 1 to 7 (tab 0 is the recent ones, which the keyboard keeps) */
     static ArrayList<String> tab(int i) {
-        switch (i) { case 1: return faces(); case 2: return gestures(); case 3: return hearts(); case 4: return animals(); case 5: return food(); case 6: return places(); case 7: return things(); default: return new ArrayList<String>(); }
+        switch (i) {
+            case 1: return faces();
+            case 2: return gestures();
+            case 3: return hearts();
+            case 4: return animals();
+            case 5: return food();
+            case 6: return places();
+            case 7: return things();
+            default: return new ArrayList<String>();
+        }
     }
 
     /** a list of recent emoji with one more at the front (no repeat), at most max */

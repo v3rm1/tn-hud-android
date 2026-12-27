@@ -82,7 +82,12 @@ public class WeekAheadAct extends Activity {
             int acc = Metro.ACCENT, dim = Metro.DIM;
             y = cards.next(c, y - 12 * dp, w, m, dp, q) - 16 * dp;
             y += 46 * dp;
-            if (week == null) { DeckCards.state(c, q, dp, w, y - 30 * dp, busy ? "READING" : "NOTHING YET", busy ? "Reading the week\u2026" : "Nothing to read for the week yet."); y += 80 * dp; drawnH = y + 40 * dp; return; }
+            if (week == null) {
+                DeckCards.state(c, q, dp, w, y - 30 * dp, busy ? "READING" : "NOTHING YET", busy ? "Reading the week\u2026" : "Nothing to read for the week yet.");
+                y += 80 * dp;
+                drawnH = y + 40 * dp;
+                return;
+            }
             for (String s : wrap(week.optString("line"), w - 2 * m, 24)) { text(c, s, m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 30 * dp; }
             y += 10 * dp;
             org.json.JSONArray days = week.optJSONArray("days");

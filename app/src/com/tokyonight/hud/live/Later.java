@@ -52,9 +52,6 @@ final class Later {
 
     static void save(Context c, ArrayList<String> L) { sp(c).edit().putString("ltList", android.text.TextUtils.join("\n", L)).apply(); }
 
-    /** how many wait for this place */
-    static int waiting(Context c, String place) { int n = 0; for (String ln : lines(c)) if (ln.startsWith(place + "|")) n++; return n; }
-
     /** arrived: everything kept for this place comes back (and anything older than a week goes) */
     static void arrived(Context c, String place) {
         ArrayList<String> L = lines(c), keep = new ArrayList<String>();

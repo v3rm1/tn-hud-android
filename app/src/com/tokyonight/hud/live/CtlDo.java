@@ -154,7 +154,14 @@ final class CtlDo {
         ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(); if (!on(c)) return L; long end = HomeData.dayAt(1);
         for (final Ctl.Put p : puts(c)) {
             if (p.at >= end) continue;
-            HomeData.Item e = new HomeData.Item(); e.kind = HomeData.SCRIPT; e.script = p.name; e.at = Math.max(p.at, HomeData.dayStart()); e.end = p.until; e.title = p.title; e.sub = p.sub; e.side = p.side.isEmpty() ? null : p.side;
+            HomeData.Item e = new HomeData.Item();
+            e.kind = HomeData.SCRIPT;
+            e.script = p.name;
+            e.at = Math.max(p.at, HomeData.dayStart());
+            e.end = p.until;
+            e.title = p.title;
+            e.sub = p.sub;
+            e.side = p.side.isEmpty() ? null : p.side;
             int k = java.util.Arrays.asList(Ctl.COLOURS).indexOf(p.color); e.col = k < 0 ? DayThread.ink(DayThread.hour(e.at)) : INK[k];
             e.own = new Options.Opts(); e.open = p.tap.isEmpty() ? null : new Runnable() { public void run() { tap(c, p); } };
             if (e.open != null) e.own.add("run it", e.open);
@@ -176,7 +183,12 @@ final class CtlDo {
     static void install(final Context c, final Vault.Done done) {
         if (!Termux.installed(c) || !Termux.allowed(c)) { done.on("Termux isn't set up for TN-HUD (Settings, Permissions)"); return; }
         String sh;
-        try (java.io.InputStream in = c.getAssets().open("tnhud.sh")) { java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(); byte[] x = new byte[8192]; for (int n; (n = in.read(x)) > 0; ) b.write(x, 0, n); sh = b.toString("UTF-8"); }
+        try (java.io.InputStream in = c.getAssets().open("tnhud.sh")) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] x = new byte[8192];
+            for (int n; (n = in.read(x)) > 0; ) b.write(x, 0, n);
+            sh = b.toString("UTF-8");
+        }
         catch (IOException e) { Incidents.fail(c, "the tnhud command", e); done.on("The command could not be read"); return; }
         tick(c);
         String cmd = "umask 077 && mkdir -p ~/.config/tnhud && printf '%s' " + Vault.q(key(c)) + " > ~/.config/tnhud/key && printf '%s' " + Vault.q(sh) + " > $PREFIX/bin/tnhud && chmod 700 $PREFIX/bin/tnhud && tnhud state";

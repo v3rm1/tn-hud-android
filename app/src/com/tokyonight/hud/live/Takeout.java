@@ -39,7 +39,12 @@ final class Takeout {
         final int w = Math.round(p.measureText(s) + 24 * sd), h = Math.round(46 * sd);
         View.DragShadowBuilder b = new View.DragShadowBuilder(v) {
             @Override public void onProvideShadowMetrics(Point size, Point touch) { size.set(w, h); touch.set(w / 2, h + Math.round(14 * sd)); }   // above the finger
-            @Override public void onDrawShadow(Canvas c) { p.setShadowLayer(9 * sd, 0, 0, 0xFF000000); p.setColor(MetroIcons.bright(col)); for (int k = 0; k < 3; k++) c.drawText(s, 12 * sd, Metro.mid(p, h / 2f), p); }   // read over any app: a dark halo, no frame
+            // read over any app: a dark halo, no frame
+            @Override public void onDrawShadow(Canvas c) {
+                p.setShadowLayer(9 * sd, 0, 0, 0xFF000000);
+                p.setColor(MetroIcons.bright(col));
+                for (int k = 0; k < 3; k++) c.drawText(s, 12 * sd, Metro.mid(p, h / 2f), p);
+            }
         };
         try { return v.startDragAndDrop(ClipData.newPlainText("TN-HUD", text), b, null, View.DRAG_FLAG_GLOBAL); }
         catch (RuntimeException e) { Incidents.fail(v.getContext(), "drag out", e); return false; }

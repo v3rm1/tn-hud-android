@@ -209,7 +209,12 @@ public class YearAct extends Activity {
                     if (v0 <= 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, 0.7f * dp)); p.setColor(Metro.RULE); c.drawRect(r, p); }
                     else { p.setStyle(Paint.Style.FILL); p.setColor((acc & 0xFFFFFF) | (new int[]{0x33, 0x55, 0x88, 0xBB, 0xFF}[shade(v0, q) - 1] << 24)); c.drawRect(r, p); }
                     if (i == sel) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, 1.5f * dp)); p.setColor(Metro.TEXT); c.drawRect(r, p); }
-                    if (day == today) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(acc); c.drawRect(r.left - 2 * dp, r.top - 2 * dp, r.right + 2 * dp, r.bottom + 2 * dp, p); }
+                    if (day == today) {
+                        p.setStyle(Paint.Style.STROKE);
+                        p.setStrokeWidth(Math.max(1, dp));
+                        p.setColor(acc);
+                        c.drawRect(r.left - 2 * dp, r.top - 2 * dp, r.right + 2 * dp, r.bottom + 2 * dp, p);
+                    }
                     RectF hit = new RectF(r); hit.inset(-gap, -gap);
                     hits.add(new Object[]{hit, new Runnable() { public void run() {
                         if (sel == day - (today - 364)) startActivity(new Intent(YearAct.this, ChronicleAct.class).putExtra("day", day));   // the second tap opens it
@@ -227,7 +232,11 @@ public class YearAct extends Activity {
             y = cards.next(c, y, W, m, dp, this.q);
             y += 18 * dp;
             text(c, "LESS", m, y + 9 * dp, 10, Metro.DIM, Paint.Align.LEFT);
-            for (int s = 0; s < 5; s++) { p.setStyle(Paint.Style.FILL); p.setColor((acc & 0xFFFFFF) | (new int[]{0x33, 0x55, 0x88, 0xBB, 0xFF}[s] << 24)); c.drawRect(m + 40 * dp + s * 16 * dp, y, m + 52 * dp + s * 16 * dp, y + 12 * dp, p); }
+            for (int s = 0; s < 5; s++) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor((acc & 0xFFFFFF) | (new int[]{0x33, 0x55, 0x88, 0xBB, 0xFF}[s] << 24));
+                c.drawRect(m + 40 * dp + s * 16 * dp, y, m + 52 * dp + s * 16 * dp, y + 12 * dp, p);
+            }
             text(c, "MORE", m + 40 * dp + 5 * 16 * dp + 4 * dp, y + 9 * dp, 10, Metro.DIM, Paint.Align.LEFT);
             y += 40 * dp;
             if (sel >= 0 && sel < 365 && !Float.isNaN(x[sel])) {

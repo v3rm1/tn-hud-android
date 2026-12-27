@@ -90,7 +90,9 @@ public class SummitAct extends Activity {
                 if (!((RectF) h[0]).contains(e.getX(), e.getY())) continue;
                 Object[] r = (Object[]) h[1];
                 double la = (Double) r[5], lo = (Double) r[6];
-                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", la, lo, la, lo, android.net.Uri.encode((String) r[0]))))); }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", la, lo, la, lo, android.net.Uri.encode((String) r[0])))));
+                }
                 catch (Throwable t) { Metro.toast(getContext(), "No maps app"); }
                 break;
             }

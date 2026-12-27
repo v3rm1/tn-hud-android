@@ -26,7 +26,6 @@ import java.util.Locale;
  */
 final class Situ {
     static final int NORMAL = 0, NAVIGATING = 1, DRIVING = 2, MEETING = 3, NIGHT = 4, LISTENING = 5, AMBIENT = 6, TIMER = 7, TRANSIT = 8, MOVING = 9;
-    static final String[] NAME = {"", "NAVIGATING", "DRIVING", "IN A MEETING", "NIGHT", "LISTENING", "AMBIENT", "TIMER", "TRANSIT", "MOVING"};
     static final String[] CLOCK_PKGS = {"com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock"};
     static final String[] NAV_PKGS = {"com.google.android.apps.maps", "com.waze", "net.osmand", "net.osmand.plus", "app.organicmaps", "com.here.app.maps"};
 
@@ -60,7 +59,7 @@ final class Situ {
     }
 
     private static final Hold HOLD = new Hold();
-    static volatile int morphFrom = NORMAL; static volatile long morphAt;
+    static volatile long morphAt;
 
     /** 0 to 1 over 400 ms from the moment the context changed: the lock screen's morph; 1 when settled */
     static float morph(long uptime) { long t = uptime - morphAt; return morphAt == 0 || t >= 400 ? 1f : Math.max(0f, t / 400f); }
@@ -70,7 +69,7 @@ final class Situ {
         synchronized (HOLD) {
             int before = HOLD.shown;
             int m = HOLD.step(raw, now);
-            if (m != before) { morphFrom = before; morphAt = android.os.SystemClock.uptimeMillis(); }
+            if (m != before) { morphAt = android.os.SystemClock.uptimeMillis(); }
             return m;
         }
     }
@@ -203,7 +202,10 @@ final class Situ {
     }
 
     static void flushSteps(android.content.Context c) {
-        try { android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(android.content.Context.SENSOR_SERVICE); if (steps != null) sm.flush(steps); } catch (Throwable ignored) { }
+        try {
+            android.hardware.SensorManager sm = (android.hardware.SensorManager) c.getSystemService(android.content.Context.SENSOR_SERVICE);
+            if (steps != null) sm.flush(steps);
+        } catch (Throwable ignored) { }
     }
 
     /** steps per minute over the last 30 s (0 without data) */
@@ -229,49 +231,6 @@ final class Situ {
         if (c >= 95) { if (moveSince == 0) { moveSince = now; moveSteps0 = lastCount; } return true; }
         if (moveSince > 0 && now - moveSince > 0 && c < 40) moveSince = 0;
         return false;
-    }
-
-    /** the next turn as a thick arrow centred on (cx, cy), s px across; lock screen and start share it */
-    static void arrow(android.graphics.Canvas c, android.graphics.Paint p, int kind, float cx, float cy, float s, int col) {
-        p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(s * 0.09f); p.setStrokeCap(android.graphics.Paint.Cap.ROUND); p.setStrokeJoin(android.graphics.Paint.Join.ROUND); p.setColor(col);
-        float g = s / 2, hd = s * 0.2f;
-        android.graphics.Path a = new android.graphics.Path();
-        float ex, ey, ang;                                         // where the head sits and which way it points (degrees, 0 = up)
-        switch (kind) {
-            case Situ.T_LEFT: case Situ.T_RIGHT: case Situ.T_SHARP_L: case Situ.T_SHARP_R: case Situ.T_SLIGHT_L: case Situ.T_SLIGHT_R: {
-                float side = kind == Situ.T_LEFT || kind == Situ.T_SHARP_L || kind == Situ.T_SLIGHT_L ? -1 : 1;
-                float turnA = kind == Situ.T_SLIGHT_L || kind == Situ.T_SLIGHT_R ? 45 : kind == Situ.T_SHARP_L || kind == Situ.T_SHARP_R ? 135 : 90;
-                a.moveTo((cx), (cy + g)); a.lineTo((cx), (cy));
-                double r = Math.toRadians(turnA);
-                ex = cx + side * (float) Math.sin(r) * g * 0.85f; ey = cy - (float) Math.cos(r) * g * 0.85f;
-                a.lineTo((ex), (ey)); ang = side * turnA;
-                break;
-            }
-            case Situ.T_UTURN:
-                a.moveTo((cx + g * 0.35f), (cy + g)); a.lineTo((cx + g * 0.35f), (cy - g * 0.2f));
-                a.quadTo((cx + g * 0.35f), (cy - g * 0.75f), (cx), (cy - g * 0.75f)); a.quadTo((cx - g * 0.35f), (cy - g * 0.75f), (cx - g * 0.35f), (cy - g * 0.2f));
-                a.lineTo((cx - g * 0.35f), (cy + g * 0.3f)); ex = cx - g * 0.35f; ey = cy + g * 0.3f; ang = 180;
-                break;
-            case Situ.T_ROUND:
-                c.drawCircle((cx), (cy - g * 0.1f), (g * 0.38f), p);
-                a.moveTo((cx), (cy + g)); a.lineTo((cx), (cy + g * 0.28f));
-                a.moveTo((cx + g * 0.27f), (cy - g * 0.37f)); a.lineTo((cx + g * 0.7f), (cy - g * 0.8f)); ex = cx + g * 0.7f; ey = cy - g * 0.8f; ang = 45;
-                break;
-            case Situ.T_ARRIVE:
-                c.drawCircle((cx), (cy - g * 0.25f), (g * 0.32f), p);
-                a.moveTo((cx), (cy + g * 0.07f)); a.lineTo((cx), (cy + g)); c.drawPath(a, p);
-                p.setStrokeCap(android.graphics.Paint.Cap.BUTT); p.setStyle(android.graphics.Paint.Style.FILL);
-                return;
-            default:
-                a.moveTo((cx), (cy + g)); a.lineTo((cx), (cy - g * 0.85f)); ex = cx; ey = cy - g * 0.85f; ang = 0;
-        }
-        c.drawPath(a, p);
-        double ar = Math.toRadians(ang);                           // the head: two strokes back from the tip
-        for (int sgn = -1; sgn <= 1; sgn += 2) {
-            double b = ar + Math.PI + sgn * Math.toRadians(35);
-            c.drawLine((ex), (ey), (ex + (float) Math.sin(b) * hd), (ey - (float) Math.cos(b) * hd), p);
-        }
-        p.setStrokeCap(android.graphics.Paint.Cap.BUTT); p.setStyle(android.graphics.Paint.Style.FILL);
     }
 
     /** "32 MIN LEFT" / "1 H 05 LEFT" */

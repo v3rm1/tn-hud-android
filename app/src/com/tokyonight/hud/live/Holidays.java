@@ -20,7 +20,11 @@ import java.util.Locale;
 final class Holidays {
     private Holidays() { }
 
-    static final class Day { final int y, m, d; final String name, local; Day(int y, int m, int d, String name, String local) { this.y = y; this.m = m; this.d = d; this.name = name; this.local = local; } }
+    static final class Day {
+        final int y, m, d;
+        final String name, local;
+        Day(int y, int m, int d, String name, String local) { this.y = y; this.m = m; this.d = d; this.name = name; this.local = local; }
+    }
 
     static SharedPreferences sp(Context c) { return Prefs.of(c); }
 

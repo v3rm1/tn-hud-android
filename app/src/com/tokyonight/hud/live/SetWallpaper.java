@@ -40,19 +40,14 @@ import java.util.Locale;
  */
 public class SetWallpaper extends Activity implements App.FullBleed {
     // ---- M3 colour roles
-    int primary, onPrimary, primaryC, onPrimaryC, secC, onSecC, error, surface, onSurface, onSurfaceVar,
-            surfLow, surf, surfHigh, surfHighest, outline, outlineVar;
+    int primary, error, surface, onSurface, onSurfaceVar,
+            surf, outline, outlineVar;
     float dp;
     boolean dark;
     SharedPreferences sp;
     LinearLayout col;
     TextView cityStatus, locStatus;
     final ArrayList<Runnable> onResumeHooks = new ArrayList<Runnable>();
-
-    static final String[] MOD_NAME = {"Clock", "Weather", "Device", "Sky", "Sensors", "Calendar", "Search", "To-do", "Notes", "Media", "Widget"};
-    static final boolean[][] DEF_MODS = {
-            {true, true, true, true, true, false, false, false, false, false, false}, {true, true, true, false, false, false, true, false, false, true, false},
-            {true, true, false, true, true, false, false, false, false, false, false}, {true, true, false, false, false, true, false, false, true, false, false}};
 
     @Override protected void onCreate(Bundle b) {
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -78,32 +73,24 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     void scheme() {
         dark = true;                                               // TN-HUD is black everywhere, whatever the system theme
         if (dark) {   // tonal-spot scheme generated from seed #7AA2F7 (Tokyo Night blue)
-            primary = 0xFFB7C6EE; onPrimary = 0xFF314060; primaryC = 0xFF435274; onPrimaryC = 0xFFD9E3FF;
-            secC = 0xFF343B4D; onSecC = 0xFFB8BFD5; error = 0xFFFA746F; surface = 0xFF0D0E12; onSurface = 0xFFE3E5F0;
-            onSurfaceVar = 0xFFA9ABB5; surfLow = 0xFF111318; surf = 0xFF17191F; surfHigh = 0xFF1D1F26; surfHighest = 0xFF23262D;
+            primary = 0xFFB7C6EE;
+            error = 0xFFFA746F; surface = 0xFF0D0E12; onSurface = 0xFFE3E5F0;
+            onSurfaceVar = 0xFFA9ABB5; surf = 0xFF17191F; 
             outline = 0xFF73757F; outlineVar = 0xFF454850;
         } else {
-            primary = 0xFF4A5E8B; onPrimary = 0xFFF9F8FF; primaryC = 0xFFB7CCFF; onPrimaryC = 0xFF2E436E;
-            secC = 0xFFDBE2F9; onSecC = 0xFF4A5264; error = 0xFFA83836; surface = 0xFFFAF9FE; onSurface = 0xFF2F323A;
-            onSurfaceVar = 0xFF5C5F68; surfLow = 0xFFF3F3FA; surf = 0xFFEDEDF6; surfHigh = 0xFFE7E7F1; surfHighest = 0xFFE1E2ED;
+            primary = 0xFF4A5E8B;
+            error = 0xFFA83836; surface = 0xFFFAF9FE; onSurface = 0xFF2F323A;
+            onSurfaceVar = 0xFF5C5F68; surf = 0xFFEDEDF6; 
             outline = 0xFF787A84; outlineVar = 0xFFB0B1BC;
         }
         // Tiles: flat black (or white) with the accent; no tonal surfaces
         Metro.loadAccent(sp);
         int acc = dark ? Metro.ACCENT : blend(Metro.ACCENT, 0xFF000000, 0.35f);
-        primary = acc; onPrimary = 0xFF000000; primaryC = acc; onPrimaryC = 0xFF000000;
-        secC = acc; onSecC = dark ? 0xFF000000 : 0xFFFFFFFF;
-        if (!dark) onPrimary = onPrimaryC = 0xFFFFFFFF;
+        primary = acc;
         surface = dark ? 0xFF000000 : 0xFFFFFFFF; onSurface = dark ? 0xFFFFFFFF : 0xFF000000;
         onSurfaceVar = dark ? 0xFF9AA0B8 : 0xFF5C5F68;
-        surfLow = surface; surf = dark ? 0xFF000000 : 0xFFF2F2F2; surfHigh = dark ? 0xFF0A0C12 : 0xFFE6E6E6; surfHighest = dark ? 0xFF141722 : 0xFFD9D9D9;
+        surf = dark ? 0xFF000000 : 0xFFF2F2F2; 
         outline = dark ? 0xFF9AA0B8 : 0xFF5C5F68; outlineVar = dark ? 0xFF2A2C38 : 0xFFCCCCCC;
-    }
-
-    int sys(String n) throws Exception {
-        int id = getResources().getIdentifier("system_" + n, "color", "android");
-        if (id == 0) throw new Exception(n);
-        return getColor(id);
     }
 
     static int blend(int a, int b, float t) {
@@ -384,7 +371,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ai.addView(switchItem("Ask: questions for now", "On Ask's first page, the questions you usually ask around this hour and on this kind of day (asked at least twice, lately), one tap to ask. A cross hides one for good. The top one also shows as a row on the home and the lock screen when nothing else is on.", "askSug", true, null));
         ai.addView(switchItem("Ask's persona", "GHOST: Ask answers as a dry, quick netrunner construct riding along in your phone, a little street slang at most, plain whenever it's serious (health, money, safety). Off: a plain, concise assistant.", "askPersona", true, null));
         ai.addView(switchItem("Speak the answers", "When you asked by voice, the answer is read out, a little slower than usual.", "askSpeak", true, null));
-        ai.addView(switchItem("Digest in words", "The lock screen's quiet notifications in one sentence. Starts the model when needed (memory and battery); secret notifications are left out, private ones by title only.", "askDigest", false, null));
         ai.addView(switchItem("Plans in messages", "A message that proposes a time (\u201cdinner Friday 7?\u201d) gets a chip in the pull-down that opens your calendar's new event, filled in. Nothing is added until you save it there.", "mindPlans", true, null));
         ai.addView(switchItem("Messages in English", "A message in another language gets an English line under it in the pull-down.", "mindTranslate", true, null));
         ai.addView(switchItem("Only urgent while you focus", "During focus or Do Not Disturb, message pop-ups wait while the model reads them; only urgent ones (\u201ccall me asap\u201d, \u201cI'm outside\u201d) come through, with three long buzzes. The rest come at the next break.", "mindUrgent", true, null));
@@ -416,7 +402,12 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         } }));
         runi.addView(button("eduVPN", 2, new View.OnClickListener() { public void onClick(View v) {
             Intent vi = Uni.vpnApp(SetWallpaper.this);
-            if (vi != null) startActivity(vi); else { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=org.eduvpn.app"))); } catch (Throwable ignored) { } }
+            if (vi != null) startActivity(vi);
+            else {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=org.eduvpn.app")));
+                } catch (Throwable ignored) { }
+            }
         } }));
         ai.addView(runi);
         LinearLayout rai = row();
@@ -458,7 +449,11 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         if (Health.available()) lr.addView(button(Health.granted(this) ? "Health Connect: allowed" : "Use sleep and steps from Health Connect", 2, new View.OnClickListener() { public void onClick(View v) {
             // Samsung Health writes sleep and steps to Health Connect when its sync is on; Android 14 asks like any permission
             try { requestPermissions(new String[]{Health.SLEEP, Health.STEPS, Health.ELEV}, 77); }
-            catch (Throwable t) { try { startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra("android.intent.extra.PACKAGE_NAME", getPackageName())); } catch (Throwable ignored) { } }
+            catch (Throwable t) {
+                try {
+                    startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra("android.intent.extra.PACKAGE_NAME", getPackageName()));
+                } catch (Throwable ignored) { }
+            }
         } }));
         cards.addView(switchItem("Questions still open", "A question someone asked you in a chat of two that is still open after a day comes back on the thread once, with reply. TN-HUD sees your answer when you send it from TN-HUD or write it with its keyboard, else tap answered. Kept on the phone for three days.", "askQ", true, null));
         cards.addView(switchItem("Notifications learn from you", "The panel lists the apps whose notifications you open first; apps you nearly always swipe away stop popping up.", "lnNoteLearn", true, null));
@@ -482,7 +477,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     private void homeCards() {
         cm = card("Header & map", "The map behind the home, and what it shows.");
         LinearLayout swc = card("Switcher", "The thread at the right edge is the app switcher too: pull it, or swipe sideways along the status bar, swipe up and hold, or map it to a launcher gesture. The open apps, the last one first; tap one to go there, pull it sideways to close it (4 s to take that back), hold it for more.");
-        look.addView(chipItem("Tile palette", "Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour.", "msTilePal", 0, new int[]{0, 1}, new String[]{"Tokyo Night", "App colours"}));
         look.addView(button("Sync Material You accent (Shizuku)", 0, new View.OnClickListener() { public void onClick(View v) {
             Bg.thread(new Runnable() { public void run() {
                 final String res = ThemeSync.syncMonet(SetWallpaper.this);
@@ -496,7 +490,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         look.addView(switchItem("Shake to confirm", "While Ask is waiting for a tap on Do it, three hard shakes do it.", "askShake", true, null));
         look.addView(switchItem("Whisper mode", "Ask does not speak: three faint taps and the first line on screen. Also on by itself when the phone is on vibrate or silent and no headphones are connected.", "askWhisper", false, null));
         look.addView(switchItem("Voice from anywhere", "Hold both volume keys for a moment: Ask listens, also over the lock screen.", "vcChord", true, null));
-        look.addView(switchItem("Countdown ring", "A thin ring outside the dial drains toward the next event in the last hour (amber in the last 10 minutes). A tick across a ring shows where yesterday was by this hour: steps (NOW), tasks done (FOCUS), memory and storage (OPS).", "dlAmbient", true, null));
         look.addView(switchItem("Usual app", "One row: the app you open at this hour, on three days or more of the last 14 (read on the phone, from launches only).", "usOn", true, null));
         look.addView(switchItem("Prepared answers", "Between 04:00 and 07:30, once a day (over 40 % battery or charging), the phone's own model answers the questions you usually ask in the morning, so they are ready when you ask. Nothing leaves the phone.", "paOn", true, null));
         look.addView(switchItem("Morning card", "Once a day, 05:00 to 11:00: one row with today (events, when to leave, what to wear, the first free hour) for 15 minutes.", "mnOn", true, null));
@@ -508,7 +501,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
                 "clockSize", 0, new int[]{0, 1, 2}, new String[]{"Small", "Medium", "Large"}));
         wrist.addView(switchItem("Time by touch", "With the screen off, press volume down twice quickly: the phone buzzes the time to the nearest quarter hour, a long pulse for each hour (1\u201312), then a short one per quarter. Needs Shizuku, to read the volume key while the screen is off (key codes only). Music keeps its volume.", "wtTouch", false, null));
         look.addView(chipItem("Accent", "The colour for the glow, the view bar, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest.", "msAccent", 0, new int[]{0, 1, 2, 3}, new String[]{"Cyan", "Purple", "Amber", "Red"}));
-        look.addView(switchItem("Compact", "Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen.", "msCompact", true, null));
         cm.addView(switchItem("Terrain behind the home", "The topographic map of where you are, faint behind start's home (fainter as you scroll), with its clouds, rain, fog and light moving.", "msTopoHome", true, null));
         home.addView(switchItem("Views follow the situation", "The home and the lock show FOCUS in a busy calendar block or a focus session, OPS when the phone's condition is 2 or worse, WORLD when you are out, else NOW. A view you pick holds for 30 minutes; it never changes under your finger.", "homeAuto", true, null));
         home.addView(switchItem("What matters leads", "The home's figures put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row.", "hmRank", true, null));
@@ -557,9 +549,15 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         swc.addView(switchItem("Switcher pairs", "Two open apps you hop between six times a day become one more row that opens them side by side.", "swPairs", true, null));
         phone.addView(switchItem("TN-HUD as the phone app", "Dialler (keypad with contact suggestions, recent calls, contacts) and the full call screen on the thread: pull the light up to answer or down to decline, mute, speaker / Bluetooth, keypad, hold, add, proximity screen-off. Spam and scam blocking stays with Samsung's Phone (it keeps the call-screening role, so calls it blocks never reach TN-HUD; set its spam protection to block rather than only label). Call recording and Bixby text call stay with Samsung's Phone. Off: Android asks which app; pick Phone to go back.", "tnDialer", false,
                 new Runnable() { public void run() {
-                    if (sp.getBoolean("tnDialer", false) && !DialerAct.isDefault(SetWallpaper.this)) { try { startActivityForResult(DialerAct.roleIntent(SetWallpaper.this), 44); } catch (Throwable ignored) { } }
+                    if (sp.getBoolean("tnDialer", false) && !DialerAct.isDefault(SetWallpaper.this)) {
+                        try { startActivityForResult(DialerAct.roleIntent(SetWallpaper.this), 44); } catch (Throwable ignored) { }
+                    }
                     else if (!sp.getBoolean("tnDialer", false) && DialerAct.isDefault(SetWallpaper.this)) {
-                        try { startActivity(new Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS")); } catch (Throwable t) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Throwable ignored) { } }
+                        try {
+                            startActivity(new Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"));
+                        } catch (Throwable t) {
+                            try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Throwable ignored) { }
+                        }
                     }
                 } }));
         phone.addView(chipItem("Numbers you keep refusing", "A number not in your contacts that you declined or cut short three times or more, and never called or talked to: labelled on the call screen, silenced before the phone rings, or declined. It stays in the call log. Works while TN-HUD is the phone app, beside Samsung's own spam protection.", "spamDo", Screening.SILENCE, new int[]{0, 1, 2}, new String[]{"Label", "Silence", "Decline"}));
@@ -746,7 +744,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout cl = card("Lock screen", "Aurora verdict, Kp trace, solar wind, X-ray flares and NOAA scales; ISS, Tiangong and Starlink-train passes; twilight, darkness, meteors, moon; time scales. Sky events need a city or live location (Places & weather).");
         cl.addView(switchItem("Ridgeline map", "The terrain around you as stacked elevation profiles in the lower third, like a horizon, with a dot on your row, so the clock stays on plain black. Elevation tiles from the AWS open data set (fetched once per area). A flat place keeps the day's signature.", "lkTopo", true, null));
         cl.addView(switchItem("The day's signature", "A faint flow field behind the lock screen, new every day and growing through it: the steps so far set its strands, the day's events how wild it turns, the wind its drift, the temperature its warmth.", "lkSignature", true, null));
-        cl.addView(switchItem("Motion alert", "Flag movement after the phone has been still for 3 s.", "lockMotion", true, null));
         divider(cl);
         final TextView dataStatus = text("", 14, onSurfaceVar, false);
         dataStatus.setPadding(0, px(8), 0, px(4));
@@ -810,7 +807,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             br.setPadding(px(16), 0, px(16), px(8));
             br.addView(button("This Wi-Fi is home", 2, new View.OnClickListener() { public void onClick(View v) {
                 String s = Devices.ssid(SetWallpaper.this);
-                if (s == null) { Metro.toast(SetWallpaper.this, Priv.ready() ? "Not on Wi-Fi" : "Android hides this Wi-Fi's name from TN-HUD (it can with a VPN on): start Shizuku, or use Home is here"); return; }
+                if (s == null) {
+                    Metro.toast(SetWallpaper.this, Priv.ready() ? "Not on Wi-Fi" : "Android hides this Wi-Fi's name from TN-HUD (it can with a VPN on): start Shizuku, or use Home is here");
+                    return;
+                }
                 sp.edit().putString("dvHome", s).apply();
                 Metro.toast(SetWallpaper.this, "Home: " + s);
             } }));
@@ -896,7 +896,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             plc.addView(switchItem("Commute", "TN-HUD learns the stop you leave from and when, per weekday. On those mornings the lock screen shows its next departures before you leave, and a notification warns when they run late.", "cmOn", true, null));
             plc.addView(cm0);
             plc.addView(switchItem("Tomorrow card", "From 19:00 the home and lock screen show tomorrow: the first event, when you usually leave, overlapping events, what to wear and rain when you leave, and the first free hour. Needs calendar access.", "tmOn", true, null));
-            plc.addView(switchItem("Live Updates", "Kitchen timers, a focus session and the way to an event (from half an hour before you have to leave) count down in Android's Live Updates: Samsung's Now Bar, the lock screen and its status bar. Needs Android 16.", "luOn", true, new Runnable() { public void run() { LiveUp.focus(SetWallpaper.this); Kitchen.running(SetWallpaper.this); } }));
+            plc.addView(switchItem("Live Updates", "Kitchen timers, a focus session and the way to an event (from half an hour before you have to leave) count down in Android's Live Updates: Samsung's Now Bar, the lock screen and its status bar. Needs Android 16.", "luOn", true, new Runnable() {
+                public void run() { LiveUp.focus(SetWallpaper.this); Kitchen.running(SetWallpaper.this); }
+            }));
         plc.addView(switchItem("Leave-by alert", "A notification \"Leave in 6 min\" for the next connection to your destination, at home and at work: the departure minus the walk to the stop. Needs a destination (below, or guessed from the time) in Norway or Baden-W\u00fcrttemberg.", "lbOn", true, null));
             final LinearLayout trd = new LinearLayout(this);
             trd.setOrientation(LinearLayout.VERTICAL);
@@ -1031,7 +1033,9 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         final TextView upState = body(installedLine());
         cup.addView(upState);
         cup.addView(switchItem("Install without asking", "With Shizuku allowed, an update you start with Install goes in as the shell does it, with no Android question (not on a call, not under 20 % battery unless charging). Otherwise Android asks as before.", "upSilent", true, null));
-        cup.addView(switchItem("Check for updates", "Every 6 hours: a notification when a new version is out, once per version. Tap it to see what changed and install.", "upAuto", true, new Runnable() { public void run() { Alerts.ensureJob(SetWallpaper.this); } }));
+        cup.addView(switchItem("Check for updates", "Every 6 hours: a notification when a new version is out, once per version. Tap it to see what changed and install.", "upAuto", true, new Runnable() {
+            public void run() { Alerts.ensureJob(SetWallpaper.this); }
+        }));
         final Updates.Info[] upInfo = new Updates.Info[1];
         final boolean[] upMobile = {false};                        // told that it goes over mobile data
         final Updates.Progress upSay = new Updates.Progress() { public void on(final String st) {
@@ -1051,7 +1055,11 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         rup.addView(button("Install", 2, new View.OnClickListener() { public void onClick(View v) {
             final Updates.Info in = upInfo[0];
             if (in == null || in.newer.isEmpty()) { upState.setText(in == null ? "Check first." : "Up to date."); return; }
-            if (!upMobile[0] && !DataUse.unmetered(SetWallpaper.this)) { upMobile[0] = true; upState.setText("Not on Wi-Fi: this downloads about 14 MB of mobile data. Tap Install again to go on."); return; }
+            if (!upMobile[0] && !DataUse.unmetered(SetWallpaper.this)) {
+                upMobile[0] = true;
+                upState.setText("Not on Wi-Fi: this downloads about 14 MB of mobile data. Tap Install again to go on.");
+                return;
+            }
             Bg.thread(new Runnable() { public void run() { Updates.install(SetWallpaper.this, in, upSay); } }).start();
         } }));
         cup.addView(rup);
@@ -1071,18 +1079,30 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         LinearLayout r = row();
         r.addView(button("Copy the key", 1, new View.OnClickListener() { public void onClick(View v) {
             android.content.ClipData d = android.content.ClipData.newPlainText("key", PcHome.key(SetWallpaper.this));
-            if (Build.VERSION.SDK_INT >= 24) { android.os.PersistableBundle x = new android.os.PersistableBundle(); x.putBoolean("android.content.extra.IS_SENSITIVE", true); d.getDescription().setExtras(x); }
+            if (Build.VERSION.SDK_INT >= 24) {
+                android.os.PersistableBundle x = new android.os.PersistableBundle();
+                x.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                d.getDescription().setExtras(x);
+            }
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(d);
             Metro.toast(SetWallpaper.this, "Copied: paste it into tnhome.py pair");
         } }));
-        r.addView(button("New key", 1, new View.OnClickListener() { public void onClick(View v) { PcHome.newKey(SetWallpaper.this); Metro.toast(SetWallpaper.this, "The old key no longer works: pair again"); paint.run(); } }));
+        r.addView(button("New key", 1, new View.OnClickListener() {
+            public void onClick(View v) {
+                PcHome.newKey(SetWallpaper.this);
+                Metro.toast(SetWallpaper.this, "The old key no longer works: pair again");
+                paint.run();
+            }
+        }));
         pc.addView(r);
     }
 
     private void scriptsCard() {
         LinearLayout sc = card("Scripts", "The command \"tnhud\" in Termux: a script reads the phone's state and the home's rows, does what TN-HUD can do, puts rows of its own on the thread and waits for things to happen (arriving, a song, an app). Off until you switch it on. It works on the phone itself, never over a network, and only with the key the set-up puts into Termux. Sign-in codes, the clipboard and messages' words are not told.");
         final TextView state = body(CtlDo.on(this) ? "On." : "Off.");
-        sc.addView(switchItem("Let scripts in Termux talk to TN-HUD", "Whoever has the key can do anything TN-HUD's actions can.", "ctlOn", false, new Runnable() { public void run() { CtlDo.tick(SetWallpaper.this); state.setText(CtlDo.on(SetWallpaper.this) ? "On." : "Off."); } }));
+        sc.addView(switchItem("Let scripts in Termux talk to TN-HUD", "Whoever has the key can do anything TN-HUD's actions can.", "ctlOn", false, new Runnable() {
+            public void run() { CtlDo.tick(SetWallpaper.this); state.setText(CtlDo.on(SetWallpaper.this) ? "On." : "Off."); }
+        }));
         sc.addView(state);
         LinearLayout r = row();
         r.addView(button("Set up in Termux", 1, new View.OnClickListener() { public void onClick(View v) {
@@ -1090,7 +1110,13 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             state.setText("Setting up\u2026");
             CtlDo.install(SetWallpaper.this, new Vault.Done() { public void on(final String said) { runOnUiThread(new Runnable() { public void run() { state.setText(said); } }); } });
         } }));
-        r.addView(button("New key", 1, new View.OnClickListener() { public void onClick(View v) { CtlDo.newKey(SetWallpaper.this); CtlDo.tick(SetWallpaper.this); state.setText("The old key no longer works: set up in Termux again."); } }));
+        r.addView(button("New key", 1, new View.OnClickListener() {
+            public void onClick(View v) {
+                CtlDo.newKey(SetWallpaper.this);
+                CtlDo.tick(SetWallpaper.this);
+                state.setText("The old key no longer works: set up in Termux again.");
+            }
+        }));
         sc.addView(r);
     }
 
@@ -1110,10 +1136,20 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         ckb.addView(switchItem("Two spaces make a full stop", "A second space after a word becomes \". \" and the next letter is capital.", "kbDotSpace", true, null));
         LinearLayout rkb = row();
         rkb.addView(button("Use TN-HUD keyboard", 1, new View.OnClickListener() { public void onClick(View v) {
-            Bg.thread(new Runnable() { public void run() { final String r = TnKeyboard.use(SetWallpaper.this, true); runOnUiThread(new Runnable() { public void run() { kbState.setText(r); } }); } }).start();
+            Bg.thread(new Runnable() {
+                public void run() {
+                    final String r = TnKeyboard.use(SetWallpaper.this, true);
+                    runOnUiThread(new Runnable() { public void run() { kbState.setText(r); } });
+                }
+            }).start();
         } }));
         rkb.addView(button("Back to Gboard", 2, new View.OnClickListener() { public void onClick(View v) {
-            Bg.thread(new Runnable() { public void run() { final String r = TnKeyboard.use(SetWallpaper.this, false); runOnUiThread(new Runnable() { public void run() { kbState.setText(r); } }); } }).start();
+            Bg.thread(new Runnable() {
+                public void run() {
+                    final String r = TnKeyboard.use(SetWallpaper.this, false);
+                    runOnUiThread(new Runnable() { public void run() { kbState.setText(r); } });
+                }
+            }).start();
         } }));
         ckb.addView(rkb);
     }
@@ -1195,127 +1231,13 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
     // ------------------------------------------------------------------ arrange (v22)
-    int editView;
     SharedPreferences.OnSharedPreferenceChangeListener prefL;
-    static final String[] CMOD_SUB = {"", "", "Battery, RAM, storage, diagnostics", "Star map, Moon, planets", "24 h dial, sensor lab",
-            "Day / week / month", "Google search bar", "", "Samsung Notes and Keep shortcuts", "Media controls", "Hosted app widget (launcher only)"};
-
-    static int[] ints(String csv) {
-        if (csv == null || csv.isEmpty()) return null;
-        String[] p = csv.split(",");
-        int[] o = new int[p.length]; int n = 0;
-        for (String q : p) try { o[n++] = Integer.parseInt(q.trim()); } catch (Exception ignored) { }
-        return java.util.Arrays.copyOf(o, n);
-    }
-
-    static String csv(int[] a) {
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < a.length; i++) { if (i > 0) b.append(','); b.append(a[i]); }
-        return b.toString();
-    }
-
-    /** list row: [text][optional switch][drag handle]; tag = item id */
-    View dragRow(String title, String sub, boolean enabled, String switchKey, int id) {
-        LinearLayout r;
-        if (switchKey != null) r = (LinearLayout) switchItem(title, sub, switchKey, true, null);
-        else {
-            r = new LinearLayout(this);
-            r.setOrientation(LinearLayout.HORIZONTAL);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setMinimumHeight(px(sub == null ? 56 : 64));
-            r.setPadding(0, px(6), 0, px(6));
-            LinearLayout tx = new LinearLayout(this); tx.setOrientation(LinearLayout.VERTICAL);
-            tx.addView(text(title, 16, enabled ? onSurface : onSurfaceVar, false));
-            if (sub != null && !sub.isEmpty()) tx.addView(text(sub, 14, onSurfaceVar, false));
-            r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        r.setBackgroundColor(surf);
-        TextView hd = text("≡", 24, onSurfaceVar, false);
-        hd.setGravity(Gravity.CENTER);
-        hd.setContentDescription("Drag to reorder " + title);
-        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(px(48), px(48)); hl.leftMargin = px(8);
-        r.addView(hd, hl);
-        r.setTag(id);
-        hd.setTag("handle");
-        return r;
-    }
-
-    /** drag-and-drop reordering: the handle starts a platform drag; rows move live under the finger */
-    void reorderable(final LinearLayout list, final Runnable save) {
-        for (int i = 0; i < list.getChildCount(); i++) {
-            final View row = list.getChildAt(i);
-            View hd = row.findViewWithTag("handle");
-            hd.setOnTouchListener(new View.OnTouchListener() {
-                public boolean onTouch(View h, android.view.MotionEvent e) {
-                    if (e.getActionMasked() != android.view.MotionEvent.ACTION_DOWN) return false;
-                    row.startDrag(null, new View.DragShadowBuilder(row), row, 0);   // = startDragAndDrop (API 24), same semantics
-                    return true;
-                }
-            });
-            // accessibility: custom actions to move up / down
-            row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-                @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
-                    super.onInitializeAccessibilityNodeInfo(host, info);
-                    info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(0x7f0b0001, "Move up"));
-                    info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(0x7f0b0002, "Move down"));
-                }
-                @Override public boolean performAccessibilityAction(View host, int action, Bundle args) {
-                    if (action == 0x7f0b0001 || action == 0x7f0b0002) {
-                        int i0 = list.indexOfChild(host), i1 = i0 + (action == 0x7f0b0001 ? -1 : 1);
-                        if (i1 < 0 || i1 >= list.getChildCount()) return true;
-                        list.removeView(host); list.addView(host, i1); save.run();
-                        return true;
-                    }
-                    return super.performAccessibilityAction(host, action, args);
-                }
-            });
-        }
-        list.setOnDragListener(new View.OnDragListener() {
-            public boolean onDrag(View v, android.view.DragEvent e) {
-                Object st = e.getLocalState();
-                if (!(st instanceof View) || ((View) st).getParent() != list) return false;
-                View row = (View) st;
-                switch (e.getAction()) {
-                    case android.view.DragEvent.ACTION_DRAG_STARTED: row.setAlpha(0.25f); return true;
-                    case android.view.DragEvent.ACTION_DRAG_LOCATION: {
-                        float y = e.getY();
-                        int target = list.getChildCount() - 1;
-                        for (int i = 0; i < list.getChildCount(); i++) {
-                            View c = list.getChildAt(i);
-                            if (y < c.getTop() + c.getHeight() / 2f) { target = i; break; }
-                        }
-                        autoScroll(list, y);
-                        int cur = list.indexOfChild(row);
-                        if (target > cur) target--;
-                        if (target != cur && target >= 0) { list.removeView(row); list.addView(row, target); }
-                        return true;
-                    }
-                    case android.view.DragEvent.ACTION_DROP: return true;
-                    case android.view.DragEvent.ACTION_DRAG_ENDED: row.setAlpha(1f); save.run(); return true;
-                }
-                return true;
-            }
-        });
-    }
-
-    /** scroll the page while a dragged row is near the top or bottom edge */
-    void autoScroll(View list, float y) {
-        View p = list;
-        while (p != null && !(p instanceof ScrollView)) p = p.getParent() instanceof View ? (View) p.getParent() : null;
-        if (p == null) return;
-        int[] a = new int[2], b = new int[2];
-        list.getLocationOnScreen(a); p.getLocationOnScreen(b);
-        float ys = a[1] + y - b[1], edge = px(72);
-        if (ys < edge) p.scrollBy(0, -px(12));
-        else if (ys > p.getHeight() - edge) p.scrollBy(0, px(12));
-    }
 
     // ------------------------------------------------------------------ pages + navigation bar
     final ArrayList<View> pageViews = new ArrayList<View>();
     final SettingDeps deps = new SettingDeps(this);
     final SettingsTree tree0 = new SettingsTree(this);
     final ArrayList<LinearLayout> pageCols = new ArrayList<LinearLayout>();
-    final ArrayList<View[]> navItems = new ArrayList<View[]>();
     int tab = -1;
 
     final ArrayList<FrameLayout> pageWraps = new ArrayList<FrameLayout>();
@@ -1464,7 +1386,13 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         h.setTypeface(MetroShade.light);
         h.setIncludeFontPadding(false);
         LinearLayout hr = new LinearLayout(this); hr.setGravity(Gravity.BOTTOM); hr.addView(h, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (!title.isEmpty()) { TextView bk = text("all settings", 14, onSurfaceVar, false); bk.setPadding(px(12), 0, 0, px(4)); hr.addView(bk); hd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { select(0); } }); }      // a sub page: back to the list
+        // a sub page: back to the list
+        if (!title.isEmpty()) {
+            TextView bk = text("all settings", 14, onSurfaceVar, false);
+            bk.setPadding(px(12), 0, 0, px(4));
+            hr.addView(bk);
+            hd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { select(0); } });
+        }
         hd.addView(hr);
         col.addView(hd);
         TextView sub = text(subtitle, 13, onSurfaceVar, false);
@@ -1497,87 +1425,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
     }
 
     // ------------------------------------------------------------------ shortcuts (v30)
-    void fillShortcuts(final LinearLayout list, final LinearLayout acts) {
-        list.removeAllViews(); acts.removeAllViews();
-        final String[][] e = Shortcuts.load(sp);
-        for (int i = 0; i < e.length; i++) {
-            final int idx = i;
-            String app = Shortcuts.DIAL.equals(e[i][0]) ? "Phone (default dialer)" : appLabel(e[i][0], "Not installed: " + e[i][0]);
-            View r = dragRow(e[i][1], app, true, null, i);
-            LinearLayout rr = (LinearLayout) r;
-            TextView del = text("✕", 18, onSurfaceVar, false);
-            del.setGravity(Gravity.CENTER);
-            del.setContentDescription("Remove " + e[i][1]);
-            del.setBackground(ripple(new ColorDrawable(Color.TRANSPARENT), 24, onSurface));
-            del.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                ArrayList<String[]> l = new ArrayList<String[]>(java.util.Arrays.asList(Shortcuts.load(sp)));
-                if (idx < l.size()) l.remove(idx);
-                Shortcuts.save(sp, l); fillShortcuts(list, acts);
-            } });
-            rr.addView(del, rr.getChildCount() - 1, new LinearLayout.LayoutParams(px(48), px(48)));
-            rr.setBackground(ripple(new ColorDrawable(surf), 8, onSurface));
-            rr.setClickable(true);
-            rr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { editShortcut(idx, list, acts); } });
-            list.addView(r);
-        }
-        reorderable(list, new Runnable() { public void run() {
-            String[][] cur = Shortcuts.load(sp);
-            ArrayList<String[]> l = new ArrayList<String[]>();
-            for (int i = 0; i < list.getChildCount(); i++) { int k = (Integer) list.getChildAt(i).getTag(); if (k < cur.length) l.add(cur[k]); }
-            Shortcuts.save(sp, l); fillShortcuts(list, acts);
-        } });
-        if (e.length < HudRenderer.Data.SCMAX)
-            acts.addView(button("Add shortcut", 1, new View.OnClickListener() { public void onClick(View v) { editShortcut(-1, list, acts); } }));
-        acts.addView(button("Reset", 2, new View.OnClickListener() { public void onClick(View v) { sp.edit().remove(Shortcuts.KEY).apply(); fillShortcuts(list, acts); } }));
-    }
-
-    /** dialog: optional label + app list (phone first); slot -1 adds a new shortcut */
-    void editShortcut(final int slot, final LinearLayout list, final LinearLayout acts) {
-        final String[][] cur = Shortcuts.load(sp);
-        final Glass g = glass();
-        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
-        final EditText lab = g.field(slot >= 0 && slot < cur.length ? cur[slot][1] : "");
-        lab.setHint(Calm.say("LABEL (OPTIONAL, MAX 12)")); lab.setSingleLine(true); Metro.shrinkable(lab);
-        lab.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12), new android.text.InputFilter.AllCaps()});
-        box.addView(g.padded(lab));
-        Intent q = new Intent(Intent.ACTION_MAIN); q.addCategory(Intent.CATEGORY_LAUNCHER);
-        java.util.List<android.content.pm.ResolveInfo> apps = getPackageManager().queryIntentActivities(q, 0);
-        final ArrayList<String[]> items = new ArrayList<String[]>();
-        items.add(new String[]{Shortcuts.DIAL, "Phone (default dialer)"});
-        java.util.HashSet<String> seen = new java.util.HashSet<String>();
-        for (android.content.pm.ResolveInfo ri : apps)
-            if (seen.add(ri.activityInfo.packageName)) items.add(new String[]{ri.activityInfo.packageName, ri.loadLabel(getPackageManager()).toString()});
-        java.util.Collections.sort(items.subList(1, items.size()), new java.util.Comparator<String[]>() {
-            public int compare(String[] a, String[] b) { return a[1].compareToIgnoreCase(b[1]); }
-        });
-        final String curPkg = slot >= 0 && slot < cur.length ? cur[slot][0] : null;
-        final android.app.Dialog[] dlg = new android.app.Dialog[1];
-        for (int k = 0; k < items.size(); k++) {
-            final String[] it = items.get(k);
-            boolean sel = it[0].equals(curPkg);
-            LinearLayout row = g.row(k, it[1], sel ? "\u25a0" : "\u25a1", sel);
-            row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                String l = lab.getText().toString().trim();
-                boolean same = slot >= 0 && slot < cur.length && it[0].equals(cur[slot][0]);
-                String label = l.isEmpty() || (!same && slot >= 0 && slot < cur.length && l.equals(cur[slot][1]))
-                        ? (Shortcuts.DIAL.equals(it[0]) ? "PHONE" : Shortcuts.label(it[1])) : l;
-                ArrayList<String[]> L = new ArrayList<String[]>(java.util.Arrays.asList(cur));
-                String[] ent = {it[0], label};
-                if (slot >= 0 && slot < L.size()) L.set(slot, ent); else if (L.size() < HudRenderer.Data.SCMAX) L.add(ent);
-                Shortcuts.save(sp, L); fillShortcuts(list, acts); if (dlg[0] != null) dlg[0].dismiss();
-            } });
-            box.addView(row);
-        }
-        final boolean edit = slot >= 0 && slot < cur.length;
-        dlg[0] = g.sheet(edit ? "Edit shortcut" : "Add shortcut", "PICK THE APP", box, edit ? new String[]{"Cancel", "Save label"} : null, new Glass.Pick() { public void on(int w) {
-            if (w != 1) return;
-            String l = lab.getText().toString().trim();
-            ArrayList<String[]> L = new ArrayList<String[]>(java.util.Arrays.asList(cur));
-            L.set(slot, new String[]{cur[slot][0], l.isEmpty() ? cur[slot][1] : l});
-            Shortcuts.save(sp, L); fillShortcuts(list, acts);
-        } });
-        dlg[0].show();
-    }
 
     /** launcher gesture row: name, current action; tap to pick an action (and an app for "Open an app…") */
     View gestureItem(final int gi) {
@@ -2048,7 +1895,10 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             if (q.isEmpty()) return;
             Bg.thread(new Runnable() { public void run() {
                 android.location.Address a = null;
-                try { java.util.List<android.location.Address> L = new android.location.Geocoder(SetWallpaper.this, java.util.Locale.getDefault()).getFromLocationName(q, 1); if (L != null && !L.isEmpty()) a = L.get(0); } catch (Throwable ignored) { }
+                try {
+                    java.util.List<android.location.Address> L = new android.location.Geocoder(SetWallpaper.this, java.util.Locale.getDefault()).getFromLocationName(q, 1);
+                    if (L != null && !L.isEmpty()) a = L.get(0);
+                } catch (Throwable ignored) { }
                 final android.location.Address f = a;
                 runOnUiThread(new Runnable() { public void run() {
                     if (f == null) { Metro.toast(SetWallpaper.this, "Address not found"); return; }
@@ -2088,96 +1938,6 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         r.setContentDescription(headline);
         deps.reg(keys[0], r, tx);
         return r;
-    }
-
-    /** list item for a runtime permission: trailing "Allowed" or a tonal Grant button */
-    View permItem(String headline, String supporting, final String perm, final int rc) {
-        final LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(px(72));
-        r.setPadding(0, px(8), 0, px(8));
-        LinearLayout tx = new LinearLayout(this); tx.setOrientation(LinearLayout.VERTICAL);
-        tx.addView(text(headline, 16, onSurface, false));
-        tx.addView(text(supporting, 14, onSurfaceVar, false));
-        r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final FrameLayout slot = new FrameLayout(this);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sl.leftMargin = px(16);
-        r.addView(slot, sl);
-        onResumeHooks.add(new Runnable() {
-            public void run() {
-                slot.removeAllViews();
-                if (checkSelfPermission(perm) == 0) {
-                    TextView ok = text("✓ Allowed", 14, primary, true);
-                    ok.setPadding(px(12), px(10), px(4), px(10));
-                    slot.addView(ok);
-                } else {
-                    slot.addView(button("Grant", 1, new View.OnClickListener() {
-                        public void onClick(View v) { requestPermissions(new String[]{perm}, rc); }
-                    }));
-                }
-            }
-        });
-        return r;
-    }
-
-    /** variant requesting several permissions together (precise location must be requested with coarse): trailing "Allowed" or a tonal Grant button */
-    View permItem(String headline, String supporting, final String perm, final int rc, final String[] req) {
-        final LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(px(72));
-        r.setPadding(0, px(8), 0, px(8));
-        LinearLayout tx = new LinearLayout(this); tx.setOrientation(LinearLayout.VERTICAL);
-        tx.addView(text(headline, 16, onSurface, false));
-        tx.addView(text(supporting, 14, onSurfaceVar, false));
-        r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final FrameLayout slot = new FrameLayout(this);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sl.leftMargin = px(16);
-        r.addView(slot, sl);
-        onResumeHooks.add(new Runnable() {
-            public void run() {
-                slot.removeAllViews();
-                if (checkSelfPermission(perm) == 0) {
-                    TextView ok = text("✓ Allowed", 14, primary, true);
-                    ok.setPadding(px(12), px(10), px(4), px(10));
-                    slot.addView(ok);
-                } else {
-                    slot.addView(button("Grant", 1, new View.OnClickListener() {
-                        public void onClick(View v) { requestPermissions(req, rc); }
-                    }));
-                }
-            }
-        });
-        return r;
-    }
-
-    /** Chamfered filter chip: 34 dp, pure #000000 fill, accent border + pip when selected */
-    View chip(final String label, final String key, boolean def) {
-        final TextView c = text("", 11, onSurfaceVar, true);
-        c.setTypeface(MetroShade.mono(this));
-        c.setGravity(Gravity.CENTER);
-        c.setPadding(px(10), 0, px(10), 0);
-        final boolean[] on = {sp.getBoolean(key, def)};
-        final Runnable paint = new Runnable() {
-            public void run() {
-                c.setText(label);
-                c.setTextColor(on[0] ? primary : onSurfaceVar);
-                c.setBackground(ripple(new Glass.Cut(0xFF000000, on[0] ? primary : outlineVar, px(5), on[0] ? Math.max(2, Math.round(1.4f * dp)) : Math.max(1, px(1)), 0, 0, 0), 0, primary));
-                c.setContentDescription(label + (on[0] ? ", selected" : ", not selected"));
-            }
-        };
-        paint.run();
-        c.setClickable(true);
-        c.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { on[0] = !on[0]; sp.edit().putBoolean(key, on[0]).apply(); paint.run(); }
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(34), 1f);
-        lp.rightMargin = px(8); lp.topMargin = px(8); lp.bottomMargin = px(8);
-        c.setLayoutParams(lp);
-        return c;
     }
 
     /** M3 outlined text field: 56 dp, 4 dp corners, label resting on the outline */
@@ -2220,8 +1980,15 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         }
 
         @Override protected void onDraw(Canvas c) {
-            float r = getWidth() - 4 * dp, w = 30 * dp, y = getHeight() / 2f; pt.setTypeface(MetroShade.regular); pt.setTextSize(15 * getResources().getDisplayMetrics().scaledDensity); pt.setTextAlign(Paint.Align.RIGHT);
-            pt.setColor(blend(0xFF565F89, primary, t)); c.drawText(t > 0.5f ? "on" : "off", r, y + 5 * dp, pt); pt.setStrokeWidth(Math.max(1, 1.4f * dp)); pt.setColor(outlineVar); c.drawLine(r - w, y + 13 * dp, r, y + 13 * dp, pt);
+            float r = getWidth() - 4 * dp, w = 30 * dp, y = getHeight() / 2f;
+            pt.setTypeface(MetroShade.regular);
+            pt.setTextSize(15 * getResources().getDisplayMetrics().scaledDensity);
+            pt.setTextAlign(Paint.Align.RIGHT);
+            pt.setColor(blend(0xFF565F89, primary, t));
+            c.drawText(t > 0.5f ? "on" : "off", r, y + 5 * dp, pt);
+            pt.setStrokeWidth(Math.max(1, 1.4f * dp));
+            pt.setColor(outlineVar);
+            c.drawLine(r - w, y + 13 * dp, r, y + 13 * dp, pt);
             pt.setColor(primary); if (t > 0.01f) c.drawLine(r - w, y + 13 * dp, r - w + w * t, y + 13 * dp, pt);
         }
     }

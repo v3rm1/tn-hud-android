@@ -118,7 +118,9 @@ public class QuestAct extends Activity {
         if (q == null) return;
         try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "google.navigation:q=%.6f,%.6f&mode=w", q.lat, q.lon)))); }
         catch (Throwable t) {
-            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", q.lat, q.lon, q.lat, q.lon, android.net.Uri.encode(q.name))))); }
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", q.lat, q.lon, q.lat, q.lon, android.net.Uri.encode(q.name)))));
+            }
             catch (Throwable t2) { Metro.toast(this, "No maps app"); }
         }
     }

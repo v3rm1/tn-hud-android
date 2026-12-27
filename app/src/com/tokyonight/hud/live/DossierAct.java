@@ -116,7 +116,12 @@ public class DossierAct extends Activity {
         } catch (Throwable t) { Metro.toast(this, "Couldn't change it"); }
     }
 
-    @Override protected void onRestart() { super.onRestart(); String u = d != null ? d.lookup.toString() : getIntent().getStringExtra("uri"); if (u != null) load(u); }   // back from the editor: read again
+    // back from the editor: read again
+    @Override protected void onRestart() {
+        super.onRestart();
+        String u = d != null ? d.lookup.toString() : getIntent().getStringExtra("uri");
+        if (u != null) load(u);
+    }
 
     void remDone(final String r) {
         if (d == null) return;
@@ -385,7 +390,10 @@ public class DossierAct extends Activity {
             int dt = Guests.diet(getContext(), x.key);
             String al = Guests.allergy(getContext(), x.key), dl = Guests.dislike(getContext(), x.key);
             q.setTypeface(MetroShade.regular); q.setTextSize(15 * dp);
-            if (dt == 0 && al.isEmpty() && dl.isEmpty()) { text(c, "Tap to note what they eat: diet, allergies, dislikes. The dinner countdown checks dishes against it.", m, y, 13, Metro.DIM, Paint.Align.LEFT, 2); y += 20 * dp; }
+            if (dt == 0 && al.isEmpty() && dl.isEmpty()) {
+                text(c, "Tap to note what they eat: diet, allergies, dislikes. The dinner countdown checks dishes against it.", m, y, 13, Metro.DIM, Paint.Align.LEFT, 2);
+                y += 20 * dp;
+            }
             else {
                 text(c, Guests.DIETS[dt], m, y, 15, Metro.TEXT, Paint.Align.LEFT, 2); y += 20 * dp;
                 if (!al.isEmpty()) for (String s : wrap("Allergies: " + al, W - 2 * m, 3)) { text(c, s, m, y, 15, 0xFFFF7A93, Paint.Align.LEFT, 2); y += 20 * dp; }

@@ -1,12 +1,10 @@
 package com.tokyonight.hud.live;
 
-import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.view.MotionEvent;
-import android.view.View;
 import android.view.ViewConfiguration;
 
 import java.util.ArrayList;
@@ -26,7 +24,6 @@ final class HomeTimeline extends HomeView {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final android.text.TextPaint tp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);   // a TextPaint, so ellipsizing needs no copy each frame
     final Path path = new Path();
-    final RectF r = new RectF();
     final android.graphics.DashPathEffect ghost;
     ArrayList<HomeData.Item> items = new ArrayList<HomeData.Item>();
     float[] tops = new float[0], hs = new float[0];
@@ -132,8 +129,6 @@ final class HomeTimeline extends HomeView {
     /** the font scale beyond the default (Android's text size setting): rows grow with it so text never overlaps */
     float k() { return Math.max(1f, sd / dp); }
 
-    float mw;                                                     // the width being laid out (for titles that need two lines)
-
     float dens = 1f;
 
     /** positions of every card and the NOW line; the height they need */
@@ -148,13 +143,18 @@ final class HomeTimeline extends HomeView {
     void about(final HomeData.Item e) {
         final HomeThread th = ms.homeBox instanceof HomeThread ? (HomeThread) ms.homeBox : null; performHapticFeedback(1); final Runnable in = new Runnable() { public void run() {
             about = e == null ? null : Gather.start(ms, HomeTimeline.this, e, new Runnable() { public void run() { if (about != null) refresh(true); } });
-            HomeDial d = HomeDial.last == null ? null : HomeDial.last.get(); if (d != null) d.glance(e == null ? 0 : e.id); if (own != null) own.scrollTo(0, 0); refresh(true); if (ms.term != null) ms.term.beside(e == null);
+            HomeDial d = HomeDial.last == null ? null : HomeDial.last.get();
+            if (d != null) d.glance(e == null ? 0 : e.id);
+            if (own != null) own.scrollTo(0, 0);
+            refresh(true);
+            if (ms.term != null) ms.term.beside(e == null);
         } }; if (th != null && Motion.on(ms.l) && isShown()) th.away(in); else in.run();
     }
     /** the ring's line while the home is about something */
     private void tellAbout() {
         HomeThread th = HomeThread.of(ms); if (th == null || th.listing()) return; if (about == null) { th.told(null); return; } HomeData.Item e = about.of; long now = System.currentTimeMillis();
-        if (e.kind == HomeData.EVENT && !e.allDay && now > e.end + 30 * 60000L) { about(null); return; } th.told(e.kind != HomeData.EVENT || e.allDay ? TimelinePlain.calm(e.title) : e.at > now ? e.title + " in " + Depart.span((e.at - now + 59999L) / 60000L) : e.title + " until " + Day.hm(e.end));
+        if (e.kind == HomeData.EVENT && !e.allDay && now > e.end + 30 * 60000L) { about(null); return; }
+        th.told(e.kind != HomeData.EVENT || e.allDay ? TimelinePlain.calm(e.title) : e.at > now ? e.title + " in " + Depart.span((e.at - now + 59999L) / 60000L) : e.title + " until " + Day.hm(e.end));
     }
 
     /** read the day again; the view relays out only when something changed */
@@ -164,7 +164,11 @@ final class HomeTimeline extends HomeView {
         HudRenderer.Data d = HudBus.data;
         view = HomeViews.of(ms.l);
         readWeek(d);
-        tellAbout(); if (about != null && !about.looking && (Link.nKey.length != about.links || System.currentTimeMillis() - about.at > 10 * 60000L)) { final HomeData.Item of = about.of; about = Gather.start(ms, this, of, new Runnable() { public void run() { if (about != null) refresh(true); } }); }
+        tellAbout();
+        if (about != null && !about.looking && (Link.nKey.length != about.links || System.currentTimeMillis() - about.at > 10 * 60000L)) {
+            final HomeData.Item of = about.of;
+            about = Gather.start(ms, this, of, new Runnable() { public void run() { if (about != null) refresh(true); } });
+        }
         ArrayList<HomeData.Item> L = about != null ? new ArrayList<HomeData.Item>(about.rows) : dayOff == 0 ? HomeMenu.arrangeItems(ms.l, HomeViews.items(ms.l, ms, d, view)) : HomeData.dayOff(ms.l, dayOff);
         L = plain.items(L);
         long now = System.currentTimeMillis();
@@ -179,7 +183,6 @@ final class HomeTimeline extends HomeView {
     }
 
     @Override protected void onMeasure(int ws, int hs0) {
-        mw = MeasureSpec.getSize(ws);
         total = layout();
         if (zoomLvl > 0) { setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(zoomLvl == 1 ? (34 + 7 * 56 + 16) * dp : (40 + 6 * 52 + 16) * dp)); return; }
         setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(Math.max(total, 120 * dp)));
@@ -210,9 +213,6 @@ final class HomeTimeline extends HomeView {
     static int withA(int col, int a) { return (col & 0x00FFFFFF) | (a << 24); }
 
     String fit(String s, float w) { return Metro.shrink(tp, s, w); }
-
-    /** a card's outline: a rectangle with two cut corners */
-    void cut(RectF q, float k) { Metro.cutRect(path, q, k); }
 
     /** a row's middle in the home's column (HomeThread) */
     float rowY(int i) { return (own == null ? getTop() : own.getTop() - own.getScrollY()) + tops[i] + 18 * dp; }
@@ -275,7 +275,11 @@ final class HomeTimeline extends HomeView {
     }
 
     private final Runnable unglance = new Runnable() { public void run() { HomeDial d = HomeDial.last == null ? null : HomeDial.last.get(); if (d != null) d.glance(0); } };
-    @Override public boolean dispatchTouchEvent(MotionEvent e) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) removeCallbacks(unglance); else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) postDelayed(unglance, 700); return super.dispatchTouchEvent(e); }
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) removeCallbacks(unglance);
+        else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) postDelayed(unglance, 700);
+        return super.dispatchTouchEvent(e);
+    }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (zoomLvl > 0) {                                                          // zoomed out: a tap on a day
@@ -286,15 +290,29 @@ final class HomeTimeline extends HomeView {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 x0 = e.getX(); y0 = e.getY(); held = false; swipeIdx = -1; swipeX = 0;
-                onNow = Math.abs(y0 - nowY) < 22 * dp; { int hi = onNow ? -1 : hit(y0); HomeDial dl = HomeDial.last == null ? null : HomeDial.last.get(); if (dl != null) dl.glance(hi < 0 ? 0 : items.get(hi).id); }
+                onNow = Math.abs(y0 - nowY) < 22 * dp;
+                {
+                    int hi = onNow ? -1 : hit(y0);
+                    HomeDial dl = HomeDial.last == null ? null : HomeDial.last.get();
+                    if (dl != null) dl.glance(hi < 0 ? 0 : items.get(hi).id);
+                }
                 if (!onNow) postDelayed(hold, ViewConfiguration.getLongPressTimeout());
-                if (onNow) { ms.homeBusy = true; if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true); postDelayed(holdNow, ViewConfiguration.getLongPressTimeout()); }   // the page leaves this swipe alone; a hold zooms
+                // the page leaves this swipe alone; a hold zooms
+                if (onNow) {
+                    ms.homeBusy = true;
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    postDelayed(holdNow, ViewConfiguration.getLongPressTimeout());
+                }
                 return true;
             case MotionEvent.ACTION_MOVE: {
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 if (Math.hypot(dx, dy) > slop) { removeCallbacks(hold); removeCallbacks(holdNow); }
                 if (push.from >= 0 && !push.asking && !push.dragging && Math.abs(dx) > 1.5f * slop && Math.abs(dx) > Math.abs(dy) && push.from < items.size()) {   // held, then sideways: out of the thread, into another app
-                    HomeData.Item it = items.get(push.from); if (Takeout.start(this, Takeout.of(it), it.note0 != null ? HomeThread.colourOf(getContext(), it) : DayThread.ink(DayThread.hour(it.at)))) { push.from = -1; invalidate(); }
+                    HomeData.Item it = items.get(push.from);
+                    if (Takeout.start(this, Takeout.of(it), it.note0 != null ? HomeThread.colourOf(getContext(), it) : DayThread.ink(DayThread.hour(it.at)))) {
+                        push.from = -1;
+                        invalidate();
+                    }
                     return true;
                 }
                 if (push.from >= 0 && !push.asking) { if (!push.dragging && Math.abs(dy) > slop && push.can(push.from)) push.start(); if (push.dragging) push.to(dy); return true; }
@@ -312,12 +330,24 @@ final class HomeTimeline extends HomeView {
                 }
                 return true;
             }
-            case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); removeCallbacks(holdNow); onNow = false; swipeIdx = -1; swipeX = 0; ms.homeBusy = false; if (push.from >= 0 && !push.asking) push.end(); invalidate(); return true;
+            case MotionEvent.ACTION_CANCEL: removeCallbacks(hold);
+            removeCallbacks(holdNow);
+            onNow = false;
+            swipeIdx = -1;
+            swipeX = 0;
+            ms.homeBusy = false;
+            if (push.from >= 0 && !push.asking) push.end();
+            invalidate();
+            return true;
             case MotionEvent.ACTION_UP: {
                 removeCallbacks(hold); removeCallbacks(holdNow);
                 if (push.from >= 0 && !push.asking) {
                     int c = push.from; swipeIdx = -1; swipeX = 0;
-                    if (push.dragging) push.drop(); else { push.from = -1; if (c < items.size() && Math.hypot(e.getX() - x0, e.getY() - y0) < 24 * dp) HomeMenu.card(ms, HomeTimeline.this, items.get(c)); }
+                    if (push.dragging) push.drop();
+                    else {
+                        push.from = -1;
+                        if (c < items.size() && Math.hypot(e.getX() - x0, e.getY() - y0) < 24 * dp) HomeMenu.card(ms, HomeTimeline.this, items.get(c));
+                    }
                     return true;
                 }
                 if (held) { swipeIdx = -1; swipeX = 0; return true; }
@@ -335,7 +365,18 @@ final class HomeTimeline extends HomeView {
                 if (onNow) {                                                              // the NOW line: a swipe steps the day, a tap comes back to now
                     onNow = false; ms.homeBusy = false;
                     if (about == null && Math.abs(dx) > 50 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { stepDay(dx < 0 ? 1 : -1); return true; }
-                    if (Math.hypot(dx, dy) <= slop) { if (about != null) { about(null); return true; } if (dayOff != 0) { dayOff = 0; refresh(true); } else if (plain.done > 0) { plain.unfolded = !plain.unfolded; performHapticFeedback(1); refresh(true); } scrollToNow(); }
+                    if (Math.hypot(dx, dy) <= slop) {
+                        if (about != null) { about(null); return true; }
+                        if (dayOff != 0) {
+                            dayOff = 0;
+                            refresh(true);
+                        } else if (plain.done > 0) {
+                            plain.unfolded = !plain.unfolded;
+                            performHapticFeedback(1);
+                            refresh(true);
+                        }
+                        scrollToNow();
+                    }
                     return true;
                 }
                 if (Math.hypot(dx, dy) <= slop && plain.tap(x0, y0)) return true;

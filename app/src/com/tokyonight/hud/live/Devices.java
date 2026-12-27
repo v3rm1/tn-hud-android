@@ -51,7 +51,6 @@ final class Devices {
     static final LinkedHashMap<String, D> all = new LinkedHashMap<String, D>();
     static volatile ArrayList<D> missing = new ArrayList<D>();
     static volatile long missingAt;
-    static volatile long changedAt;                               // the lock screen redraws on change
     static Context app;
     static final Handler h = new Handler(Looper.getMainLooper());
     static String wifiNow;                                        // the SSID the phone is on, or null
@@ -85,7 +84,6 @@ final class Devices {
                     .append('|').append(d.carry ? 1 : 0).append('|').append(d.leaves).append('|').append(d.with);
         }
         sp(c).edit().putString("dvList", b.toString()).apply();
-        changedAt = System.currentTimeMillis();
         MetroLock.kickNow();
     }
 
@@ -134,7 +132,14 @@ final class Devices {
         String a = bd.getAddress();
         D d = all.get(a);
         if (d == null) { d = new D(); d.addr = a; all.put(a, d); }
-        try { String n = null; try { n = (String) bd.getClass().getMethod("getAlias").invoke(bd); } catch (Throwable ignored) { } if (n == null) n = bd.getName(); if (n != null) d.name = n; } catch (Throwable e) { try { if (bd.getName() != null) d.name = bd.getName(); } catch (Throwable ignored) { } }
+        try {
+            String n = null;
+            try { n = (String) bd.getClass().getMethod("getAlias").invoke(bd); } catch (Throwable ignored) { }
+            if (n == null) n = bd.getName();
+            if (n != null) d.name = n;
+        } catch (Throwable e) {
+            try { if (bd.getName() != null) d.name = bd.getName(); } catch (Throwable ignored) { }
+        }
         if (d.name == null) d.name = a;
         int k = kindOf(bd);
         if (k != K_OTHER || d.kind == K_OTHER) d.kind = k;
@@ -183,7 +188,10 @@ final class Devices {
                 int b = batteryOf(bd); if (b >= 0) d.battery = b;
                 ArrayList<D> m = new ArrayList<D>(missing); if (m.remove(d)) missing = m;   // turned up
                 Trigger.fire(c, "bt:" + (d.name == null ? "" : d.name));
-                try { android.bluetooth.BluetoothClass bq = bd.getBluetoothClass(); if (bq != null && bq.getMajorDeviceClass() == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO) HeadEq.connected(c, d.name); } catch (Throwable ignored) { }
+                try {
+                    android.bluetooth.BluetoothClass bq = bd.getBluetoothClass();
+                    if (bq != null && bq.getMajorDeviceClass() == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO) HeadEq.connected(c, d.name);
+                } catch (Throwable ignored) { }
                 try {                                                  // headphones in the morning: the radio briefing
                     android.bluetooth.BluetoothClass bc = bd.getBluetoothClass();
                     if (bc != null && bc.getMajorDeviceClass() == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO) Radio.connected(c);

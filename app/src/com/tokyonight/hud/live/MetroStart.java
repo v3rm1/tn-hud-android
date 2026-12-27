@@ -19,7 +19,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Locale;
 
 /**
@@ -31,7 +30,7 @@ import java.util.Locale;
  */
 final class MetroStart {
     // the kinds of moment (numbers kept from the tiles they once were: Morph's learnt usage keys them as "k:<kind>")
-    static final int K_CLOCK = 0, K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_PHOTOS = 9;
+    static final int K_APP = 1, K_AURORA = 2, K_CAL = 3, K_MUSIC = 4, K_SYS = 5, K_PHOTOS = 9;
     static final int K_DOC = 51, K_BD = 52;                       // the sys sheet's diagnostics and replay rows (Cyber)
     static final int K_FEED = 61, K_SHELL = 62, K_THREAT = 63, K_MAP = 66;   // the notifications, a Termux command's output, the alert level, the minimap
     static final int K_TIMER = 70, K_RINGER = 71, K_CHECK = 74, K_NETW = 75;  // a Samsung Clock timer, the ringer, the old checklists (Tasks.migrate), Netwatch
@@ -66,11 +65,55 @@ final class MetroStart {
             case K_BED: return "Bedtime"; case K_CODE: return "Sign-in code"; case K_PARCEL: return "Parcel"; case K_RAIL: return "Ticket";
             case K_DRY: return "Dry spell"; case K_TRAVEL: return "Travel";
             case K_LEAVE: return "Leave now"; case K_FLIGHT: return "Flight"; case K_CHARGE: return "Charging";
-            case K_UNANS: return "Unanswered"; case K_GOLDEN: return "Golden hour"; case K_WEEK: return "Week"; case K_FOCUS: return "Focus"; case K_UNUSUAL: return "Unusual use"; case K_AWAY: return "While away"; case K_ROUTINE: return "Quiet routine"; case K_GO: return "Go home / to work"; case K_NAV: return "Arrival"; case K_PATHS: return "Paths"; case K_SLOT: return "Free slot"; case K_REMIND: return "Reminder here"; case K_DELAY: return "Delay";
+            case K_UNANS: return "Unanswered";
+            case K_GOLDEN: return "Golden hour";
+            case K_WEEK: return "Week";
+            case K_FOCUS: return "Focus";
+            case K_UNUSUAL: return "Unusual use";
+            case K_AWAY: return "While away";
+            case K_ROUTINE: return "Quiet routine";
+            case K_GO: return "Go home / to work";
+            case K_NAV: return "Arrival";
+            case K_PATHS: return "Paths";
+            case K_SLOT: return "Free slot";
+            case K_REMIND: return "Reminder here";
+            case K_DELAY: return "Delay";
             case K_PARK: return "Parked car"; case K_TRIP: return "Trip"; case K_LOAD: return "Meeting load"; case K_FOCUSWIN: return "Focus window";
             case K_SEC: return "Security"; case K_VITALS: return "Vitals"; case K_DAYLINE: return "Today";
             case K_RECIPE: return "Film recipe"; case K_ASSIGN: return "Photo assignment"; case K_METER: return "Light meter";
-            case K_SNOOP: return "Privacy"; case K_UPDATES: return "Updates"; case K_ASK: return "Teach"; case K_DEAD: return "Signal ahead"; case K_LOOPS: return "Quick checks"; case K_TRAIL: return "Trail"; case K_INSIGHT: return "Insights"; case K_PEAKS: return "Peaks"; case K_RAIN: return "Rain"; case K_WARN: return "Warnings"; case K_ENERGY: return "Alertness"; case K_SHIFT: return "Habit shift"; case K_FLOOR: return "Floor"; case K_SPEND: return "Spending"; case K_SUBS: return "Subscriptions"; case K_PLANE: return "Plane overhead"; case K_SKYLINE: return "Skyline"; case K_EXPLORE: return "Explorer"; case K_STORY: return "Nearby story"; case K_GIG: return "Gigs"; case K_DRIFT: return "Photo walk"; case K_SEASON: return "Season"; case K_WINDOW: return "Dry window"; case K_WALKED: return "Walked so far"; case K_BRIEF: return "Morning briefing"; case K_SHUT: return "Evening shutdown"; case K_REPORT: return "Week in review"; case K_RECON: return "Reconnect"; case K_YEAR: return "A year ago"; case K_SOCIAL: return "Social battery"; case K_FTIMER: return "Focus timer"; case K_HOLIDAY: return "Holidays"; case K_VOCAB: return "Vocab";
+            case K_SNOOP: return "Privacy";
+            case K_UPDATES: return "Updates";
+            case K_ASK: return "Teach";
+            case K_DEAD: return "Signal ahead";
+            case K_LOOPS: return "Quick checks";
+            case K_TRAIL: return "Trail";
+            case K_INSIGHT: return "Insights";
+            case K_PEAKS: return "Peaks";
+            case K_RAIN: return "Rain";
+            case K_WARN: return "Warnings";
+            case K_ENERGY: return "Alertness";
+            case K_SHIFT: return "Habit shift";
+            case K_FLOOR: return "Floor";
+            case K_SPEND: return "Spending";
+            case K_SUBS: return "Subscriptions";
+            case K_PLANE: return "Plane overhead";
+            case K_SKYLINE: return "Skyline";
+            case K_EXPLORE: return "Explorer";
+            case K_STORY: return "Nearby story";
+            case K_GIG: return "Gigs";
+            case K_DRIFT: return "Photo walk";
+            case K_SEASON: return "Season";
+            case K_WINDOW: return "Dry window";
+            case K_WALKED: return "Walked so far";
+            case K_BRIEF: return "Morning briefing";
+            case K_SHUT: return "Evening shutdown";
+            case K_REPORT: return "Week in review";
+            case K_RECON: return "Reconnect";
+            case K_YEAR: return "A year ago";
+            case K_SOCIAL: return "Social battery";
+            case K_FTIMER: return "Focus timer";
+            case K_HOLIDAY: return "Holidays";
+            case K_VOCAB: return "Vocab";
             default: return k >= 0 && k < KIND_NAME.length ? KIND_NAME[k] : "Tile";
         }
     }
@@ -110,7 +153,11 @@ final class MetroStart {
     /** the home shows another view: NOW, WORLD, FOCUS or OPS (pref homeSector) */
     void showView(int v) {
         if (v == HomeViews.of(l) || homeView == null) return;
-        sp.edit().putInt("homeSector", v).apply(); if (homeView instanceof HomeTimeline && ((HomeTimeline) homeView).about != null) { ((HomeTimeline) homeView).about = null; if (term != null) term.beside(true); }
+        sp.edit().putInt("homeSector", v).apply();
+        if (homeView instanceof HomeTimeline && ((HomeTimeline) homeView).about != null) {
+            ((HomeTimeline) homeView).about = null;
+            if (term != null) term.beside(true);
+        }
         words(); hud(HudBus.data);                                // the header follows the view: the condition
         final HomeThread th = HomeThread.of(this); final Runnable in = new Runnable() { public void run() {
             scroll.scrollTo(0, 0); homeView.refresh(true); bootFx(); switchedAt = Motion.bootAt;                         // the new view's rows come in; the ring is the same day and stays
@@ -121,7 +168,11 @@ final class MetroStart {
     }
     private int[] loc = new int[2];
     /** when row i of a view, at a height in it, comes out of the thread: the nearer the finger that asked for it the sooner (ms into the boot) */
-    long comes(View v, float y, int i) { if (viewY < 0 || !Motion.booting()) return 60 + Math.min(10, i) * 40L; v.getLocationOnScreen(loc); return 30 + Math.min(520, Math.round(Math.abs(loc[1] + y - viewY) / dp * 0.8f)); }
+    long comes(View v, float y, int i) {
+        if (viewY < 0 || !Motion.booting()) return 60 + Math.min(10, i) * 40L;
+        v.getLocationOnScreen(loc);
+        return 30 + Math.min(520, Math.round(Math.abs(loc[1] + y - viewY) / dp * 0.8f));
+    }
     long switchedAt = -2;
     private float viewY = -1;                                     // where the finger was
     TextView hint;
@@ -283,7 +334,11 @@ final class MetroStart {
     }
 
     void words() {
-        if (words != null) for (int i = 0; i < words.length; i++) { boolean on = HomeViews.of(l) == i; words[i].setTextColor(on ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : Metro.DIM); words[i].setContentDescription(HomeViews.NAMES[i].toLowerCase(Locale.ROOT) + (on ? " view, shown; tap for all its figures" : " view")); }
+        if (words != null) for (int i = 0; i < words.length; i++) {
+            boolean on = HomeViews.of(l) == i;
+            words[i].setTextColor(on ? DayThread.ink(DayThread.hour(System.currentTimeMillis())) : Metro.DIM);
+            words[i].setContentDescription(HomeViews.NAMES[i].toLowerCase(Locale.ROOT) + (on ? " view, shown; tap for all its figures" : " view"));
+        }
     }
 
     Edge tray;
@@ -321,7 +376,11 @@ final class MetroStart {
             int z = zone(x0);
             held = true; performHapticFeedback(0);
             if (z == 1 || z == 2) return;                         // ask and the app list are fixed
-            HudLauncher.App a = app(tray(slot(z))); HomeThread th = HomeThread.of(MetroStart.this); if (a == null || th == null) pickTray(slot(z)); else th.app(a, slot(z));      // it opens in its place, on the thread
+            // it opens in its place, on the thread
+            HudLauncher.App a = app(tray(slot(z)));
+            HomeThread th = HomeThread.of(MetroStart.this);
+            if (a == null || th == null) pickTray(slot(z));
+            else th.app(a, slot(z));
         } };
         Edge() {
             super(l);
@@ -378,7 +437,14 @@ final class MetroStart {
         @Override public boolean onDragEvent(android.view.DragEvent e) {
             int a = e.getAction(), z = a == android.view.DragEvent.ACTION_DRAG_ENTERED || a == android.view.DragEvent.ACTION_DRAG_LOCATION ? zone(e.getX()) : -1;
             if (a == android.view.DragEvent.ACTION_DRAG_ENTERED) return true;     // where in it, the next event says
-            if (z != over) { removeCallbacks(open); over = z; if (z >= 0 && z != 1 && z != 2) { performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); postDelayed(open, Takeout.WAIT); } }
+            if (z != over) {
+                removeCallbacks(open);
+                over = z;
+                if (z >= 0 && z != 1 && z != 2) {
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    postDelayed(open, Takeout.WAIT);
+                }
+            }
             return a == android.view.DragEvent.ACTION_DRAG_STARTED || a == android.view.DragEvent.ACTION_DRAG_LOCATION;
         }
         void go(int z) {
@@ -387,12 +453,6 @@ final class MetroStart {
             if (z == 2) { HomeThread th = HomeThread.of(MetroStart.this); if (th == null) l.showApps(); else th.apps(!th.listing()); return; }
             HudLauncher.App a = app(tray(slot(z)));
             if (a == null) pickTray(slot(z)); else { Morph.record(l, "a:" + a.key); l.launch(a); }
-        }
-        void reveal() {
-            android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(1f, 1f, 0f);
-            va.setDuration(2600);
-            va.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(android.animation.ValueAnimator v) { show = (Float) v.getAnimatedValue(); invalidate(); } });
-            va.start();
         }
     }
 
@@ -645,9 +705,16 @@ final class MetroStart {
                 boolean done = false;
                 if (mp != null) for (Object[] sc : l.shortcuts(mp)) {
                     String lb = String.valueOf(sc[0]).toLowerCase(Locale.ROOT);
-                    if (lb.contains(to) || (to.equals("home") && (lb.contains("zuhause") || lb.contains("hjem"))) || (to.equals("work") && (lb.contains("arbeit") || lb.contains("jobb")))) { l.startShortcut(sc[1]); done = true; break; }
+                    if (lb.contains(to) || (to.equals("home") && (lb.contains("zuhause") || lb.contains("hjem"))) || (to.equals("work") && (lb.contains("arbeit") || lb.contains("jobb")))) {
+                        l.startShortcut(sc[1]);
+                        done = true;
+                        break;
+                    }
                 }
-                if (!done) { double[] pl = Places.place(l, to); if (pl != null) startIntent(Moments.navigate(to, pl, Habits.mode() == Habits.M_BIKE ? "bike" : HudBus.data != null && Devices.connected().size() > 0 && carNow() ? "drive" : "walk")); }
+                if (!done) {
+                    double[] pl = Places.place(l, to);
+                    if (pl != null) startIntent(Moments.navigate(to, pl, Habits.mode() == Habits.M_BIKE ? "bike" : HudBus.data != null && Devices.connected().size() > 0 && carNow() ? "drive" : "walk"));
+                }
                 break;
             }
             case K_FLIGHT: { Moments.Flight fl = Moments.flight(); if (fl != null) openNote(fl.note); break; }
@@ -677,7 +744,10 @@ final class MetroStart {
                 for (int i = 0; i < W.size(); i++) { Photo.Spot s = W.get(i); it[i + 1] = s.name + (s.view ? " \u00b7 viewpoint" : "") + (s.photos > 0 ? " \u00b7 " + s.photos + " photos" : ""); }
                 l.glass().list("Photo walk", String.format(java.util.Locale.US, "%.1f KM LOOP", Photo.walkKm), it, -1, new Glass.Pick() { public void on(int w) {
                     if (w == 0) Photo.open(l, W);
-                    else { Photo.Spot s = W.get(w - 1); startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(java.util.Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", s.lat, s.lon, s.lat, s.lon, android.net.Uri.encode(s.name))))); }
+                    else {
+                        Photo.Spot s = W.get(w - 1);
+                        startIntent(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(java.util.Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", s.lat, s.lon, s.lat, s.lon, android.net.Uri.encode(s.name)))));
+                    }
                 } }).show();
                 break;
             }
@@ -686,7 +756,10 @@ final class MetroStart {
             case K_METER: startIntent(new Intent(l, MeterAct.class)); break;
             case K_GIG: {
                 java.util.ArrayList<Gigs.Gig> G = Gigs.week(l); String[] it = new String[G.size()];
-                for (int i = 0; i < it.length; i++) { Gigs.Gig x = G.get(i); it[i] = (x.done ? "\u2713 " : "") + x.text + "  " + Math.round(Math.min(x.have, x.need)) + "/" + Math.round(x.need) + " \u00b7 " + x.xp + " XP"; }
+                for (int i = 0; i < it.length; i++) {
+                    Gigs.Gig x = G.get(i);
+                    it[i] = (x.done ? "\u2713 " : "") + x.text + "  " + Math.round(Math.min(x.have, x.need)) + "/" + Math.round(x.need) + " \u00b7 " + x.xp + " XP";
+                }
                 l.glass().list("Gigs this week", "LEVEL " + Cyber.level(Cyber.xp(l)), it, -1, null).show();
                 break;
             }
@@ -744,7 +817,8 @@ final class MetroStart {
                 l.glass().message("Alertness", al == null ? "Needs five nights of learnt sleep first." : "A model of a typical day from your learnt bedtime and wake-up (two-process model: sleep pressure and the body clock), not a measurement.\n\nDip around " + hm.format(new java.util.Date(al[1])) + ".\nBest two hours from " + hm.format(new java.util.Date(al[2])) + ".\nDaylight today: " + Body.daylightToday(l) + " min.", new String[]{"OK"}, null).show();
                 break;
             }
-            case K_FLOOR: l.glass().message("Floor", "Floor " + Body.floor + " (from the barometer, against where it read when you arrived).\nFloors climbed today: " + Body.floorsToday(l) + ".", new String[]{"OK"}, null).show(); break;
+            case K_FLOOR: l.glass().message("Floor", "Floor " + Body.floor + " (from the barometer, against where it read when you arrived).\nFloors climbed today: " + Body.floorsToday(l) + ".", new String[]{"OK"}, null).show();
+            break;
             case K_SPEND: {
                 Object[] st = sp.getBoolean("mindSpend", true) ? Spend.totals(l) : null;
                 if (st != null) {                                          // the week's payments and the week by shop
@@ -768,7 +842,11 @@ final class MetroStart {
             case K_SUBS: {
                 java.util.ArrayList<Money.Sub> S = Money.subs(l); String[] it = new String[S.size()]; float mo = 0;
                 java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault());
-                for (int i = 0; i < it.length; i++) { Money.Sub s = S.get(i); it[i] = s.shop + "  " + Money.eur(s.eur) + (s.yearly ? " a year" : "") + "  next " + df.format(new java.util.Date(s.next)); if (!s.yearly) mo += s.eur; }
+                for (int i = 0; i < it.length; i++) {
+                    Money.Sub s = S.get(i);
+                    it[i] = s.shop + "  " + Money.eur(s.eur) + (s.yearly ? " a year" : "") + "  next " + df.format(new java.util.Date(s.next));
+                    if (!s.yearly) mo += s.eur;
+                }
                 l.glass().list("Subscriptions", Money.eur(mo).toUpperCase(java.util.Locale.ROOT) + " A MONTH", it, -1, null).show();
                 break;
             }
@@ -830,7 +908,11 @@ final class MetroStart {
             case K_RAIL: { Moments.Rail rl = Moments.rail(); if (rl != null) openNote(rl.note); break; }
             case K_DRY: { HudRenderer.Data dd = HudBus.data; if (dd != null && dd.lkRain != null) Metro.toast(l, dd.lkRain.toLowerCase(Locale.getDefault())); break; }
             case K_TRAVEL: startIntent(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); break;
-            case K_DEPART: { android.location.Location f = Places.fresh(l); if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); MetroFx.both(view, MetroFx.SWEEP); } break; }
+            case K_DEPART: {
+                android.location.Location f = Places.fresh(l);
+                if (f != null) { Transit.triedAt = 0; Transit.near(f.getLatitude(), f.getLongitude()); MetroFx.both(view, MetroFx.SWEEP); }
+                break;
+            }
             case K_DOC: if (sysOpen()) closeSys(); Cyber.ripperdoc(this); break;
             case K_BD: if (sysOpen()) closeSys(); Cyber.braindance(this); break;
             default: if (kind >= K_WIND && kind < K_BATT) skyText(kind); break;   // the sky's kinds: the old text HUD readout
@@ -879,7 +961,14 @@ final class MetroStart {
             }
             // two fingers on the thread pull it apart (HomeThread); elsewhere they bring the map, until they lift
             final HomeThread th = HomeThread.of(MetroStart.this);
-            if (act == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2 && th != null && !revealing && th.takes(e)) { cancelChildren(e); removeCallbacks(hold); hTrack = false; parting = true; spread0 = spread(e); return true; }
+            if (act == MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount() == 2 && th != null && !revealing && th.takes(e)) {
+                cancelChildren(e);
+                removeCallbacks(hold);
+                hTrack = false;
+                parting = true;
+                spread0 = spread(e);
+                return true;
+            }
             if (parting) {
                 if (act == MotionEvent.ACTION_MOVE && !partOver && e.getPointerCount() >= 2) th.spread(spread(e) - spread0);
                 if ((act == MotionEvent.ACTION_POINTER_UP || end) && !partOver) { partOver = true; th.spreadEnd(); }      // one finger up: it settles; the other one doesn't count any more
@@ -943,7 +1032,6 @@ final class MetroStart {
 
     /** the panel is open (the launcher's) */
     boolean sysOpen() { return l != null && l.panelOpen(); }
-
 
     void openSys() {
         MetroShade.sysWanted = true;                               // the panel opens with SYS unfolded
@@ -1077,7 +1165,11 @@ final class MetroStart {
         Metro.toast(l, "Clearing caches\u2026");
         Priv.runAsync("pm trim-caches 999G", new Runnable() { public void run() {
             final long got = new android.os.StatFs(dir).getAvailableBytes() - before;
-            l.runOnUiThread(new Runnable() { public void run() { Metro.toast(l, got > 1048576 ? "Caches cleared: " + String.format(Locale.US, "%.0f", got / 1048576.0) + " MB freed" : "Caches were already small"); } });
+            l.runOnUiThread(new Runnable() {
+                public void run() {
+                    Metro.toast(l, got > 1048576 ? "Caches cleared: " + String.format(Locale.US, "%.0f", got / 1048576.0) + " MB freed" : "Caches were already small");
+                }
+            });
         } });
     }
 
@@ -1101,7 +1193,9 @@ final class MetroStart {
         if (title.isEmpty() && body.isEmpty()) return;
         ShardView sv = new ShardView(l, shardHost, Link.nKey[pick], pick < Link.nApp.length ? Link.nApp[pick] : "", title, body, newest);
         sv.col = ShardView.appColour(l, pick < Link.nPkg.length ? Link.nPkg[pick] : null); final String key = Link.nKey[pick];
-        sv.message(new Runnable() { public void run() { int j = Options.index(key); if (j >= 0) HomeOne.replySheet(MetroStart.this, j); } }, pick < Link.nReply.length && Link.nReply[pick], pick < Link.nClear.length && Link.nClear[pick]);
+        sv.message(new Runnable() {
+            public void run() { int j = Options.index(key); if (j >= 0) HomeOne.replySheet(MetroStart.this, j); }
+        }, pick < Link.nReply.length && Link.nReply[pick], pick < Link.nClear.length && Link.nClear[pick]);
         showShard(sv);
     }
 
@@ -1119,7 +1213,10 @@ final class MetroStart {
         public void gone(ShardView s) { view.removeView(s); if (shard == s) shard = null; }
         public void grow(ShardView s) { ViewGroup.LayoutParams p = s.getLayoutParams(); if (p != null) { p.height = s.heightPx(); s.setLayoutParams(p); } }
         public void away(ShardView s) { }
-        public void settings(ShardView s) { int i = Options.index(s.key); if (i >= 0) startIntent(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, Link.nPkg[i])); }
+        public void settings(ShardView s) {
+            int i = Options.index(s.key);
+            if (i >= 0) startIntent(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, Link.nPkg[i]));
+        }
     };
 
     /** breach log (BreachAdmin): failed unlock attempts since the last unlock, once, as a red shard */

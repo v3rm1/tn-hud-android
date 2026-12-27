@@ -319,7 +319,9 @@ final class Flow {
         java.util.HashMap<String, Integer> m = Places.counts(p.getString("flWifi_" + id, "").replace(",", "\n"));
         for (String b : seen) m.put(b, (m.containsKey(b) ? m.get(b) : 0) + 1);
         ArrayList<java.util.Map.Entry<String, Integer>> L = new ArrayList<java.util.Map.Entry<String, Integer>>(m.entrySet());
-        java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, Integer>>() { public int compare(java.util.Map.Entry<String, Integer> a, java.util.Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); } });
+        java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, Integer>>() {
+            public int compare(java.util.Map.Entry<String, Integer> a, java.util.Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); }
+        });
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < Math.min(16, L.size()); i++) { if (sb.length() > 0) sb.append(','); sb.append(L.get(i).getKey()).append('|').append(L.get(i).getValue()); }
         java.util.Set<String> names = new java.util.HashSet<String>(java.util.Arrays.asList(p.getString("flWifiPlaces", "").split("\n")));

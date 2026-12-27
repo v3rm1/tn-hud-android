@@ -129,7 +129,10 @@ final class Weekend {
                 Calendar k = Calendar.getInstance(); k.setTimeInMillis(dn);
                 ArrayList<Quests.Opt> o = Quests.moodPick(c, f, Moods.DINNER, null, k, 3);
                 String[] who = null;
-                try { Bonds.Pick bp = Bonds.compute(c, Days.day(System.currentTimeMillis()), false); if (bp != null && !bp.drift && bp.key != null) who = new String[]{bp.key, bp.name}; } catch (Throwable ignored) { }
+                try {
+                    Bonds.Pick bp = Bonds.compute(c, Days.day(System.currentTimeMillis()), false);
+                    if (bp != null && !bp.drift && bp.key != null) who = new String[]{bp.key, bp.name};
+                } catch (Throwable ignored) { }
                 if (!o.isEmpty()) items.put(item("dinner", dn, 120, null, o, who));
             }
             pl.put("items", items);

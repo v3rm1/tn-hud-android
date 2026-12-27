@@ -80,5 +80,7 @@ final class SelfTest {
         return android.text.TextUtils.join("\n", L);
     }
 
-    static boolean asks(String l) { return l.matches("^(?:self[- ]?test|test (?:the )?(?:phone|features|everything)|check (?:the )?(?:phone|features|setup)|what works(?: on this phone)?|health check)$"); }
+    static boolean asks(String l) {
+        return l.matches("^(?:self[- ]?test|test (?:the )?(?:phone|features|everything)|check (?:the )?(?:phone|features|setup)|what works(?: on this phone)?|health check)$");
+    }
 }

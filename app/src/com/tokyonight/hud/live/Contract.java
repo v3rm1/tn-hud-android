@@ -51,7 +51,12 @@ final class Contract {
             k.until = now + Integer.parseInt(d.group(1)) * (d.group(2).startsWith("h") ? 3600000L : 60000L);
         } else if (prep.equals("until") && w.matches("\\d{1,2}(?::\\d{2})?")) {
             String[] f = w.split(":");
-            Calendar c = Calendar.getInstance(); c.setTimeInMillis(now); c.set(Calendar.HOUR_OF_DAY, Integer.parseInt(f[0])); c.set(Calendar.MINUTE, f.length > 1 ? Integer.parseInt(f[1]) : 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
+            Calendar c = Calendar.getInstance();
+            c.setTimeInMillis(now);
+            c.set(Calendar.HOUR_OF_DAY, Integer.parseInt(f[0]));
+            c.set(Calendar.MINUTE, f.length > 1 ? Integer.parseInt(f[1]) : 0);
+            c.set(Calendar.SECOND, 0);
+            c.set(Calendar.MILLISECOND, 0);
             if (c.getTimeInMillis() <= now) c.add(Calendar.DAY_OF_YEAR, 1);
             k.until = c.getTimeInMillis();
         } else {
@@ -64,7 +69,9 @@ final class Contract {
             if (s.isEmpty()) continue;
             if (s.matches("vips?|starred(?: people| contacts)?|people who matter|favou?rites?|important people")) k.vip = true;
             else if (s.matches("calls?|phone calls?|ringing")) k.calls = true;
-            else if (s.matches("delays?|disruptions?|cancell?ations?|changes?")) { for (String x : new String[]{"delay", "delayed", "cancel", "cancelled", "canceled", "disruption", "versp\u00e4tung", "ausfall"}) k.words.add(x); }
+            else if (s.matches("delays?|disruptions?|cancell?ations?|changes?")) {
+                for (String x : new String[]{"delay", "delayed", "cancel", "cancelled", "canceled", "disruption", "versp\u00e4tung", "ausfall"}) k.words.add(x);
+            }
             else if (s.matches("urgent(?: things| messages| stuff)?")) { k.words.add("urgent"); k.words.add("asap"); }
             else if (s.startsWith("from ")) k.senders.add(s.substring(5).trim());
             else if (s.matches("[a-z\u00e4\u00f6\u00fc\u00df]{2,20}(?: [a-z\u00e4\u00f6\u00fc\u00df]{2,20})?") && !s.matches("everything|anything|stuff|things|messages?|notifications?")) k.senders.add(s);
@@ -156,7 +163,9 @@ final class Contract {
         return allow(k, vip, call, i.getBooleanExtra("tnUrgent", false) || i.getBooleanExtra("tnhudAlarm", false), title, i.getStringExtra("text"));
     }
 
-    static boolean is(String l) { return l != null && l.trim().toLowerCase(Locale.ROOT).matches("^(?:contract off|end (?:the |my )?contract|cancel (?:the |my )?contract|drop (?:the |my )?contract|contract|my contract|contracts|standing contract)[.!?]*$"); }
+    static boolean is(String l) {
+        return l != null && l.trim().toLowerCase(Locale.ROOT).matches("^(?:contract off|end (?:the |my )?contract|cancel (?:the |my )?contract|drop (?:the |my )?contract|contract|my contract|contracts|standing contract)[.!?]*$");
+    }
 
     static void run(Context c, String q, Extra.Out o) {
         String l = q.trim().toLowerCase(Locale.ROOT);

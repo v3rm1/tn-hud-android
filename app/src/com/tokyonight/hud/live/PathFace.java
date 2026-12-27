@@ -132,7 +132,10 @@ final class PathFace {
         double kx = 111320.0 * Math.cos(Math.toRadians(la));
         for (String ln : s.split("\n")) {
             String[] f = ln.split(" ");
-            if (f[0].equals("n") && f.length >= 4) { idx.put(Long.parseLong(f[1]), pts.size()); pts.add(new double[]{(Double.parseDouble(f[3]) - lo) * kx, (Double.parseDouble(f[2]) - la) * 110540.0}); }
+            if (f[0].equals("n") && f.length >= 4) {
+                idx.put(Long.parseLong(f[1]), pts.size());
+                pts.add(new double[]{(Double.parseDouble(f[3]) - lo) * kx, (Double.parseDouble(f[2]) - la) * 110540.0});
+            }
             else if (f[0].equals("w")) { long[] w = new long[f.length - 1]; for (int i = 1; i < f.length; i++) w[i - 1] = Long.parseLong(f[i]); ways.add(w); }
         }
         int n = pts.size();
@@ -199,10 +202,18 @@ final class PathFace {
                 float pulse = (float) (0.5 + 0.5 * Math.sin(now / 120.0 + r));
                 q.setColor(alpha(COL[r], (0.3f + 0.5f * pulse) * a));
                 int shown = 0;
-                for (double[] o : s.open) { int v = (int) o[1]; if (s.closed[v]) continue; cv.drawCircle(cx + (float) x[v] * sc + off, cy - (float) y[v] * sc + off, 1.6f * dp, q); if (++shown > 400) break; }
+                for (double[] o : s.open) {
+                    int v = (int) o[1];
+                    if (s.closed[v]) continue;
+                    cv.drawCircle(cx + (float) x[v] * sc + off, cy - (float) y[v] * sc + off, 1.6f * dp, q);
+                    if (++shown > 400) break;
+                }
             } else if (s.length >= 0) {
                 q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(2.4f * dp); q.setColor(alpha(COL[r], a));
-                for (int v = target; s.parent[v] >= 0; v = s.parent[v]) { int u = s.parent[v]; cv.drawLine(cx + (float) x[u] * sc + off, cy - (float) y[u] * sc + off, cx + (float) x[v] * sc + off, cy - (float) y[v] * sc + off, q); }
+                for (int v = target; s.parent[v] >= 0; v = s.parent[v]) {
+                    int u = s.parent[v];
+                    cv.drawLine(cx + (float) x[u] * sc + off, cy - (float) y[u] * sc + off, cx + (float) x[v] * sc + off, cy - (float) y[v] * sc + off, q);
+                }
                 q.setStyle(Paint.Style.FILL);
             }
         }

@@ -75,7 +75,13 @@ public class TracksAct extends Activity {
                     }
                 }
                 if (dist < PageSwipe.TAP_SLOP_DP * dp && e.getY() < 60 * dp && e.getX() > getWidth() - 120 * dp) { MetroFx.haptic(this, MetroFx.TICK); gpx(); return true; }   // SHARE GPX, top right
-                if (dist < PageSwipe.TAP_SLOP_DP * dp && e.getY() > 50 * dp && e.getY() < 100 * dp) { MetroFx.haptic(this, MetroFx.TICK); months = !months; invalidate(); return true; }   // the title: this week / the months
+                // the title: this week / the months
+                if (dist < PageSwipe.TAP_SLOP_DP * dp && e.getY() > 50 * dp && e.getY() < 100 * dp) {
+                    MetroFx.haptic(this, MetroFx.TICK);
+                    months = !months;
+                    invalidate();
+                    return true;
+                }
                 if (!edgeDown && Math.abs(dx) > PageSwipe.SWIPE_DP * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {
                     if (dx > 0) { back++; MetroFx.haptic(this, MetroFx.TICK); }
                     else if (back > 0) { back--; MetroFx.haptic(this, MetroFx.TICK); }
@@ -93,7 +99,11 @@ public class TracksAct extends Activity {
             final java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
             new Glass(cx, true, null).list("Share as GPX", "PATHS", new String[]{"Newest path (" + L.get(0).kind.toLowerCase(Locale.getDefault()) + ", " + String.format(Locale.US, "%.1f km", L.get(0).km) + ")",
                     "All " + L.size() + " of the week"}, -1, new Glass.Pick() { public void on(int w) {
-                if (w == 0) { ArrayList<Tracker.Track> one = new ArrayList<Tracker.Track>(); one.add(L.get(0)); Gpx.share(cx, one, "tn-hud-" + L.get(0).kind.toLowerCase(Locale.ROOT) + "-" + f.format(new java.util.Date(L.get(0).start))); }
+                if (w == 0) {
+                    ArrayList<Tracker.Track> one = new ArrayList<Tracker.Track>();
+                    one.add(L.get(0));
+                    Gpx.share(cx, one, "tn-hud-" + L.get(0).kind.toLowerCase(Locale.ROOT) + "-" + f.format(new java.util.Date(L.get(0).start)));
+                }
                 else Gpx.share(cx, L, "tn-hud-week-" + f.format(new java.util.Date(L.get(L.size() - 1).start)));
             } }).show();
         }

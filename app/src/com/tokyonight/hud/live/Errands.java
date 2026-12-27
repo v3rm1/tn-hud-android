@@ -139,7 +139,11 @@ final class Errands {
             ArrayList<Stop> L = new ArrayList<Stop>();
             for (Stop s : all) if (s.kind == k) L.add(s);
             final double fl = lat, fo = lon;
-            java.util.Collections.sort(L, new java.util.Comparator<Stop>() { public int compare(Stop a, Stop b) { return Double.compare(Transit.metres(fl, fo, a.lat, a.lon), Transit.metres(fl, fo, b.lat, b.lon)); } });
+            java.util.Collections.sort(L, new java.util.Comparator<Stop>() {
+                public int compare(Stop a, Stop b) {
+                    return Double.compare(Transit.metres(fl, fo, a.lat, a.lon), Transit.metres(fl, fo, b.lat, b.lon));
+                }
+            });
             for (int i = 0; i < Math.min(4, L.size()); i++) out.add(L.get(i));
         }
         return out;

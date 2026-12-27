@@ -32,7 +32,10 @@ final class Spaces {
             for (String[] k : new String[][]{{key(a, b)}, {a}, {b}}) { HashMap<String, Integer> m = k[0].contains("|") ? n : all; Integer v = m.get(k[0]); m.put(k[0], v == null ? 1 : v + 1); }
         }
         HashMap<String, Float> out = new HashMap<String, Float>();
-        for (Map.Entry<String, Integer> e : n.entrySet()) if (e.getValue() >= OFTEN) { String[] k = e.getKey().split("\\|"); out.put(e.getKey(), (float) (e.getValue() / Math.sqrt((double) all.get(k[0]) * all.get(k[1])))); }
+        for (Map.Entry<String, Integer> e : n.entrySet()) if (e.getValue() >= OFTEN) {
+            String[] k = e.getKey().split("\\|");
+            out.put(e.getKey(), (float) (e.getValue() / Math.sqrt((double) all.get(k[0]) * all.get(k[1]))));
+        }
         return out;
     }
 
@@ -53,17 +56,33 @@ final class Spaces {
     /** the list with each group together, where its newest is; of: each one's group, or null */
     static <T> ArrayList<T> order(List<T> items, List<?> of) {
         ArrayList<T> r = new ArrayList<T>(); HashSet<Object> had = new HashSet<Object>();
-        for (int i = 0; i < items.size(); i++) { Object g = of.get(i); if (g == null) { r.add(items.get(i)); continue; } if (had.add(g)) for (int j = i; j < items.size(); j++) if (of.get(j) == g) r.add(items.get(j)); }
+        for (int i = 0; i < items.size(); i++) {
+            Object g = of.get(i);
+            if (g == null) { r.add(items.get(i)); continue; }
+            if (had.add(g)) for (int j = i; j < items.size(); j++) if (of.get(j) == g) r.add(items.get(j));
+        }
         return r;
     }
 
     // ---------------------------------------------------------------- the kept ones
     static ArrayList<Space> read(String s) {
         ArrayList<Space> L = new ArrayList<Space>();
-        for (String l : s.split("\n")) { String[] f = l.split("\t"); if (f.length != 2) continue; Space w = new Space(); w.name = f[0]; w.kept = true; for (String p : f[1].split(",")) if (!p.isEmpty()) w.pkgs.add(p); if (!w.pkgs.isEmpty()) L.add(w); }
+        for (String l : s.split("\n")) {
+            String[] f = l.split("\t");
+            if (f.length != 2) continue;
+            Space w = new Space();
+            w.name = f[0];
+            w.kept = true;
+            for (String p : f[1].split(",")) if (!p.isEmpty()) w.pkgs.add(p);
+            if (!w.pkgs.isEmpty()) L.add(w);
+        }
         return L;
     }
-    static String write(List<Space> L) { StringBuilder b = new StringBuilder(); for (Space w : L) if (!w.pkgs.isEmpty()) b.append(w.name).append('\t').append(String.join(",", w.pkgs)).append('\n'); return b.toString(); }
+    static String write(List<Space> L) {
+        StringBuilder b = new StringBuilder();
+        for (Space w : L) if (!w.pkgs.isEmpty()) b.append(w.name).append('\t').append(String.join(",", w.pkgs)).append('\n');
+        return b.toString();
+    }
 
     static ArrayList<Space> kept(Context c) { return read(Prefs.str(c, "wsKept", "")); }
     private static void save(Context c, List<Space> L) { Prefs.of(c).edit().putString("wsKept", write(L)).apply(); }
@@ -92,14 +111,31 @@ final class Spaces {
 
     /** the open apps with those of a workspace side by side, and at the end the kept ones that are closed, a line each */
     static ArrayList<Recents.Item> arrange(Context c, ArrayList<Recents.Item> apps) {
-        ArrayList<Recents.Item> L = new ArrayList<Recents.Item>(); ArrayList<String> free = new ArrayList<String>(); HashMap<String, Space> of = new HashMap<String, Space>(); HashSet<Space> open = new HashSet<Space>(); ArrayList<Space> K = kept(c);
+        ArrayList<Recents.Item> L = new ArrayList<Recents.Item>();
+        ArrayList<String> free = new ArrayList<String>();
+        HashMap<String, Space> of = new HashMap<String, Space>();
+        HashSet<Space> open = new HashSet<Space>();
+        ArrayList<Space> K = kept(c);
         for (Space w : K) for (String p : w.pkgs) of.put(p, w);
         for (Recents.Item i : apps) if (!i.closed) { L.add(i); if (i.pkg2 == null && i.task == null && !of.containsKey(i.pkg)) free.add(i.pkg); }
         for (ArrayList<String> g : group(free, Kin.ties(c))) { Space w = new Space(); w.pkgs.addAll(g); w.name = kind(c, g); for (String p : g) of.put(p, w); }
-        ArrayList<Space> each = new ArrayList<Space>(); for (Recents.Item i : L) { i.space = i.pkg2 == null && i.task == null ? of.get(i.pkg) : null; each.add(i.space); if (i.space != null) open.add(i.space); }
+        ArrayList<Space> each = new ArrayList<Space>();
+        for (Recents.Item i : L) {
+            i.space = i.pkg2 == null && i.task == null ? of.get(i.pkg) : null;
+            each.add(i.space);
+            if (i.space != null) open.add(i.space);
+        }
         L = order(L, each);
         for (Space w : K) if (!open.contains(w)) {
-            Recents.Item i = new Recents.Item(); i.closed = true; i.pkg = ""; i.pkg2 = ""; i.space = w; i.label = w.name; i.col = Metro.SUB; i.state = "closed, a tap opens " + (w.pkgs.size() == 1 ? "its app" : "its " + w.pkgs.size() + " apps"); L.add(i);
+            Recents.Item i = new Recents.Item();
+            i.closed = true;
+            i.pkg = "";
+            i.pkg2 = "";
+            i.space = w;
+            i.label = w.name;
+            i.col = Metro.SUB;
+            i.state = "closed, a tap opens " + (w.pkgs.size() == 1 ? "its app" : "its " + w.pkgs.size() + " apps");
+            L.add(i);
         }
         return L;
     }
@@ -107,7 +143,12 @@ final class Spaces {
     /** what most of them are, by the app list's groups */
     private static String kind(Context c, List<String> pkgs) {
         int[] n = new int[AppGroups.NAMES.length];
-        for (String p : pkgs) { HudLauncher.App a = new HudLauncher.App(); a.cn = new android.content.ComponentName(p, ""); int g = AppGroups.of(c, a); if (g != AppGroups.OTHER && g != AppGroups.SAMSUNG && g != AppGroups.TOOLS && ++n[g] * 2 > pkgs.size()) return AppGroups.NAMES[g]; }
+        for (String p : pkgs) {
+            HudLauncher.App a = new HudLauncher.App();
+            a.cn = new android.content.ComponentName(p, "");
+            int g = AppGroups.of(c, a);
+            if (g != AppGroups.OTHER && g != AppGroups.SAMSUNG && g != AppGroups.TOOLS && ++n[g] * 2 > pkgs.size()) return AppGroups.NAMES[g];
+        }
         return MIXED;
     }
 }

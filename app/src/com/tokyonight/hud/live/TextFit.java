@@ -21,8 +21,6 @@ final class TextFit {
     /** a new frame on a screen whose usable width runs from l to r (px) */
     void begin(float l, float r) { n = 0; left = l; right = r; unclip(); }
 
-    /** keep the text inside l..r too (a tile's own width) until unclip() */
-    void clip(float l, float r) { clipL = l; clipR = r; }
     void unclip() { clipL = -Float.MAX_VALUE; clipR = Float.MAX_VALUE; }
 
     /**

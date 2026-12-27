@@ -188,7 +188,6 @@ final class Moments {
         return java.util.TimeZone.getTimeZone(homeTz(c)).getOffset(now) / 1000 != d.locOff;
     }
 
-    static String localCurrency(Context c) { return currencyOf(country(c, false)); }
     static String homeCurrency(Context c) { return currencyOf(country(c, true)); }
 
     /** the SIM's country (home) or the mobile network's (where you are), lower-case ISO, or null */
@@ -203,25 +202,6 @@ final class Moments {
     static String currencyOf(String cc) {
         if (cc == null) return null;
         try { return java.util.Currency.getInstance(new Locale("", cc.toUpperCase(Locale.ROOT))).getCurrencyCode(); } catch (Throwable t) { return null; }
-    }
-
-    static volatile float rate = Float.NaN; static volatile String rateFor; static volatile long rateAt;
-
-    /** 1 home = rate local, fetched at most once a day while abroad; NaN until known or when both are the same */
-    static float rate(Context c) {
-        final String h = homeCurrency(c), l = localCurrency(c);
-        if (h == null || l == null || h.equals(l)) return Float.NaN;
-        final String key = h + ">" + l;
-        if (key.equals(rateFor) && System.currentTimeMillis() - rateAt < 86400000L) return rate;
-        if (System.currentTimeMillis() - rateAt < 600000L) return key.equals(rateFor) ? rate : Float.NaN;   // a failed fetch waits 10 min
-        rateAt = System.currentTimeMillis();
-        Bg.thread(new Runnable() { public void run() {
-            try {
-                org.json.JSONObject js = new org.json.JSONObject(SetWallpaper.get(new java.net.URL("https://api.frankfurter.app/latest?from=" + h + "&to=" + l)));
-                rate = (float) js.getJSONObject("rates").getDouble(l); rateFor = key; rateAt = System.currentTimeMillis();
-            } catch (Throwable ignored) { }
-        } }).start();
-        return Float.NaN;
     }
 
     // ---------------------------------------------------------------- parcel pickup (Packstation, parcel shop, locker)
@@ -520,7 +500,10 @@ final class Moments {
             for (String e : sp.getString("stepLog", "").split(",")) {
                 int at = e.indexOf(':');
                 if (at < 0) continue;
-                try { int dk = Integer.parseInt(e.substring(0, at)); if (days.contains(dk) && dk != today) { w.steps += Long.parseLong(e.substring(at + 1)); w.stepDays++; } } catch (Exception ignored) { }
+                try {
+                    int dk = Integer.parseInt(e.substring(0, at));
+                    if (days.contains(dk) && dk != today) { w.steps += Long.parseLong(e.substring(at + 1)); w.stepDays++; }
+                } catch (Exception ignored) { }
             }
             if (d != null && d.steps > 0) { w.steps += d.steps; w.stepDays++; }
             w.screen = screen(c, t0, now); w.screenPrev = screen(c, t0 - 7 * 86400000L, now - 7 * 86400000L);

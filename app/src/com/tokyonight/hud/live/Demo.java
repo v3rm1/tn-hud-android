@@ -140,7 +140,13 @@ final class Demo {
         }
         if (isList(q)) { ArrayList<String> n = names(store); o.text(n.isEmpty() ? "No demos. Say: learn this" : "Demos: " + join(n)); return; }
         String fn = forgetName(q);
-        if (fn != null) { boolean had = get(store, fn) != null; Prefs.of(c).edit().putString("dmList", drop(store, fn)).apply(); refresh(c); o.text(had ? "Forgot " + fn + "." : "No demo called " + fn + "."); return; }
+        if (fn != null) {
+            boolean had = get(store, fn) != null;
+            Prefs.of(c).edit().putString("dmList", drop(store, fn)).apply();
+            refresh(c);
+            o.text(had ? "Forgot " + fn + "." : "No demo called " + fn + ".");
+            return;
+        }
         String sn = showName(q);
         if (sn != null) { String s = get(store, sn); o.text(s == null ? "No demo called " + sn + "." : describe(decode(s))); return; }
         String rn = runName(q);

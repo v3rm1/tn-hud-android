@@ -57,12 +57,11 @@ final class Plays {
 
     static void finish(Context c) {
         if (curKey == null || !counts(curDur, playedMs, curArtist)) return;
-        String ln = System.currentTimeMillis() + "\t" + clean(curPkg) + "\t" + clean(curArtist) + "\t" + clean(curTitle) + "\t" + clean(curAlbum) + "\t" + curDur + "\t" + playedMs + "\n";
+        String ln = System.currentTimeMillis() + "\t" + Bonds.clean(curPkg) + "\t" + Bonds.clean(curArtist) + "\t" + Bonds.clean(curTitle) + "\t" + Bonds.clean(curAlbum) + "\t" + curDur + "\t" + playedMs + "\n";
         try { java.io.FileOutputStream o = new java.io.FileOutputStream(file(c), true); o.write(ln.getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Plays write", e); }
         curKey = null;
     }
 
-    static String clean(String s) { return s == null ? "" : s.replace('\t', ' ').replace('\n', ' ').trim(); }
 
     /** {ms, pkg, artist, title, album, dur, played} oldest first */
     static ArrayList<String[]> all(Context c) {

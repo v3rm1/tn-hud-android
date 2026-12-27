@@ -19,7 +19,10 @@ final class LockClean {
 
     /** what the areas a finger can touch do, gathered while drawing */
     static final class Taps {
-        final ArrayList<RectF> r = new ArrayList<RectF>(); final ArrayList<Runnable> op = new ArrayList<Runnable>(); final ArrayList<Integer> kind = new ArrayList<Integer>(); final ArrayList<String> key = new ArrayList<String>();
+        final ArrayList<RectF> r = new ArrayList<RectF>();
+        final ArrayList<Runnable> op = new ArrayList<Runnable>();
+        final ArrayList<Integer> kind = new ArrayList<Integer>();
+        final ArrayList<String> key = new ArrayList<String>();
         void add(RectF a, Runnable o, int k) { r.add(a); op.add(o); kind.add(k); key.add(""); }
     }
 
@@ -40,8 +43,15 @@ final class LockClean {
         // the ring, the time in it and the view's line
         if (ring == null) { ring = new DayRing(); P = new Paint(Paint.ANTI_ALIAS_FLAG); }
         ArrayList<HomeData.Item> all = MetroLock.itemsC, day = HomeData.events(cx); float un = m.u(1), mx = x + wd / 2, my = y + 18 + RAD; long t = Motion.now(); if (m.wakeQ(0, 600) < 1) woke = t;
-        ring.at(m.u(mx), m.u(my), m.u(RAD), un, HomeData.dayStart(), 86400000L, 180); ring.day(c, P, day, now, 360 * m.wakeQ(0, 700)); try { for (HomeData.Item e : Live.items(cx, null)) ring.mark(c, P, e.at, 7, e.col, 2.4f, 360); } catch (Throwable er) { Incidents.fail(cx, "live", er); }
-        float alive = m.fx() ? Math.max(0, Math.min(1, 1 - (t - woke - LIVES) / 2000f)) : 0; if (alive > 0) { float g = DayThread.glow(t, false, true); if (g >= 0) ring.light(c, P, now, g, alive); m.schedule(g >= 0 ? 33 : 150); }
+        ring.at(m.u(mx), m.u(my), m.u(RAD), un, HomeData.dayStart(), 86400000L, 180);
+        ring.day(c, P, day, now, 360 * m.wakeQ(0, 700));
+        try {
+            for (HomeData.Item e : Live.items(cx, null)) ring.mark(c, P, e.at, 7, e.col, 2.4f, 360);
+        } catch (Throwable er) {
+            Incidents.fail(cx, "live", er);
+        }
+        float alive = m.fx() ? Math.max(0, Math.min(1, 1 - (t - woke - LIVES) / 2000f)) : 0;
+        if (alive > 0) { float g = DayThread.glow(t, false, true); if (g >= 0) ring.light(c, P, now, g, alive); m.schedule(g >= 0 ? 33 : 150); }
         m.text(c, m.hm(d, now), mx, my + 13, 50, m.light, DayThread.ink(DayThread.hour(now)), Paint.Align.CENTER, false);
         final HomeData.Item join = MeetingGuard.imminent(day, now); final HomeData.Item next = next(day, now);
         String line = join != null ? "join, quiet" : view == HomeViews.WORLD ? world(d) : next == null ? "nothing next" : (priv ? "busy" : next.title) + (next.at > now ? " in " + Depart.span((next.at - now + 59999L) / 60000L) : " until " + Day.hm(next.end));
@@ -77,22 +87,37 @@ final class LockClean {
     private static float plays(final MetroLock m, Canvas c, Taps T, float x, float wd, float y, float un) {
         final Context cx = m.ctx; MetroLock.track = null; if (Link.mState == 3) Stage.playedAt = System.currentTimeMillis();
         if (!Link.mediaActive() || Link.mTitle == null || Link.mTitle.isEmpty() || System.currentTimeMillis() - Stage.playedAt > 600000L) return y;
-        float at = Link.mDur <= 0 ? 0 : MetroLock.scrubF >= 0 ? MetroLock.scrubF : Math.max(0, Math.min(1, Stage.position() / (float) Link.mDur)), right = x + wd, base = y + 16; String[] w = {"next", Link.mState == 3 ? "pause" : "play", "back"}, cmd = {"next", "toggle", "prev"};
+        float at = Link.mDur <= 0 ? 0 : MetroLock.scrubF >= 0 ? MetroLock.scrubF : Math.max(0, Math.min(1, Stage.position() / (float) Link.mDur)), right = x + wd, base = y + 16;
+        String[] w = {"next", Link.mState == 3 ? "pause" : "play", "back"}, cmd = {"next", "toggle", "prev"};
         for (int i = 0; i < 3; i++) {
-            m.p.setTypeface(m.mono); m.p.setTextSize(m.u(13)); float ww = m.p.measureText(w[i]) / m.k; m.text(c, w[i], right, base, 13, m.mono, i == 1 ? Stage.trackCol(cx) : MetroLock.SUB, Paint.Align.RIGHT, false);
+            m.p.setTypeface(m.mono);
+            m.p.setTextSize(m.u(13));
+            float ww = m.p.measureText(w[i]) / m.k;
+            m.text(c, w[i], right, base, 13, m.mono, i == 1 ? Stage.trackCol(cx) : MetroLock.SUB, Paint.Align.RIGHT, false);
             T.add(new RectF(m.u(right - ww - 7), m.u(base - 20), m.u(right + 7), m.u(base + 6)), Stage.media(cx, cmd[i]), MetroLock.H_NOW); right -= ww + 15;
         }
         m.text(c, m.fit(MetroLock.scrubF >= 0 ? Stage.mmss((long) (at * Link.mDur)) + " of " + Stage.mmss(Link.mDur) : Link.mTitle, 15, m.regular, right - x - 6), x, base, 15, m.regular, MetroLock.TEXT, Paint.Align.LEFT, false);
         if (Link.mDur > 0) {
             float ly = m.u(base + 17); byte[] wave = SongWave.now(cx); int col = Stage.trackCol(cx);
             if (wave != null) SongWave.draw(c, P, wave, m.u(x), ly, m.u(wd), 18 * un, at, col, un);
-            else { P.setShader(null); P.setStyle(Paint.Style.STROKE); P.setStrokeWidth(2 * un); P.setColor(Metro.LINE); c.drawLine(m.u(x), ly, m.u(x + wd), ly, P); P.setColor(col); c.drawLine(m.u(x), ly, m.u(x + wd * at), ly, P); }
+            else {
+                P.setShader(null);
+                P.setStyle(Paint.Style.STROKE);
+                P.setStrokeWidth(2 * un);
+                P.setColor(Metro.LINE);
+                c.drawLine(m.u(x), ly, m.u(x + wd), ly, P);
+                P.setColor(col);
+                c.drawLine(m.u(x), ly, m.u(x + wd * at), ly, P);
+            }
             MetroLock.track = new RectF(m.u(x), m.u(base + 6), m.u(x + wd), m.u(base + 30)); if (Link.mState == 3) m.schedule(1000);
         }
         return base + 31;
     }
 
-    private static String world(HudRenderer.Data d) { String w = HudRenderer.wmo(d.wxCode); return Float.isNaN(d.wxTemp) ? "no weather yet" : Math.round(d.wxTemp) + "\u00b0" + (w == null || w.isEmpty() || w.equals("--") ? "" : " " + w.toLowerCase(Locale.ROOT)); }
+    private static String world(HudRenderer.Data d) {
+        String w = HudRenderer.wmo(d.wxCode);
+        return Float.isNaN(d.wxTemp) ? "no weather yet" : Math.round(d.wxTemp) + "\u00b0" + (w == null || w.isEmpty() || w.equals("--") ? "" : " " + w.toLowerCase(Locale.ROOT));
+    }
 
     /** the event that is on, or the next one (pure) */
     static HomeData.Item next(ArrayList<HomeData.Item> L, long now) { for (HomeData.Item e : L) if (e.kind == HomeData.EVENT && !e.allDay && Math.max(e.end, e.at) > now) return e; return null; }

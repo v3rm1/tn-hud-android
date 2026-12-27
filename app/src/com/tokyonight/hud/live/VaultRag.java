@@ -24,8 +24,6 @@ final class VaultRag {
 
     static final String GEMMA_REL = "phone/gemma";
     static final String GEMMA_DIR = Vault.ROOT + "/" + GEMMA_REL + "/";
-    static final String MEMORY_FILE = "gemma/Memory.md";
-    static final String NOTES_FILE = "gemma/Notes.md";
 
     private static volatile String cachedMemory = "";
     private static volatile long cachedMemoryAt = 0L;
@@ -308,7 +306,9 @@ final class VaultRag {
                         g.sheet(fname, "PHONE/GEMMA", tv, new String[]{"Ask GHOST", "Copy", "Close"}, new Glass.Pick() {
                             public void on(int b) {
                                 if (b == 0) {
-                                    try { c.startActivity(AskAct.open(c, "text", "rag " + fname.replace(".md", "")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+                                    try {
+                                        c.startActivity(AskAct.open(c, "text", "rag " + fname.replace(".md", "")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                                    } catch (Throwable ignored) { }
                                 } else if (b == 1) {
                                     try {
                                         android.content.ClipboardManager cm = (android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);

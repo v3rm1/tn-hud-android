@@ -118,7 +118,11 @@ final class Places {
 
     static HashMap<String, Integer> counts(String s) {
         HashMap<String, Integer> m = new HashMap<String, Integer>();
-        for (String ln : s.split("\n")) { int i = ln.lastIndexOf('|'); if (i <= 0) continue; try { m.put(ln.substring(0, i), Integer.parseInt(ln.substring(i + 1))); } catch (NumberFormatException ignored) { } }
+        for (String ln : s.split("\n")) {
+            int i = ln.lastIndexOf('|');
+            if (i <= 0) continue;
+            try { m.put(ln.substring(0, i), Integer.parseInt(ln.substring(i + 1))); } catch (NumberFormatException ignored) { }
+        }
         return m;
     }
 
@@ -277,7 +281,11 @@ final class Places {
         if (!p.getString("pl_" + which, "").isEmpty()) { int a = p.getInt("plAcc_" + which, -1); how = a < 0 ? "set from an address" : "set here (\u00b1" + a + " m)"; }
         else {
             int bn = 0;
-            for (String ln : p.getString("plL_" + which, "").split("\n")) { int k = ln.lastIndexOf('|'); if (k <= 0) continue; try { bn = Math.max(bn, Integer.parseInt(ln.substring(k + 1))); } catch (NumberFormatException ignored) { } }
+            for (String ln : p.getString("plL_" + which, "").split("\n")) {
+                int k = ln.lastIndexOf('|');
+                if (k <= 0) continue;
+                try { bn = Math.max(bn, Integer.parseInt(ln.substring(k + 1))); } catch (NumberFormatException ignored) { }
+            }
             how = bn > 2 ? "learnt (" + bn + " days)" : bn > 0 ? "learning (" + bn + " of 3 days)" : "not known yet";
         }
         String w = wifiOf(c, which);
@@ -302,7 +310,11 @@ final class Places {
         String day = k.get(Calendar.YEAR) + "-" + k.get(Calendar.DAY_OF_YEAR);
         if ((day + ssid).equals(p.getString("plWDay", ""))) return;
         HashMap<String, Integer> m = new HashMap<String, Integer>();
-        for (String ln : p.getString("plWN", "").split("\n")) { int i = ln.lastIndexOf('|'); if (i <= 0) continue; try { m.put(ln.substring(0, i), Integer.parseInt(ln.substring(i + 1))); } catch (NumberFormatException ignored) { } }
+        for (String ln : p.getString("plWN", "").split("\n")) {
+            int i = ln.lastIndexOf('|');
+            if (i <= 0) continue;
+            try { m.put(ln.substring(0, i), Integer.parseInt(ln.substring(i + 1))); } catch (NumberFormatException ignored) { }
+        }
         m.put(ssid, (m.containsKey(ssid) ? m.get(ssid) : 0) + 1);
         StringBuilder b = new StringBuilder();
         for (java.util.Map.Entry<String, Integer> e : m.entrySet()) { if (b.length() > 0) b.append('\n'); b.append(e.getKey().replace('\n', ' ')).append('|').append(e.getValue()); }

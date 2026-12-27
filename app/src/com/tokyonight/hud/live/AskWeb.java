@@ -192,7 +192,12 @@ final class AskWeb {
         ZONES.put("new york", "America/New_York"); ZONES.put("nyc", "America/New_York"); ZONES.put("est", "America/New_York");
         ZONES.put("chicago", "America/Chicago"); ZONES.put("cst", "America/Chicago");
         ZONES.put("san francisco", "America/Los_Angeles"); ZONES.put("california", "America/Los_Angeles"); ZONES.put("la", "America/Los_Angeles"); ZONES.put("pst", "America/Los_Angeles");
-        ZONES.put("india", "Asia/Kolkata"); ZONES.put("delhi", "Asia/Kolkata"); ZONES.put("mumbai", "Asia/Kolkata"); ZONES.put("bengaluru", "Asia/Kolkata"); ZONES.put("bangalore", "Asia/Kolkata"); ZONES.put("ist", "Asia/Kolkata");
+        ZONES.put("india", "Asia/Kolkata");
+        ZONES.put("delhi", "Asia/Kolkata");
+        ZONES.put("mumbai", "Asia/Kolkata");
+        ZONES.put("bengaluru", "Asia/Kolkata");
+        ZONES.put("bangalore", "Asia/Kolkata");
+        ZONES.put("ist", "Asia/Kolkata");
         ZONES.put("dubai", "Asia/Dubai"); ZONES.put("singapore", "Asia/Singapore"); ZONES.put("hong kong", "Asia/Hong_Kong"); ZONES.put("seoul", "Asia/Seoul");
         ZONES.put("sydney", "Australia/Sydney"); ZONES.put("melbourne", "Australia/Melbourne"); ZONES.put("auckland", "Pacific/Auckland");
         ZONES.put("utc", "UTC"); ZONES.put("gmt", "GMT");

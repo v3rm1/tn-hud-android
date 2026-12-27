@@ -60,7 +60,11 @@ public class DialerAct extends Activity {
         num = num == null ? "" : num.trim();
         if (num.isEmpty()) return;
         if (checkSelfPermission("android.permission.CALL_PHONE") != 0) { pending = num; requestPermissions(new String[]{"android.permission.CALL_PHONE"}, RC_CALL); return; }
-        try { ((TelecomManager) getSystemService(Context.TELECOM_SERVICE)).placeCall(android.net.Uri.fromParts("tel", num, null), new Bundle()); if (number != null) number.setText(""); }   // placed: the keypad starts empty next time
+        // placed: the keypad starts empty next time
+        try {
+            ((TelecomManager) getSystemService(Context.TELECOM_SERVICE)).placeCall(android.net.Uri.fromParts("tel", num, null), new Bundle());
+            if (number != null) number.setText("");
+        }
         catch (SecurityException t) { needPermission("Phone", "place calls"); }
         catch (Throwable t) {
             try { startActivity(new Intent(Intent.ACTION_CALL, android.net.Uri.fromParts("tel", num, null))); if (number != null) number.setText(""); return; }   // the system's own way in
@@ -70,7 +74,9 @@ public class DialerAct extends Activity {
 
     /** why a call can't go out, in words: airplane mode, no SIM ready, else the system's own reason */
     String callTrouble(Throwable t) {
-        try { if (android.provider.Settings.Global.getInt(getContentResolver(), android.provider.Settings.Global.AIRPLANE_MODE_ON, 0) != 0) return "airplane mode is on"; } catch (Throwable ignored) { }
+        try {
+            if (android.provider.Settings.Global.getInt(getContentResolver(), android.provider.Settings.Global.AIRPLANE_MODE_ON, 0) != 0) return "airplane mode is on";
+        } catch (Throwable ignored) { }
         try {
             int st = ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).getSimState();
             if (st == android.telephony.TelephonyManager.SIM_STATE_ABSENT) return "no SIM in the phone";
@@ -330,7 +336,9 @@ public class DialerAct extends Activity {
         sugg.removeAllViews();
         String digits = q.replaceAll("[^0-9]", "");
         if (digits.isEmpty()) {                                      // nothing typed: no people (they show for what you type; recents has its own page), only a copied number
-            if (freshClip()) sugg.addView(actionRow("\u2398", "paste number", "FROM WHAT YOU COPIED \u00b7 TAP TO PUT IT ON THE KEYPAD", new View.OnClickListener() { public void onClick(View v) { paste(); } }));
+            if (freshClip()) sugg.addView(actionRow("\u2398", "paste number", "FROM WHAT YOU COPIED \u00b7 TAP TO PUT IT ON THE KEYPAD", new View.OnClickListener() {
+                public void onClick(View v) { paste(); }
+            }));
             return;
         }
         if (digits.length() < 2 || checkSelfPermission("android.permission.READ_CONTACTS") != 0) return;
@@ -539,7 +547,11 @@ public class DialerAct extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (page == 1) show(1);
-        else if (page == 2 && gBar != null && gBar.getParent() != null) { groupBar(); if (gList != null && gField != null) fillContacts(gList, gField.getText().toString().trim()); }   // groups changed in a dossier
+        // groups changed in a dossier
+        else if (page == 2 && gBar != null && gBar.getParent() != null) {
+            groupBar();
+            if (gList != null && gField != null) fillContacts(gList, gField.getText().toString().trim());
+        }
     }
 
     // ---- contacts

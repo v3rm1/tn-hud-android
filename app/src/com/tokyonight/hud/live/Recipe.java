@@ -105,7 +105,11 @@ final class Recipe {
                 .replace("&lt;", "<").replace("&gt;", ">").replace("&frac12;", "½").replace("&frac14;", "¼").replace("&frac34;", "¾");
         Matcher m = Pattern.compile("&#(\\d+);").matcher(s);
         StringBuffer b = new StringBuffer();
-        while (m.find()) { int cp; try { cp = Integer.parseInt(m.group(1)); } catch (NumberFormatException e) { cp = 32; } m.appendReplacement(b, Matcher.quoteReplacement(new String(Character.toChars(cp)))); }
+        while (m.find()) {
+            int cp;
+            try { cp = Integer.parseInt(m.group(1)); } catch (NumberFormatException e) { cp = 32; }
+            m.appendReplacement(b, Matcher.quoteReplacement(new String(Character.toChars(cp))));
+        }
         m.appendTail(b);
         return b.toString().replace('\u00a0', ' ').replaceAll("[ \\t]+", " ").replaceAll(" *\\n *", "\n").trim();
     }
@@ -257,7 +261,13 @@ final class Recipe {
     }
 
     void save(Context c) {
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(dir(c), id + ".json")); o.write(json().toString().getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Recipe write", e); }
+        try {
+            java.io.FileOutputStream o = new java.io.FileOutputStream(new File(dir(c), id + ".json"));
+            o.write(json().toString().getBytes("UTF-8"));
+            o.close();
+        } catch (Throwable e) {
+            Incidents.fail(c, "Recipe write", e);
+        }
     }
 
     static Recipe load(Context c, String id) {

@@ -34,8 +34,6 @@ final class Buzz {
     static Location prev;
     static android.location.LocationListener gps;
 
-    static boolean running() { return gps != null; }
-
     // ---------------------------------------------------------------- pure, tested
 
     /** what to signal for a course and the bearing to the place: 0 on course, -1 left, 1 right, 2 behind */

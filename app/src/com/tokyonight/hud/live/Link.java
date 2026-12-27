@@ -24,7 +24,10 @@ final class Link {
     static final Map<String, Integer> badges = new HashMap<String, Integer>();
     static String[] nKey = new String[0], nPkg = new String[0], nApp = new String[0], nTitle = new String[0], nText = new String[0];
     static long[] nWhen = new long[0];
-    static int[] nProg = new int[0]; static long[] nUntil = new long[0]; static String[] nBrief = new String[0];   // Link 18+: progress in thousandths (-1 none, -2 no end known), what it counts down to, a live update's short text (Live)
+    // Link 18+: progress in thousandths (-1 none, -2 no end known), what it counts down to, a live update's short text (Live)
+    static int[] nProg = new int[0];
+    static long[] nUntil = new long[0];
+    static String[] nBrief = new String[0];
     static boolean[] nClear = new boolean[0], nReply = new boolean[0];
     static boolean[] nConv = new boolean[0]; static int[] nRank = new int[0]; static String[] nSub = new String[0];   // Android's conversation flag and ranking
     static String[][] nSmart = new String[0][], nThread = new String[0][];   // suggested replies; last messages ("who\u0001text")
@@ -48,7 +51,9 @@ final class Link {
     static int[] nImp = new int[0];                                       // importance 1 min .. 4 high (TN-HUD Link 8+)
     static PendingIntent[] nIntent = new PendingIntent[0];
     // Link 22+: what is snoozed, when it comes back (0: not known) and what opens it; the next songs of the player's queue
-    static String[] zKey = new String[0], zPkg = zKey, zApp = zKey, zTitle = zKey, zText = zKey, qTitle = zKey; static long[] zAt = new long[0], qId = new long[0]; static PendingIntent[] zIntent = new PendingIntent[0];
+    static String[] zKey = new String[0], zPkg = zKey, zApp = zKey, zTitle = zKey, zText = zKey, qTitle = zKey;
+    static long[] zAt = new long[0], qId = new long[0];
+    static PendingIntent[] zIntent = new PendingIntent[0];
 
     /** what Android suggests doing with notifications: the key it is for, the words, what it does (Link 16.5+) */
     static String[] sgKey = new String[0], sgWord = sgKey; static PendingIntent[] sgDoes = new PendingIntent[0];
@@ -69,7 +74,7 @@ final class Link {
         String[] q = orEmpty(i.getStringArrayExtra("qTitle")); long[] id = i.getLongArrayExtra("qId"); boolean ok = id != null && id.length == q.length;
         qTitle = ok ? q : new String[0]; qId = ok ? id : new long[0];
     }
-    static String mPkg, mApp, mTitle, mArtist, mAlbum;
+    static String mPkg, mTitle, mArtist, mAlbum;
     static String[] mAllPkg = new String[0], mAllApp = new String[0];
     static int mState;                       // PlaybackState constants: 3 playing, 2 paused
     static long mPos, mPosAt, mDur; static float mSpeed = 1f;
@@ -105,11 +110,6 @@ final class Link {
 
     static boolean live() { return access && at > 0 && System.currentTimeMillis() - at < 6 * 3600000L; }
 
-    static int badge(String pkg) {
-        if (pkg == null || !live()) return 0;
-        synchronized (badges) { Integer n = badges.get(pkg); return n == null ? 0 : n; }
-    }
-
     /** pure: is a notification (its package and title) the playing track's own card, which the player already shows */
     static boolean isPlayerCard(boolean active, String mediaPkg, String mediaTitle, String pkg, String title) {
         if (!active || mediaPkg == null || mediaTitle == null || pkg == null || title == null || !pkg.equals(mediaPkg)) return false;
@@ -143,7 +143,13 @@ final class Link {
                     for (int k = 0; k < nKey.length && k < nTitle.length; k++) if (!had.contains(nKey[k]) && Vip.is(Devices.app, nTitle[k])) { MetroFx.pattern(Devices.app, MetroFx.VIP); break; }
                 }
             } catch (Throwable e) { Incidents.fail(Devices.app, "vip haptic", e); }
-            long[] w = i.getLongArrayExtra("nWhen"); nWhen = w == null ? new long[0] : w; int[] pg = i.getIntArrayExtra("nProg"); nProg = pg == null ? new int[0] : pg; long[] un = i.getLongArrayExtra("nUntil"); nUntil = un == null ? new long[0] : un; nBrief = orEmpty(i.getStringArrayExtra("nBrief"));
+            long[] w = i.getLongArrayExtra("nWhen");
+            nWhen = w == null ? new long[0] : w;
+            int[] pg = i.getIntArrayExtra("nProg");
+            nProg = pg == null ? new int[0] : pg;
+            long[] un = i.getLongArrayExtra("nUntil");
+            nUntil = un == null ? new long[0] : un;
+            nBrief = orEmpty(i.getStringArrayExtra("nBrief"));
             boolean[] cl = i.getBooleanArrayExtra("nClear"); nClear = cl == null ? new boolean[0] : cl;
             boolean[] rp = i.getBooleanArrayExtra("nReply"); nReply = rp == null ? new boolean[0] : rp;   // absent from Link v1
             int[] ip = i.getIntArrayExtra("nImp"); nImp = ip == null ? new int[0] : ip;
@@ -172,7 +178,7 @@ final class Link {
             nIntent = new PendingIntent[pi == null ? 0 : pi.length];
             for (int k = 0; k < nIntent.length; k++) nIntent[k] = pi[k] instanceof PendingIntent ? (PendingIntent) pi[k] : null;
             later(i);
-            mPkg = i.getStringExtra("mPkg"); mApp = i.getStringExtra("mApp"); mTitle = i.getStringExtra("mTitle");
+            mPkg = i.getStringExtra("mPkg"); mTitle = i.getStringExtra("mTitle");
             mAllPkg = orEmpty(i.getStringArrayExtra("mAllPkg")); mAllApp = orEmpty(i.getStringArrayExtra("mAllApp"));
             mArtist = i.getStringExtra("mArtist"); mAlbum = i.getStringExtra("mAlbum");
             mState = i.getIntExtra("mState", 0); mPos = i.getLongExtra("mPos", 0); mPosAt = i.getLongExtra("mPosAt", 0);
@@ -193,7 +199,20 @@ final class Link {
             synchronized (badges) { badges.clear(); }
             later(new Intent());
             nActT = new String[0][]; nActI = new PendingIntent[0][];
-            nKey = new String[0]; nPkg = nKey; nApp = nKey; nTitle = nKey; nText = nKey; nPub = nKey; nVis = new int[0]; nWhen = new long[0]; nProg = new int[0]; nUntil = new long[0]; nBrief = nKey; nClear = new boolean[0]; nReply = nClear; nIntent = new PendingIntent[0];
+            nKey = new String[0];
+            nPkg = nKey;
+            nApp = nKey;
+            nTitle = nKey;
+            nText = nKey;
+            nPub = nKey;
+            nVis = new int[0];
+            nWhen = new long[0];
+            nProg = new int[0];
+            nUntil = new long[0];
+            nBrief = nKey;
+            nClear = new boolean[0];
+            nReply = nClear;
+            nIntent = new PendingIntent[0];
             mTitle = null; mPkg = null; mArt = null; mArtBytes = null; mArtHash = 0; mAllPkg = new String[0]; mAllApp = new String[0];
         }
         changedCoalesced();
@@ -259,7 +278,6 @@ final class Link {
         return CODE.matcher(s).replaceAll("\u2022\u2022\u2022\u2022\u2022\u2022");
     }
 
-
     static void pickMedia(Context c, String pkg) { send(c, "media_pick", pkg, 0); }
 
     static void rebind(Context c) { send(c, "rebind", null, 0); }
@@ -317,23 +335,6 @@ final class Link {
             removeIndices(drop, true);
             changed();
         }
-    }
-
-    static void optimisticCancelPkg(String pkg) {
-        if (pkg == null) return;
-        long now = android.os.SystemClock.uptimeMillis();
-        java.util.HashSet<Integer> drop = new java.util.HashSet<Integer>();
-        synchronized (recentDismissed) {
-            for (int i = 0; i < nKey.length && i < nPkg.length; i++) {
-                if (pkg.equals(nPkg[i]) && (i >= nClear.length || nClear[i])) {
-                    drop.add(i);
-                    recentDismissed.put(nKey[i], now);
-                }
-            }
-        }
-        synchronized (badges) { badges.remove(pkg); }
-        if (!drop.isEmpty()) removeIndices(drop, false);
-        changed();
     }
 
     /** suppresses stale in-flight Link broadcasts from briefly resurrecting a just-dismissed notification (3s window) */

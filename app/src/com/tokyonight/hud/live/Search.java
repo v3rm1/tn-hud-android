@@ -97,7 +97,10 @@ final class Search {
                 String[] who = person(c, name);
                 if (who == null) continue;
                 ArrayList<Long> s = Plan.find(c, rg);
-                if (s.isEmpty()) { out.add(new Rofi.Row(Rofi.Row.INFO, "Plan with " + who[1] + ": no free two hours " + (when.isEmpty() ? "this week" : when), "the calendar is full then", null, null)); return; }
+                if (s.isEmpty()) {
+                    out.add(new Rofi.Row(Rofi.Row.INFO, "Plan with " + who[1] + ": no free two hours " + (when.isEmpty() ? "this week" : when), "the calendar is full then", null, null));
+                    return;
+                }
                 long now = System.currentTimeMillis();
                 StringBuilder lab = new StringBuilder();
                 for (Long t : s) { if (lab.length() > 0) lab.append(" \u00b7 "); lab.append(Plan.when(t, now)); }
@@ -122,8 +125,14 @@ final class Search {
             return;
         }
         m = Pattern.compile("^\\s*\\$\\?\\s*(.{2,})$").matcher(r);
-        if (m.find() && Ask.on(c)) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Shell for: " + m.group(1).trim(), "a Termux command from the on-device model; it runs only when you tap RUN", "askshell|" + m.group(1).trim(), null)); return; }
-        if (Ask.on(c) && r.matches("(?i)\\s*(?:vocab|words|flash ?cards)\\s*")) { out.add(new Rofi.Row(Rofi.Row.ACTION, Brain.lang(c) + " words from your day", "flash cards from your notifications, picked on this phone", "askvocab|", null)); return; }
+        if (m.find() && Ask.on(c)) {
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "Shell for: " + m.group(1).trim(), "a Termux command from the on-device model; it runs only when you tap RUN", "askshell|" + m.group(1).trim(), null));
+            return;
+        }
+        if (Ask.on(c) && r.matches("(?i)\\s*(?:vocab|words|flash ?cards)\\s*")) {
+            out.add(new Rofi.Row(Rofi.Row.ACTION, Brain.lang(c) + " words from your day", "flash cards from your notifications, picked on this phone", "askvocab|", null));
+            return;
+        }
         if (Ask.on(c) && r.matches("(?i)\\s*(brain ?dump|dump|braindump)\\s*")) out.add(new Rofi.Row(Rofi.Row.ACTION, "Brain dump", "say it all; it's sorted into shopping, to-dos, events, people, bills and notes", "askdump|", null));
         if (r.matches("(?i)\\s*(radio|morning radio|briefing|tn-hud fm)\\s*")) out.add(new Rofi.Row(Rofi.Row.ACTION, "Morning radio", "your briefing read aloud now", "radio|", null));
         if (Quests.on(c) && r.trim().length() >= 4 && (r.trim().contains(" ") || r.matches("(?i)\\s*(walk|dinner|coffee|quiet)\\s*"))) {   // a side quest for a mood
@@ -132,8 +141,14 @@ final class Search {
                     "three places near you for it, open then, new ones first", "quest|" + r.trim(), null));
         }
         m = Pattern.compile("(?i)^\\s*(?:spar|practi[sc]e|role ?play)\\b[:\\s]*(.*)$").matcher(r);
-        if (m.find() && Ask.on(c)) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Spar in " + Brain.lang(c) + (m.group(1).trim().isEmpty() ? "" : ": " + m.group(1).trim()), "a role-play on this phone; each reply corrected, with the English", "askspar|" + m.group(1).trim(), null)); return; }
-        if (Ask.on(c) && r.matches("(?i)\\s*(?:voice|listen|dictate|talk)\\s*")) { out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask by voice", "on-device speech recognition; nothing is sent", "asklisten|", null)); return; }
+        if (m.find() && Ask.on(c)) {
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "Spar in " + Brain.lang(c) + (m.group(1).trim().isEmpty() ? "" : ": " + m.group(1).trim()), "a role-play on this phone; each reply corrected, with the English", "askspar|" + m.group(1).trim(), null));
+            return;
+        }
+        if (Ask.on(c) && r.matches("(?i)\\s*(?:voice|listen|dictate|talk)\\s*")) {
+            out.add(new Rofi.Row(Rofi.Row.ACTION, "Ask by voice", "on-device speech recognition; nothing is sent", "asklisten|", null));
+            return;
+        }
         if (r.matches("(?i)\\s*(?:model|report card|model report|how good are (?:your|the) guesses)\\s*")) {
             out.add(new Rofi.Row(Rofi.Row.ACTION, "Model report card", "how well TN-HUD's guesses held: hit rate, calibration, habits that moved", "card|", null));
             return;
@@ -361,7 +376,8 @@ final class Search {
             java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("EEE d MMM HH:mm", Locale.getDefault());
             int n = 0;
             while (k != null && k.moveToNext() && n < 2 && out.size() < MAX) {
-                out.add(new Rofi.Row(Rofi.Row.EVENT, k.getString(1), "event · " + f.format(new java.util.Date(k.getLong(2))).toLowerCase(Locale.getDefault()), String.valueOf(k.getLong(0)), k.getLong(2))); n++;
+                out.add(new Rofi.Row(Rofi.Row.EVENT, k.getString(1), "event · " + f.format(new java.util.Date(k.getLong(2))).toLowerCase(Locale.getDefault()), String.valueOf(k.getLong(0)), k.getLong(2)));
+                n++;
             }
         } catch (Throwable ignored) { } finally { if (k != null) k.close(); }
     }

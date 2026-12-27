@@ -27,7 +27,6 @@ final class Transit {
     static volatile double atLat = Double.NaN, atLon = Double.NaN;
     static volatile boolean busy;
     static volatile String destLabel;                             // "home", "work" or a stop: the departures are connections to there (TransitDest), else null
-    static volatile String note;                                  // why there is nothing to show: no stop, no departures, no answer
 
     /** a stop near this fix, from the last query (asks again when the phone moved 60 m or a minute passed) */
     static boolean near(double lat, double lon) {
@@ -63,15 +62,14 @@ final class Transit {
             try {
                 Object[] r = entur(lat, lon);
                 atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
-                if (r == null) { stop = null; deps = new ArrayList<Dep>(); note = "no stop within 500 m"; return; }
+                if (r == null) { stop = null; deps = new ArrayList<Dep>(); return; }
                 @SuppressWarnings("unchecked") ArrayList<Dep> L = (ArrayList<Dep>) r[2];
                 L = catchable(toward(ENTUR, (String) r[3], L), (Double) r[1]);
                 stop = (String) r[0]; stopM = (Double) r[1]; deps = L;
                 Commute.atStop(Devices.app, stop, stopM, lat, lon);     // soon after leaving home: the usual stop
-                note = L.isEmpty() ? "no departures in the next 3 h" : null;
                 MetroLock.kickNow();
-            } catch (Throwable ignored) {
-                note = "Entur didn't answer";
+            } catch (java.io.IOException offline) { return;      // the stop shown before stays
+            } catch (Throwable t) { Incidents.fail(Devices.app, "departures", t);
             } finally { busy = false; }
         } }).start();
     }
@@ -164,7 +162,8 @@ final class Transit {
                 L = catchable(toward(EFA_BW, near.optString("id"), L), near.optDouble("distance"));
                 stop = near.optString("name"); stopM = near.optDouble("distance"); deps = L;
                 MetroLock.kickNow();
-            } catch (Throwable ignored) {
+            } catch (java.io.IOException offline) { return;      // the stop shown before stays
+            } catch (Throwable t) { Incidents.fail(Devices.app, "departures", t);
             } finally { busy = false; }
         } }).start();
     }

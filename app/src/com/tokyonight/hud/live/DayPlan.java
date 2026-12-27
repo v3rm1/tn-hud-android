@@ -77,7 +77,13 @@ final class DayPlan {
                 HomeData.Item it = new HomeData.Item(); it.kind = HomeData.LEAVE; it.at = lv.by; it.col = lv.by - now < 15 * 60000L ? HomeData.RED : HomeData.YELLOW;
                 it.title = "leave by " + Day.hm(lv.by); it.sub = lv.title + " \u00b7 " + lv.mode + " ~" + lv.min + " min";
                 final Moments.Leave l0 = lv;
-                it.open = new Runnable() { public void run() { try { c.startActivity(Moments.navigate(l0.place, l0.ll, l0.mode).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } };
+                it.open = new Runnable() {
+                    public void run() {
+                        try {
+                            c.startActivity(Moments.navigate(l0.place, l0.ll, l0.mode).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        } catch (Throwable ignored) { }
+                    }
+                };
                 L.add(it);
             }
         } catch (Throwable ignored) { }

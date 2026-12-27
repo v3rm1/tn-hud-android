@@ -47,23 +47,47 @@ final class SongWave {
 
     /** brought to 0..100, the loudest fiftieth cut off so that one knock doesn't flatten the rest */
     static byte[] level(float[] a) {
-        float[] s = a.clone(); java.util.Arrays.sort(s); float top = Math.max(1, s.length == 0 ? 1 : s[Math.min(s.length - 1, s.length * 49 / 50)]); byte[] o = new byte[a.length]; for (int i = 0; i < a.length; i++) o[i] = (byte) Math.round(100 * Math.min(1, a[i] / top)); return o;
+        float[] s = a.clone();
+        java.util.Arrays.sort(s);
+        float top = Math.max(1, s.length == 0 ? 1 : s[Math.min(s.length - 1, s.length * 49 / 50)]);
+        byte[] o = new byte[a.length];
+        for (int i = 0; i < a.length; i++) o[i] = (byte) Math.round(100 * Math.min(1, a[i] / top));
+        return o;
     }
 
     /** in n bars: each the mean of its stretch, 0..1, the quietest of them still to be seen */
     static float[] bars(byte[] e, int n) {
-        float[] o = new float[n]; float lo = 1, hi = 0; for (int i = 0; i < n; i++) { int a = (int) ((long) i * e.length / n), b = Math.max(a + 1, (int) ((long) (i + 1) * e.length / n)); float q = 0; for (int j = a; j < b && j < e.length; j++) q += e[j]; o[i] = q / (b - a) / 100; lo = Math.min(lo, o[i]); hi = Math.max(hi, o[i]); }
+        float[] o = new float[n];
+        float lo = 1, hi = 0;
+        for (int i = 0; i < n; i++) {
+            int a = (int) ((long) i * e.length / n), b = Math.max(a + 1, (int) ((long) (i + 1) * e.length / n));
+            float q = 0;
+            for (int j = a; j < b && j < e.length; j++) q += e[j];
+            o[i] = q / (b - a) / 100;
+            lo = Math.min(lo, o[i]);
+            hi = Math.max(hi, o[i]);
+        }
         for (int i = 0; i < n; i++) o[i] = 0.1f + 0.9f * (hi - lo < 0.02f ? 0.5f : (o[i] - lo) / (hi - lo)); return o;
     }
 
     /** how hard a beat sets in at a moment, 0 (none) to 1 */
-    static float onset(byte[] e, long ms) { int i = (int) (ms / MS); if (i < 2 || i >= e.length) return 0; float d = (e[i] - Math.min(e[i - 1], e[i - 2])) / 100f; return d < 0.14f ? 0 : Math.min(1, d * 1.8f); }
+    static float onset(byte[] e, long ms) {
+        int i = (int) (ms / MS);
+        if (i < 2 || i >= e.length) return 0;
+        float d = (e[i] - Math.min(e[i - 1], e[i - 2])) / 100f;
+        return d < 0.14f ? 0 : Math.min(1, d * 1.8f);
+    }
 
     private static byte[] barsOf; private static float[] bars;
     /** along y, from x, w wide and h high: bright up to level */
     static void draw(Canvas c, Paint p, byte[] e, float x, float y, float w, float h, float level, int col, float dp) {
         int n = Math.max(8, (int) (w / (3 * dp))); if (barsOf != e || bars == null || bars.length != n) { barsOf = e; bars = bars(e, n); }
         p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(1.4f * dp); float step = w / n;
-        for (int i = 0; i < n; i++) { float at = x + (i + 0.5f) * step, k = bars[i] * h / 2; p.setColor((i + 0.5f) / n <= level ? col : Metro.LINE); c.drawLine(at, y - k, at, y + k, p); } p.setStrokeCap(Paint.Cap.BUTT);
+        for (int i = 0; i < n; i++) {
+            float at = x + (i + 0.5f) * step, k = bars[i] * h / 2;
+            p.setColor((i + 0.5f) / n <= level ? col : Metro.LINE);
+            c.drawLine(at, y - k, at, y + k, p);
+        }
+        p.setStrokeCap(Paint.Cap.BUTT);
     }
 }

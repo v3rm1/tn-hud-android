@@ -91,8 +91,6 @@ final class FocusTimer {
         p.edit().putInt("ftUnlocks", p.getInt("ftUnlocks", 0) + 1).apply();
     }
 
-    static int unlocks(Context c) { return Prefs.of(c).getInt("ftUnlocks", 0); }
-
     /** crisp 1-line post-session summary shown in FOCUS for 10 min after finishing */
     static String recentSummary(Context c) {
         android.content.SharedPreferences p = Prefs.of(c);
@@ -123,7 +121,13 @@ final class FocusTimer {
         long old = System.currentTimeMillis() - 366 * 86400000L;
         StringBuilder b = new StringBuilder();
         for (long[] s : L) if (s[0] >= old) b.append(s[0]).append('\t').append(s[1]).append('\t').append(s[2]).append('\t').append(s[3]).append('\n');
-        try { java.io.FileWriter w = new java.io.FileWriter(new java.io.File(c.getFilesDir(), "focus.tsv")); w.write(b.toString()); w.close(); } catch (Throwable e) { Incidents.fail(c, "FocusTimer write", e); }
+        try {
+            java.io.FileWriter w = new java.io.FileWriter(new java.io.File(c.getFilesDir(), "focus.tsv"));
+            w.write(b.toString());
+            w.close();
+        } catch (Throwable e) {
+            Incidents.fail(c, "FocusTimer write", e);
+        }
     }
 
     /** focused minutes per epoch day */
@@ -131,16 +135,6 @@ final class FocusTimer {
         java.util.HashMap<Integer, Long> m = new java.util.HashMap<Integer, Long>();
         for (long[] s : L) { int d = Days.day(s[0]); Long v = m.get(d); m.put(d, (v == null ? 0 : v) + (s[1] - s[0]) / 60000); }
         return m;
-    }
-
-    /** the days in a row, up to today (or yesterday, when today has none yet), with 15 focused minutes or more */
-    static int streak(java.util.Map<Integer, Long> perDay, int today) {
-        int d = today;
-        Long t = perDay.get(d);
-        if (t == null || t < 15) d--;
-        int n = 0;
-        for (; ; d--) { Long v = perDay.get(d); if (v == null || v < 15) break; n++; }
-        return n;
     }
 
     /** starts a work + auto-break Pomodoro cycle (e.g. 25 + 5 min) */
@@ -172,8 +166,4 @@ final class FocusTimer {
         } }).show();
     }
 
-    /** a focus moment's minutes (its key): 5 to 180 */
-    static int minutes(String key) {
-        try { return Math.max(5, Math.min(180, Integer.parseInt(key))); } catch (Exception e) { return 25; }
-    }
 }

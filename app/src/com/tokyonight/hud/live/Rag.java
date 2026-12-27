@@ -147,7 +147,13 @@ final class Rag {
     }
 
     /** what goes best with these words, whatever the question's bar; blocking (Gather) */
-    static ArrayList<RagIndex.Hit> related(Context c, String q, int k) { if (!on(c) || q.trim().length() < 3) return new ArrayList<RagIndex.Hit>(); RagLearn L = learn(c); refresh(c, false); RagIndex x = ix; return x == null ? new ArrayList<RagIndex.Hit>() : x.search(q, k, L, System.currentTimeMillis()); }
+    static ArrayList<RagIndex.Hit> related(Context c, String q, int k) {
+        if (!on(c) || q.trim().length() < 3) return new ArrayList<RagIndex.Hit>();
+        RagLearn L = learn(c);
+        refresh(c, false);
+        RagIndex x = ix;
+        return x == null ? new ArrayList<RagIndex.Hit>() : x.search(q, k, L, System.currentTimeMillis());
+    }
     static boolean cold() { return ix == null; }
     /** out of memory again, until something is asked */
     static synchronized void release() { ix = null; per.clear(); built.clear(); cache.clear(); }
@@ -290,7 +296,12 @@ final class Rag {
             for (String[] f : Shopping.list(c)) { if (b.length() > 0) b.append("; "); b.append(f[0]); }
             if (b.length() > 0) out.add(new RagIndex.Doc("shopping", "list", "Shopping list", b.toString(), 0));
             StringBuilder p = new StringBuilder();
-            for (String[] f : Pantry.items(c)) { if (p.length() > 0) p.append("; "); long e = 0; try { e = Long.parseLong(f[2]); } catch (NumberFormatException ignored) { } p.append(f[0]).append(e > 0 ? " (until " + date(e) + ")" : ""); }
+            for (String[] f : Pantry.items(c)) {
+                if (p.length() > 0) p.append("; ");
+                long e = 0;
+                try { e = Long.parseLong(f[2]); } catch (NumberFormatException ignored) { }
+                p.append(f[0]).append(e > 0 ? " (until " + date(e) + ")" : "");
+            }
             if (p.length() > 0) out.add(new RagIndex.Doc("shopping", "pantry", "Pantry", p.toString(), 0));
         } });
         SOURCES.add(new S("notifications", "notification history", 120000L) { public void docs(Context c, ArrayList<RagIndex.Doc> out) {

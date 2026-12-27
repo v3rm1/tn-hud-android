@@ -21,18 +21,17 @@ final class Usual {
 
     static int minute(long t) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(t); return k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE); }
 
-    static long dayOf(long t) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(t); Days.midnight(k); return k.getTimeInMillis(); }
 
     /** launches {pkg, time}: the package opened on the most days (minDays or more) within windowMin minutes of now, on days of the same kind, not today; null if none */
     static String rank(ArrayList<Object[]> launches, long now, int windowMin, int minDays) {
         HashMap<String, HashSet<Long>> days = new HashMap<String, HashSet<Long>>();
         HashMap<String, Integer> n = new HashMap<String, Integer>();
-        boolean we = weekend(now); int nm = minute(now); long today = dayOf(now);
+        boolean we = weekend(now); int nm = minute(now); long today = Spend.dayStart(now);
         for (Object[] l : launches) {
             long t = (Long) l[1]; String p = (String) l[0];
-            if (dayOf(t) == today || weekend(t) != we || Math.abs(minute(t) - nm) > windowMin) continue;
+            if (Spend.dayStart(t) == today || weekend(t) != we || Math.abs(minute(t) - nm) > windowMin) continue;
             HashSet<Long> s = days.get(p); if (s == null) { s = new HashSet<Long>(); days.put(p, s); }
-            s.add(dayOf(t)); Integer c = n.get(p); n.put(p, c == null ? 1 : c + 1);
+            s.add(Spend.dayStart(t)); Integer c = n.get(p); n.put(p, c == null ? 1 : c + 1);
         }
         String best = null; int bd = 0, bn = 0;
         for (Map.Entry<String, HashSet<Long>> e : days.entrySet()) {
@@ -58,12 +57,19 @@ final class Usual {
                     if (um != null) {
                         android.app.usage.UsageEvents ev = um.queryEvents(t1 - 14L * 86400000L, t1);
                         android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
-                        while (ev.hasNextEvent()) { ev.getNextEvent(e); if (e.getEventType() == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) L.add(new Object[]{e.getPackageName(), e.getTimeStamp()}); }
+                        while (ev.hasNextEvent()) {
+                            ev.getNextEvent(e);
+                            if (e.getEventType() == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) L.add(new Object[]{e.getPackageName(), e.getTimeStamp()});
+                        }
                     }
                     String p = rank(L, t1, 45, 3);
                     if (p != null && (p.equals(cc.getPackageName()) || p.contains("launcher") || p.contains("systemui") || cc.getPackageManager().getLaunchIntentForPackage(p) == null)) p = null;
                     String lb = p;
-                    if (p != null) try { lb = cc.getPackageManager().getApplicationLabel(cc.getPackageManager().getApplicationInfo(p, 0)).toString().toLowerCase(Locale.ROOT); } catch (Throwable bad) { lb = p; }
+                    if (p != null) try {
+                        lb = cc.getPackageManager().getApplicationLabel(cc.getPackageManager().getApplicationInfo(p, 0)).toString().toLowerCase(Locale.ROOT);
+                    } catch (Throwable bad) {
+                        lb = p;
+                    }
                     pkg = p; label = lb;
                 } catch (Throwable e) { Incidents.fail(cc, "usual", e); }
                 finally { busy = false; }

@@ -2,7 +2,6 @@ package com.tokyonight.hud.live;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -13,7 +12,6 @@ import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
 
-import java.util.Locale;
 
 /**
  * Pieces of the launcher's optional Metro look (pref lnLook = 1): colour tiles, cut-corner squares,
@@ -123,22 +121,18 @@ final class Metro {
     /** the clocks' size (pref clockSize: 0 small, 1 medium, 2 large), as a factor on their usual size; the screen
      *  saver keeps its own. Small by default: a glance at the phone shouldn't be the way to tell the time. */
     static final float[] CLOCK_K = {0.55f, 0.75f, 1f};
-    static volatile float clockK = CLOCK_K[0];
     static float clockK(android.content.SharedPreferences sp) { return CLOCK_K[Math.max(0, Math.min(2, sp == null ? 0 : sp.getInt("clockSize", 0)))]; }
 
     static void loadAccent0(android.content.SharedPreferences sp) {
-        clockK = clockK(sp);
         if (sp != null) calm = calm || sp.getBoolean("msCalm", false);
         int i = sp == null ? 0 : sp.getInt("msAccent", 0);
         i = Math.max(0, Math.min(ACCENTS.length - 1, i));
         ACCENT = ACCENTS[i]; GLOW = GLOWS[i];
-        STREET = 1f;
         if (sp == null || !sp.getBoolean("msCycle", true)) return;
         // corpo / street cycle: by day the corpo cyan with a softer glow and sparse decor, after dark the faction's
         // street neon (Netwatch's own cyan turns Voodoo magenta at night); dusk and dawn blend between the two
         float s = street();
         int night = i == 0 ? ACCENTS[1] : ACCENTS[i];
-        STREET = s;
         ACCENT = blend(CORPO, night, s);
         GLOW = 0.75f + (GLOWS[i] * 1.1f - 0.75f) * s;
     }
@@ -151,7 +145,6 @@ final class Metro {
     /** the corpo (daytime) accent */
     static final int CORPO = 0xFF7DCFFF;
     /** 0 = corpo day (sun 6 degrees or more up) .. 1 = street night (sun 6 degrees or more down) */
-    static volatile float STREET = 1f;
 
     static float street() {
         double alt;
@@ -244,7 +237,6 @@ final class Metro {
         return b.length() == 0 ? "?" : b.toString();
     }
 
-
     /** a square with its top-right corner cut off, filled or outlined */
     static final class Cut extends Drawable {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -280,7 +272,11 @@ final class Metro {
     static void cutRect(Path path, android.graphics.RectF q, float k) { under(path, q.left, q.right, q.bottom); }
 
     /** a square with soft corners, for a photo or an app mark */
-    static Path soft(Path path, float l, float t, float r, float b) { path.reset(); path.addRoundRect(new android.graphics.RectF(l, t, r, b), (r - l) * 0.2f, (r - l) * 0.2f, Path.Direction.CW); return path; }
+    static Path soft(Path path, float l, float t, float r, float b) {
+        path.reset();
+        path.addRoundRect(new android.graphics.RectF(l, t, r, b), (r - l) * 0.2f, (r - l) * 0.2f, Path.Direction.CW);
+        return path;
+    }
 
     /** what a frame used to be: the one line under it */
     static Path under(Path path, float l, float r, float y) { path.reset(); path.moveTo(l, y); path.lineTo(r, y); return path; }
@@ -296,63 +292,6 @@ final class Metro {
     }
 
     static final int I_WIFI = 0, I_BT = 1, I_MOON = 2, I_RED = 3, I_GLASS = 4;
-
-    /** small stroke icons drawn on a 24-unit grid */
-    static final class Ico extends Drawable {
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final int kind;
-        final float size;
-
-        Ico(int kind, int colour, float sizePx) {
-            this.kind = kind; size = sizePx;
-            p.setColor(colour); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
-        }
-
-        @Override public int getIntrinsicWidth() { return Math.round(size); }
-        @Override public int getIntrinsicHeight() { return Math.round(size); }
-
-        @Override public void draw(Canvas c) {
-            Rect b = getBounds();
-            float k = Math.min(b.width(), b.height()) / 24f;
-            int n = c.save();
-            c.translate(b.left + (b.width() - 24 * k) / 2, b.top + (b.height() - 24 * k) / 2);
-            c.scale(k, k);
-            p.setStrokeWidth(kind == I_GLASS ? 2.2f : 2f);
-            switch (kind) {
-                case I_WIFI:
-                    for (int r = 4; r <= 12; r += 4) c.drawArc(new RectF(12 - r, 20 - r, 12 + r, 20 + r), 225, 90, false, p);
-                    c.drawCircle(12, 20, 0.6f, p);
-                    break;
-                case I_BT: {
-                    Path q = new Path();
-                    q.moveTo(7, 7); q.lineTo(17, 17); q.lineTo(12, 22); q.lineTo(12, 2); q.lineTo(17, 7); q.lineTo(7, 17);
-                    c.drawPath(q, p);
-                    break;
-                }
-                case I_MOON: {
-                    Path a = new Path(), m = new Path();
-                    a.addCircle(11, 13, 8, Path.Direction.CW);
-                    m.addCircle(16.5f, 8, 6.5f, Path.Direction.CW);
-                    a.op(m, Path.Op.DIFFERENCE);
-                    c.drawPath(a, p);
-                    break;
-                }
-                case I_RED:
-                    c.drawCircle(12, 12, 4, p);
-                    c.drawLine(12, 2, 12, 5, p); c.drawLine(12, 19, 12, 22, p); c.drawLine(2, 12, 5, 12, p); c.drawLine(19, 12, 22, 12, p);
-                    break;
-                default:
-                    c.drawCircle(10.5f, 10.5f, 6.5f, p);
-                    c.drawLine(15.5f, 15.5f, 21, 21, p);
-                    break;
-            }
-            c.restoreToCount(n);
-        }
-
-        @Override public void setAlpha(int a) { p.setAlpha(a); }
-        @Override public void setColorFilter(ColorFilter f) { p.setColorFilter(f); }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-    }
 
     interface BarListener { void onBar(float v, boolean done); }
 

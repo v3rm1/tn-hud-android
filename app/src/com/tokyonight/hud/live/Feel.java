@@ -1,7 +1,6 @@
 package com.tokyonight.hud.live;
 
 import android.content.Context;
-import android.content.Intent;
 
 import java.util.Locale;
 
@@ -14,7 +13,6 @@ import java.util.Locale;
 final class Feel {
     private Feel() { }
 
-    static final String[] KINDS = {"chat", "mail", "calendar", "money", "delivery", "social"};
     static final String[][] PKG = {
             {"whatsapp", "signal", "telegram", "messaging", "mms", "sms", "threema", "wire", "element", "messenger", "discord", "chat"},
             {"gm", "mail", "outlook", "proton", "yahoo", "fastmail", "k9"},
@@ -47,10 +45,11 @@ final class Feel {
         if (k < 0) return;
         MetroFx.wave(c, T[k], A[k]);
         if (Prefs.of(c).getBoolean("feelTone", false)) {
-            try { android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE); if (am != null && am.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL) MetroFx.cue(c, MetroFx.PING); } catch (Throwable ignored) { }
+            try {
+                android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+                if (am != null && am.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL) MetroFx.cue(c, MetroFx.PING);
+            } catch (Throwable ignored) { }
         }
     }
 
-    /** what one kind feels like, for the settings screen's test */
-    static void test(Context c, int k) { if (k >= 0 && k < T.length) MetroFx.wave(c, T[k], A[k]); }
 }

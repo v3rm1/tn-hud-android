@@ -200,7 +200,10 @@ final class SysSheet extends View {
             y = line(c, y, -5, "keys", TnKeyboard.name(TnKeyboard.current(l)), TnKeyboard.mine(l) ? "tap: gboard" : "tap: tn-hud", Metro.TEXT);
             if (KeyLib.running) y = line(c, y, -4, "keys", KeyLib.line(), "music", Metro.DIM);
             ArrayList<HudLauncher.App> nx = Learn.next(l, l);
-            if (!nx.isEmpty()) { float na = Learn.nextAccuracy(l); y = line(c, y, -3, "next", nx.get(0).label.toLowerCase(Locale.getDefault()) + (nx.size() > 1 ? ", " + nx.get(1).label.toLowerCase(Locale.getDefault()) : ""), na < 0 ? "learning" : Math.round(na * 100) + " % held", Metro.TEXT); }
+            if (!nx.isEmpty()) {
+                float na = Learn.nextAccuracy(l);
+                y = line(c, y, -3, "next", nx.get(0).label.toLowerCase(Locale.getDefault()) + (nx.size() > 1 ? ", " + nx.get(1).label.toLowerCase(Locale.getDefault()) : ""), na < 0 ? "learning" : Math.round(na * 100) + " % held", Metro.TEXT);
+            }
             if (Ask.on(l)) { String sp0 = Ask.speed(); y = line(c, y, MetroStart.K_ASKSYS, "ask", Ask.conn != null ? "loaded" : "asleep", sp0 == null ? "" : sp0.toLowerCase(Locale.ROOT), Metro.DIM); }
             String[] chg = SettingLog.last(l, System.currentTimeMillis());
             if (chg != null) y = line(c, y, -2, "set", SettingLog.line(chg, l), SettingLog.ago(Long.parseLong(chg[0]), System.currentTimeMillis()), Metro.SUB);
@@ -233,7 +236,16 @@ final class SysSheet extends View {
                         if (k == -2) { setMenu(); break; }
                         if (k == -4) break;
                         if (k == -6) { MediaOut.show(l); break; }
-                        if (k == -5) { final boolean toMine = !TnKeyboard.mine(l); Bg.thread(new Runnable() { public void run() { final String r = TnKeyboard.use(l, toMine); l.runOnUiThread(new Runnable() { public void run() { Metro.toast(l, r); invalidate(); } }); } }).start(); break; }
+                        if (k == -5) {
+                            final boolean toMine = !TnKeyboard.mine(l);
+                            Bg.thread(new Runnable() {
+                                public void run() {
+                                    final String r = TnKeyboard.use(l, toMine);
+                                    l.runOnUiThread(new Runnable() { public void run() { Metro.toast(l, r); invalidate(); } });
+                                }
+                            }).start();
+                            break;
+                        }
                         if (k == -3) { ArrayList<HudLauncher.App> nx = Learn.next(l, l); if (!nx.isEmpty()) { if (onAct != null) onAct.run(); l.launch(nx.get(0)); } break; }
                         if (k == -1) ms.startIntent(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));
                         else if (k <= -100) {

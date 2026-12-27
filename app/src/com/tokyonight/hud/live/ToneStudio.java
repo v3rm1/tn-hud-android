@@ -57,7 +57,11 @@ final class ToneStudio {
 
     /** the title of the tone the phone uses for a type now, or "" */
     static String now(Context c, int type) {
-        try { Uri u = RingtoneManager.getActualDefaultRingtoneUri(c, type); android.media.Ringtone r = u == null ? null : RingtoneManager.getRingtone(c, u); return r == null ? "" : String.valueOf(r.getTitle(c)); }
+        try {
+            Uri u = RingtoneManager.getActualDefaultRingtoneUri(c, type);
+            android.media.Ringtone r = u == null ? null : RingtoneManager.getRingtone(c, u);
+            return r == null ? "" : String.valueOf(r.getTitle(c));
+        }
         catch (RuntimeException e) { return ""; }
     }
 
@@ -119,7 +123,15 @@ final class ToneStudio {
         boolean isPlaying = cue.file.equals(playingFile);
         final int[] types = {RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION, RingtoneManager.TYPE_ALARM};
         final String[] names = {"Ringtone", "Notification sound", "Alarm sound"};
-        for (int i = 1; i < 3; i++) if (types[i] == cue.type) { int t = types[0]; types[0] = types[i]; types[i] = t; String n = names[0]; names[0] = names[i]; names[i] = n; }   // what it was made for comes first
+        // what it was made for comes first
+        for (int i = 1; i < 3; i++) if (types[i] == cue.type) {
+            int t = types[0];
+            types[0] = types[i];
+            types[i] = t;
+            String n = names[0];
+            names[0] = names[i];
+            names[i] = n;
+        }
         String[] opts = {isPlaying ? "Stop" : "Listen", "Set as " + names[0].toLowerCase(java.util.Locale.ROOT), "Set as " + names[1].toLowerCase(java.util.Locale.ROOT), "Set as " + names[2].toLowerCase(java.util.Locale.ROOT)};
         new Glass(a, true, null).list(cue.title, cue.desc, opts, -1, new Glass.Pick() {
             public void on(int w) {

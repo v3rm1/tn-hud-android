@@ -121,7 +121,6 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile int noteShown = -1;
     // quick replies under a message (pref lkReply; Android's suggested replies): chip rects in screen pixels, filled while drawn
     // hold the notification tile: quickhack chips for it (mute the app on the lock screen 1 h, snooze 1 h, mark read)
-    static volatile java.util.ArrayList<Integer> noteList = new java.util.ArrayList<Integer>();
     static volatile Runnable kick;
     static volatile long lastDraw;
     long wakeAt;
@@ -171,26 +170,7 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     static void kickNow() { Runnable r = kick; if (r != null) r.run(); }
 
-    float k() { return k; }
-
     /** pref lkNoteText (on by default): the notification tile shows the message, not only who it's from */
-
-    // ---- rain on the lock screen (pref msRain): streaks or snow through the band around the clock
-    float rainNow; boolean rainSnow;
-
-    void weather(HudRenderer.Data d) {
-        rainNow = 0; rainSnow = false;
-        if (d.wxCode < 0 || d.wallMs - d.wxUpd > 3 * 3600000L || (prefs != null && !prefs.getBoolean("msRain", true))) return;
-        int w0 = d.wxCode;
-        if (w0 >= 51 && w0 <= 57) rainNow = 0.4f;
-        else if (w0 == 61 || w0 == 80) rainNow = 0.6f;
-        else if (w0 == 63 || w0 == 81) rainNow = 0.8f;
-        else if (w0 == 65 || w0 == 66 || w0 == 67 || w0 == 82 || w0 >= 95) rainNow = 1f;
-        else if ((w0 >= 71 && w0 <= 77) || w0 == 85 || w0 == 86) { rainNow = w0 == 75 || w0 == 86 ? 1f : 0.6f; rainSnow = true; }
-    }
-
-    // ---- low cells (pref msHeat): at 15 % or less, not charging, the cells flash red; tiles flicker when it runs hot
-    float heat;
 
     // ---- owner card (SIN card): hold the status line; any tap closes it. Text from lkOwnerName, lkOwnerIce, lkOwnerNote
     static volatile long cardUntil;
@@ -226,8 +206,6 @@ final class MetroLock implements HudRenderer.LockPainter {
         for (int i = 0; i < 40 && bx < x + wd * 0.55f; i++) { float bw = 1 + ((hsh >>> (i % 30)) & 3); c.drawRect(u(bx), u(top + hgt - 40), u(bx + bw), u(top + hgt - 20), p); bx += bw + 1.6f; }
         text(c, "TAP TO CLOSE", x + wd - 16, top + hgt - 22, 10, mono, DIM, Paint.Align.RIGHT, true);
     }
-
-    static volatile int situ;                                     // the situational mode last drawn (Situ)
 
     // ---- the situations' colours (the screens they once had are modes of the dial now: Stage)
     static final int PAPER = 0xFFB8B2A6;                          // ambient: warm paper grey
@@ -267,15 +245,11 @@ final class MetroLock implements HudRenderer.LockPainter {
         // of what the system already shows: no battery (status bar), no alarm (Samsung Clock registers its
         // bedtime reminder as the "next alarm", which would show a wrong wake time), no unlock hint.
 
-        weather(d);
-        heat = (prefs == null || prefs.getBoolean("msHeat", true)) && !Float.isNaN(d.tempC) ? Math.max(0, Math.min(1, (d.tempC - 39) / 7f)) : 0;
         int sm = Situ.mode(prefs, d, now);                        // situational lock: what the phone is doing leads
         int mi = sm == Situ.MEETING ? Situ.meeting(d, now) : -1;  // read once: the sampler may refresh the calendar meanwhile
         if (sm == Situ.MEETING && mi < 0) sm = Situ.NORMAL;       // the meeting ended between the two reads
-        situ = sm;
         // what the phone is doing (navigating, a timer, at a stop, moving, a track) is a mode of the dial and the rows (Stage)
         Stage stg = ctx == null ? null : Stage.now(ctx, d);
-        stageNow = stg;
         // ---- layout, top down: clock and date under the status bar, the detailed status, the four tiles, the newest
         //      notification, then the lower deck (status line, track, charging cells), all well above the fingerprint
         //      sensor and One UI's bottom strip
@@ -286,7 +260,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         statusR = new RectF(u(x), u(tilesTop - 10), u(x + wd), u(tilesTop + 20));   // the date: hold it for the owner card
         homeR = new RectF[0]; homeOpen = new Runnable[0]; homeKind = new int[0];
         homeLayout = true;                                        // the one home: a smaller dial over the terminal's rows
-        noteR = null; noteShown = -1; noteList = new java.util.ArrayList<Integer>();
+        noteR = null; noteShown = -1;
         int lay = c.saveLayerAlpha(0, 0, w, h, reveal(tilesTop + 40, clockY), Canvas.ALL_SAVE_FLAG);
         data(d);
         float[] orb = LockHome.orbitPx(now, 1f); c.translate(u(orb[0]), u(orb[1]));      // a step a minute, so nothing burns in
@@ -318,11 +292,9 @@ final class MetroLock implements HudRenderer.LockPainter {
 
     // ---- the lock's layout: the one home's dial and rows, drawn here
     static final int H_OPEN = 0, H_PEEK = 1, H_NOW = 2;            // H_NOW: acts at once, no unlock (a row's music keys)
-    static volatile Stage stageNow;
     /** nothing on the lock (and none of its touch layer) below this share of the height: the under-display fingerprint
      *  sensor sits at about 80 % on a Galaxy S24 Ultra, and a finger resting there must not tap a row (407) */
     static final float LOCK_BOTTOM = 0.70f;
-    static volatile long lockPingAt = -100000;
     static java.util.HashSet<String> lockAlerts;                  // the rows that needed you last frame: a new one pings                               // what the phone is doing (Stage), read each frame
     static volatile RectF track;                                  // the line of the track that plays, px: a finger along it seeks
     static volatile RectF[] homeR = new RectF[0];                 // the timeline's, terminal's or dial's tap areas, what each does, and its Runnable
@@ -362,7 +334,11 @@ final class MetroLock implements HudRenderer.LockPainter {
         building = true; dataAt = up; dataLinkAt = Link.at;
         final android.content.Context c = ctx; final HudRenderer.Data d0 = d;
         synchronized (MetroLock.class) {
-            if (worker == null) { android.os.HandlerThread ht = new android.os.HandlerThread("tnhud-lockdata", android.os.Process.THREAD_PRIORITY_BACKGROUND); ht.start(); worker = new android.os.Handler(ht.getLooper()); }
+            if (worker == null) {
+                android.os.HandlerThread ht = new android.os.HandlerThread("tnhud-lockdata", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                ht.start();
+                worker = new android.os.Handler(ht.getLooper());
+            }
         }
         worker.post(new Runnable() { public void run() {
             try {
@@ -461,7 +437,11 @@ final class MetroLock implements HudRenderer.LockPainter {
         r.right = Ops.dur(now - bw) + " ago"; r.col = Metro.ACCENT;
         r.open = Stage.openNote(ctx, i);
         final android.content.Context cc = ctx.getApplicationContext();
-        r.detail.add(new Object[]{"mute " + app.toLowerCase(Locale.getDefault()) + " for an hour", new Runnable() { public void run() { Prefs.of(cc).edit().putLong("lkMute_" + pkg, System.currentTimeMillis() + 3600000L).apply(); hackUntil = 0; } }});
+        r.detail.add(new Object[]{
+            "mute " + app.toLowerCase(Locale.getDefault()) + " for an hour", new Runnable() {
+                public void run() { Prefs.of(cc).edit().putLong("lkMute_" + pkg, System.currentTimeMillis() + 3600000L).apply(); hackUntil = 0; }
+            }
+        });
         r.detail.add(new Object[]{"snooze it for an hour", new Runnable() { public void run() { Link.send(cc, "snooze", key, 60); hackUntil = 0; } }});
         if (i < Link.nClear.length && Link.nClear[i]) r.detail.add(new Object[]{"mark it read", new Runnable() { public void run() { Link.send(cc, "dismiss", key, 0); hackUntil = 0; } }});
         if (fresh) schedule(Math.max(1000, 60000L - (now - bw)));
@@ -490,7 +470,7 @@ final class MetroLock implements HudRenderer.LockPainter {
         all.addAll(only);
         java.util.HashSet<String> al = new java.util.HashSet<String>();
         for (HomeData.Row r0 : all) if (r0.alert) al.add(r0.key);
-        if (lockAlerts != null) for (String k0 : al) if (!lockAlerts.contains(k0)) { lockPingAt = android.os.SystemClock.uptimeMillis(); schedule(16); MetroFx.cue(ctx, MetroFx.PING); break; }
+        if (lockAlerts != null) for (String k0 : al) if (!lockAlerts.contains(k0)) { schedule(16); MetroFx.cue(ctx, MetroFx.PING); break; }
         lockAlerts = al;
         java.util.ArrayList<RectF> rs = new java.util.ArrayList<RectF>(); java.util.ArrayList<Runnable> op = new java.util.ArrayList<Runnable>();
         java.util.ArrayList<Integer> kinds = new java.util.ArrayList<Integer>(); java.util.ArrayList<String> keys = new java.util.ArrayList<String>();
@@ -505,7 +485,11 @@ final class MetroLock implements HudRenderer.LockPainter {
             // and the playing track is in the deck under it
             if (r.key.equals("rain") || r.key.equals("log")) continue;   // the rain is beside the clock; the log's newest line is your own unlock
             String dl = r.stage || r == nw ? null : delta(was.get(r.key), r.value);
-            String nm = fit(r.label(), 12, mono, wd * 0.34f); text(c, nm, x, y, 12, mono, DIM, Paint.Align.LEFT, false); p.setTypeface(mono); p.setTextSize(u(12)); float kw = p.measureText(nm) / k + 10;
+            String nm = fit(r.label(), 12, mono, wd * 0.34f);
+            text(c, nm, x, y, 12, mono, DIM, Paint.Align.LEFT, false);
+            p.setTypeface(mono);
+            p.setTextSize(u(12));
+            float kw = p.measureText(nm) / k + 10;
             String right = (dl != null ? dl + (r.right.isEmpty() ? "" : "  ") : "") + r.right;
             p.setTypeface(mono); p.setTextSize(u(10));
             float kx = x + wd;                                      // buttons (music) at the right: they act at once, no unlock

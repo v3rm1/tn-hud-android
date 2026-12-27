@@ -20,10 +20,9 @@ final class Replay {
     static final long KEEP = 14L * 86400000L;
 
     static String line(long at, String place, String app, String track) {
-        return at + "\t" + clean(place) + "\t" + clean(app) + "\t" + clean(track);
+        return at + "\t" + Bonds.clean(place) + "\t" + Bonds.clean(app) + "\t" + Bonds.clean(track);
     }
 
-    private static String clean(String s) { return s == null ? "" : s.replace('\t', ' ').replace('\n', ' ').trim(); }
 
     static final class Ent { long at; String place, app, track; }
 
@@ -158,7 +157,15 @@ final class Replay {
     static String read(Context c) {
         try {
             java.io.FileInputStream in = c.openFileInput(file(c));
-            try { java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[4096]; int n; while ((n = in.read(buf)) > 0) b.write(buf, 0, n); return b.toString("UTF-8"); } finally { in.close(); }
+            try {
+                java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                return b.toString("UTF-8");
+            } finally {
+                in.close();
+            }
         } catch (java.io.FileNotFoundException none) { return ""; }
         catch (Throwable e) { Incidents.fail(c, "replay read", e); return ""; }
     }
@@ -209,8 +216,16 @@ final class Replay {
                 }
             } catch (Throwable e) { Incidents.fail(c, "recall", e); }
             String low = topic.toLowerCase(Locale.ROOT);
-            for (ClipVault.Entry e : ClipVault.list(c)) if (!e.sensitive && e.text.toLowerCase(Locale.ROOT).contains(low)) { if (b.length() > 0) b.append('\n'); b.append("copied \u00b7 ").append(Tomorrow.hm(e.at)).append(": ").append(snip(e.text)); break; }
-            for (Ent e : parse(read(c))) if (e.track.toLowerCase(Locale.ROOT).contains(low) || e.app.contains(low)) { if (b.length() > 0) b.append('\n'); b.append("replay \u00b7 ").append(describe(e)); break; }
+            for (ClipVault.Entry e : ClipVault.list(c)) if (!e.sensitive && e.text.toLowerCase(Locale.ROOT).contains(low)) {
+                if (b.length() > 0) b.append('\n');
+                b.append("copied \u00b7 ").append(Tomorrow.hm(e.at)).append(": ").append(snip(e.text));
+                break;
+            }
+            for (Ent e : parse(read(c))) if (e.track.toLowerCase(Locale.ROOT).contains(low) || e.app.contains(low)) {
+                if (b.length() > 0) b.append('\n');
+                b.append("replay \u00b7 ").append(describe(e));
+                break;
+            }
             return b.length() == 0 ? "Nothing on this phone mentions \"" + topic + "\"." : b.toString();
         }
         return null;

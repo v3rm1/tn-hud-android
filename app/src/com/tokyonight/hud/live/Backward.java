@@ -105,7 +105,13 @@ final class Backward {
             r.value = Tomorrow.hm(s.at); r.right = s.wrong != null ? s.wrong : "in " + Depart.span(Math.max(0, (s.at - in.now) / M)); r.col = s.wrong != null ? HomeData.RED : HomeData.CYAN;
             R.add(r);
         }
-        if (in.travel == 0 && !Moments.placeLike(e.loc)) { HomeData.Row r = new HomeData.Row("way"); r.value = "no place in the event: not counted"; r.col = Metro.DIM; r.sure = Sure.MEASURED; R.add(r); }
+        if (in.travel == 0 && !Moments.placeLike(e.loc)) {
+            HomeData.Row r = new HomeData.Row("way");
+            r.value = "no place in the event: not counted";
+            r.col = Metro.DIM;
+            r.sure = Sure.MEASURED;
+            R.add(r);
+        }
         HomeData.Row r = new HomeData.Row("there"); r.value = Tomorrow.hm(e.at) + " " + e.title; r.col = HomeData.ORANGE; r.sure = Sure.MEASURED; r.open = e.open; R.add(r);
         return R;
     }

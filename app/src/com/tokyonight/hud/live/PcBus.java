@@ -28,7 +28,9 @@ final class PcBus {
         return c.isEmpty() || c.contains("\n") ? null : c;
     }
 
-    static boolean isStatus(String q) { return q != null && q.trim().toLowerCase(Locale.ROOT).matches("^(?:pc|my pc|pc status|what did my (?:pc|computer|laptop) say|pc results?|results? from my pc)\\??$"); }
+    static boolean isStatus(String q) {
+        return q != null && q.trim().toLowerCase(Locale.ROOT).matches("^(?:pc|my pc|pc status|what did my (?:pc|computer|laptop) say|pc results?|results? from my pc)\\??$");
+    }
 
     static String id(long t) { return Long.toString(t / 1000 % 1679616, 36); }
 
@@ -51,7 +53,9 @@ final class PcBus {
         return L;
     }
 
-    static String show(Res r) { return (r.exit == 0 ? "done" : "failed (exit " + r.exit + ")") + " \u00b7 " + r.when + (r.out.length() == 0 ? "" : "\n" + (r.out.length() > 1200 ? r.out.substring(0, 1200) + "\u2026" : r.out)); }
+    static String show(Res r) {
+        return (r.exit == 0 ? "done" : "failed (exit " + r.exit + ")") + " \u00b7 " + r.when + (r.out.length() == 0 ? "" : "\n" + (r.out.length() > 1200 ? r.out.substring(0, 1200) + "\u2026" : r.out));
+    }
 
     // ---------------------------------------------------------------------------------------------- the phone (glue)
 

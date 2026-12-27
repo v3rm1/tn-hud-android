@@ -119,7 +119,10 @@ public class TripAct extends Activity {
             y += 48 * dp;
             if (t == null) {
                 text(c, loading ? "reading your calendar…" : "no trip in the next 3 weeks", m, y, 24, Metro.BRIGHT, Paint.Align.LEFT, false); y += 26 * dp;
-                for (String s : wrap("A trip is a multi-day all-day event, or one that looks like travel: a flight, a train, a hotel, “to Oslo”.", w - 2 * m, 13, false)) { text(c, s, m, y, 13, dim, Paint.Align.LEFT, false); y += 18 * dp; }
+                for (String s : wrap("A trip is a multi-day all-day event, or one that looks like travel: a flight, a train, a hotel, “to Oslo”.", w - 2 * m, 13, false)) {
+                    text(c, s, m, y, 13, dim, Paint.Align.LEFT, false);
+                    y += 18 * dp;
+                }
                 y += 10 * dp;
                 if (!loading) chip(c, "LOOK AGAIN", m, y, false, "look");
                 drawnH = y + 60 * dp;
@@ -172,7 +175,13 @@ public class TripAct extends Activity {
                 q.setStyle(done ? Paint.Style.FILL : Paint.Style.STROKE); q.setStrokeWidth(1.5f * dp); q.setColor(done ? acc : Metro.DIM);
                 c.drawRect(m, y + 12 * dp, m + 16 * dp, y + 28 * dp, q);
                 text(c, i[0], m + 28 * dp, y + 26 * dp, 16, done ? Metro.SUB : Metro.BRIGHT, Paint.Align.LEFT, false);
-                if (done) { q.setColor(Metro.SUB); q.setStrokeWidth(dp); q.setTextSize(16 * dp); q.setTypeface(MetroShade.light); c.drawLine(m + 28 * dp, y + 21 * dp, m + 28 * dp + q.measureText(i[0]), y + 21 * dp, q); }
+                if (done) {
+                    q.setColor(Metro.SUB);
+                    q.setStrokeWidth(dp);
+                    q.setTextSize(16 * dp);
+                    q.setTypeface(MetroShade.light);
+                    c.drawLine(m + 28 * dp, y + 21 * dp, m + 28 * dp + q.measureText(i[0]), y + 21 * dp, q);
+                }
                 hits.add(new Object[]{r, i[0]});
                 y += 40 * dp;
             }

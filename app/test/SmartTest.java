@@ -75,9 +75,6 @@ public class SmartTest {
         is("too early", Morning.visible(4, "", "20261224", 0, 1000, false), false);
         is("too late", Morning.visible(11, "", "20261224", 0, 1000, false), false);
         // the dial
-        is("countdown half", Smart.countdown(1000, 1000 + 30 * 60000L, 60), "0.5");
-        is("countdown past", Smart.countdown(1000, 500, 60), "-1.0");
-        is("countdown far", Smart.countdown(1000, 1000 + 61 * 60000L, 60), "-1.0");
         String sn = Smart.snapSteps("", "20261223", 14, 5000);
         sn = Smart.snapSteps(sn, "20261223", 15, 6000);
         sn = Smart.snapSteps(sn, "20261223", 14, 5200);
@@ -88,10 +85,6 @@ public class SmartTest {
         HomeData.Item i1 = new HomeData.Item(); i1.id = 5; i1.at = 1000 + 40 * 60000L; its.add(i1);
         HomeData.Item i2 = new HomeData.Item(); i2.id = 6; i2.at = 1000 + 20 * 60000L; its.add(i2);
         HomeData.Item i3 = new HomeData.Item(); i3.id = 0; i3.at = 1000 + 5 * 60000L; its.add(i3);       // a task, not an event
-        is("next event", Smart.nextAt(its, 1000, 60), 1000 + 20 * 60000L);
-        is("ghost rings NOW", Smart.ghostRings(HomeViews.NOW).length, 1);
-        is("ghost rings OPS", Smart.ghostRings(HomeViews.OPS).length, 2);
-        is("ghost rings WORLD", Smart.ghostRings(HomeViews.WORLD).length, 0);
         ArrayList<HomeData.Item> tk = new ArrayList<HomeData.Item>();
         for (int q = 0; q < 4; q++) { HomeData.Item x = new HomeData.Item(); x.kind = HomeData.TASK; x.done = q < 1; tk.add(x); }
         is("a quarter done", Smart.donePermille(tk), 250);

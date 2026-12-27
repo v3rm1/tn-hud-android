@@ -205,7 +205,11 @@ final class Steam {
         for (int i = 0; i < todo.size(); i += 200) {
             StringBuilder uids = new StringBuilder();
             java.util.HashMap<String, Game> byUid = new java.util.HashMap<String, Game>();
-            for (int j = i; j < Math.min(todo.size(), i + 200); j++) { if (uids.length() > 0) uids.append(','); uids.append('"').append(todo.get(j).appid).append('"'); byUid.put(String.valueOf(todo.get(j).appid), todo.get(j)); }
+            for (int j = i; j < Math.min(todo.size(), i + 200); j++) {
+                if (uids.length() > 0) uids.append(',');
+                uids.append('"').append(todo.get(j).appid).append('"');
+                byUid.put(String.valueOf(todo.get(j).appid), todo.get(j));
+            }
             org.json.JSONArray ex = new org.json.JSONArray(post("https://api.igdb.com/v4/external_games", "fields game,uid; where uid = (" + uids + ") & external_game_source = 1; limit 500;", id, token));
             java.util.HashMap<Long, Game> byGame = new java.util.HashMap<Long, Game>();
             StringBuilder gids = new StringBuilder();

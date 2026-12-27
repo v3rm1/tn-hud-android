@@ -37,10 +37,21 @@ final class SettingLog {
             public void onSharedPreferenceChanged(SharedPreferences p, String key) {
                 if (reverting || noise(key)) return;
                 Object now = p.getAll().get(key), was;
-                synchronized (SettingLog.class) { was = snap == null ? null : snap.get(key); if (snap != null) { HashMap<String, Object> m = new HashMap<String, Object>(snap); if (now == null) m.remove(key); else m.put(key, now); snap = m; } }
+                synchronized (SettingLog.class) {
+                    was = snap == null ? null : snap.get(key);
+                    if (snap != null) {
+                        HashMap<String, Object> m = new HashMap<String, Object>(snap);
+                        if (now == null) m.remove(key);
+                        else m.put(key, now);
+                        snap = m;
+                    }
+                }
                 if (same(was, now)) return;
                 String label = key;
-                try { android.view.View[] rv = deps == null ? null : deps.rowOf.get(key); if (rv != null && rv[0].getContentDescription() != null) label = rv[0].getContentDescription().toString().replaceFirst("^Needs [^.]*\\. ", ""); } catch (Throwable ignored) { }
+                try {
+                    android.view.View[] rv = deps == null ? null : deps.rowOf.get(key);
+                    if (rv != null && rv[0].getContentDescription() != null) label = rv[0].getContentDescription().toString().replaceFirst("^Needs [^.]*\\. ", "");
+                } catch (Throwable ignored) { }
                 record(p, System.currentTimeMillis(), key, label, was);
             }
         };
@@ -118,7 +129,15 @@ final class SettingLog {
         StringBuilder b = new StringBuilder();
         for (String ln : sp.getString("setLog", "").split("\n")) if (!ln.isEmpty() && !ln.startsWith(f[0] + "\t")) b.append(ln).append('\n');
         sp.edit().putString("setLog", b.toString()).apply();
-        synchronized (SettingLog.class) { if (snap != null) { HashMap<String, Object> m = new HashMap<String, Object>(snap); Object v = sp.getAll().get(f[1]); if (v == null) m.remove(f[1]); else m.put(f[1], v); snap = m; } }
+        synchronized (SettingLog.class) {
+            if (snap != null) {
+                HashMap<String, Object> m = new HashMap<String, Object>(snap);
+                Object v = sp.getAll().get(f[1]);
+                if (v == null) m.remove(f[1]);
+                else m.put(f[1], v);
+                snap = m;
+            }
+        }
         return true;
     }
 

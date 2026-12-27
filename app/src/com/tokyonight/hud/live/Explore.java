@@ -23,7 +23,6 @@ final class Explore {
     static long cx(long k) { return ((k % M) + M) % M - 200000L; }
 
     static volatile HashSet<Long> seen;
-    static volatile int today, week; static volatile int dayKey;
 
     static synchronized HashSet<Long> seen(Context c) {
         if (seen != null) return seen;
@@ -43,7 +42,13 @@ final class Explore {
     }
 
     static void append(Context c, String s) {
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(c.getFilesDir(), "explored.txt"), true); o.write(s.getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Explore write", e); }
+        try {
+            java.io.FileOutputStream o = new java.io.FileOutputStream(new File(c.getFilesDir(), "explored.txt"), true);
+            o.write(s.getBytes("UTF-8"));
+            o.close();
+        } catch (Throwable e) {
+            Incidents.fail(c, "Explore write", e);
+        }
     }
 
     /** each minute: the fix, and the path being recorded */
@@ -56,7 +61,10 @@ final class Explore {
         if (Moments.weekStart() != p.getLong("exWeek", 0)) p.edit().putLong("exWeek", Moments.weekStart()).putInt("exWeekN", 0).apply();
         StringBuilder b = new StringBuilder(); int n = 0;
         android.location.Location f = Places.fix;
-        if (f != null && f.getAccuracy() <= 50 && System.currentTimeMillis() - f.getTime() < 3 * 60000L) { long k = cell(f.getLatitude(), f.getLongitude()); if (S.add(k)) { b.append(k).append('\n'); n++; } }
+        if (f != null && f.getAccuracy() <= 50 && System.currentTimeMillis() - f.getTime() < 3 * 60000L) {
+            long k = cell(f.getLatitude(), f.getLongitude());
+            if (S.add(k)) { b.append(k).append('\n'); n++; }
+        }
         java.util.ArrayList<double[]> rec = Tracker.rec;
         if (rec != null) for (double[] q : new java.util.ArrayList<double[]>(rec)) { long k = cell(q[1], q[2]); if (S.add(k)) { b.append(k).append('\n'); n++; } }
         if (n > 0) {
@@ -88,7 +96,11 @@ final class Explore {
                             la - 0.05, lo - 0.09, la + 0.05, lo + 0.09);
                     org.json.JSONArray el = new org.json.JSONObject(Osm.query(q)).getJSONArray("elements");
                     StringBuilder b = new StringBuilder();
-                    for (int i = 0; i < el.length(); i++) { org.json.JSONObject o = el.getJSONObject(i); long ck = cell(o.getDouble("lat"), o.getDouble("lon")); if (S.add(ck)) b.append(ck).append('\n'); }
+                    for (int i = 0; i < el.length(); i++) {
+                        org.json.JSONObject o = el.getJSONObject(i);
+                        long ck = cell(o.getDouble("lat"), o.getDouble("lon"));
+                        if (S.add(ck)) b.append(ck).append('\n');
+                    }
                     Disk.write(f, b.toString());
                 } else {
                     java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f)); String ln;

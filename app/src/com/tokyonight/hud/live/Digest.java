@@ -20,7 +20,6 @@ final class Digest {
 
     static final HashMap<String, String> done = new HashMap<String, String>();   // hash of a person's messages -> the model's line
     static volatile boolean busy;
-    static volatile long refreshAt;
 
     static final class P { String who; ArrayList<String> texts = new ArrayList<String>(); ArrayList<String> keys = new ArrayList<String>(); int last = -1; long lastAt; String hash; }
 
@@ -74,8 +73,6 @@ final class Digest {
         return p.texts.isEmpty() ? "wrote" : first(p.texts.get(p.texts.size() - 1));
     }
 
-    static Digest.P[] none = new Digest.P[0];
-
     /** the dock row, or null outside the morning or with nothing waiting */
     static HomeData.Row row(final Context c, final MetroStart ms) {
         long now = System.currentTimeMillis();
@@ -112,7 +109,10 @@ final class Digest {
             try {
                 if (!Mind.ready(c)) return;
                 StringBuilder u = new StringBuilder();
-                for (P p : need) { u.append("### ").append(p.who).append('\n'); for (int i = Math.max(0, p.texts.size() - 5); i < p.texts.size(); i++) u.append("- ").append(first(p.texts.get(i)).replace('\n', ' ')).append('\n'); }
+                for (P p : need) {
+                    u.append("### ").append(p.who).append('\n');
+                    for (int i = Math.max(0, p.texts.size() - 5); i < p.texts.size(); i++) u.append("- ").append(first(p.texts.get(i)).replace('\n', ' ')).append('\n');
+                }
                 String sys = "You summarise overnight messages. For each person (### name), write one line of at most 12 words saying what they want or tell the user, "
                         + "plainly, in the third person (\"asks if Friday still works\"). Do not invent; do not repeat the name. Output JSON only: items, each with who (the name as given) and line.";
                 org.json.JSONObject it = new org.json.JSONObject().put("type", "object").put("properties", new org.json.JSONObject()

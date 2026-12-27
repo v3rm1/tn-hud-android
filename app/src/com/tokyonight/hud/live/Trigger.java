@@ -158,7 +158,13 @@ final class Trigger {
             sp(c).edit().putLong(key, now).apply();
             String did;
             firing = true;
-            try { did = f[1].startsWith("net-") ? NetCut.run(c, f[1]) : f[1].startsWith("mix:") ? KeyLib.run(c, f[1]) : f[1].startsWith("macro:") ? Macro.run(c, f[1].substring(6)) : f[1].startsWith("display:") ? Display.apply(c, f[1].substring(8)) : Actions.run(c, f[1]); } catch (Throwable t) { did = null; } finally { firing = false; }
+            try {
+                did = f[1].startsWith("net-") ? NetCut.run(c, f[1]) : f[1].startsWith("mix:") ? KeyLib.run(c, f[1]) : f[1].startsWith("macro:") ? Macro.run(c, f[1].substring(6)) : f[1].startsWith("display:") ? Display.apply(c, f[1].substring(8)) : Actions.run(c, f[1]);
+            } catch (Throwable t) {
+                did = null;
+            } finally {
+                firing = false;
+            }
             note(c, now, f[0], f[1], did);
         }
     }
@@ -184,7 +190,11 @@ final class Trigger {
         if (watching || !wantsApps(c0)) return;
         watching = true;
         final Context c = c0.getApplicationContext();
-        if (wh == null) { android.os.HandlerThread t = new android.os.HandlerThread("tnhud-appwatch", android.os.Process.THREAD_PRIORITY_BACKGROUND); t.start(); wh = new android.os.Handler(t.getLooper()); }
+        if (wh == null) {
+            android.os.HandlerThread t = new android.os.HandlerThread("tnhud-appwatch", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            t.start();
+            wh = new android.os.Handler(t.getLooper());
+        }
         wh.post(new Runnable() { public void run() {
             if (!wantsApps(c)) { watching = false; return; }
             try {
@@ -247,7 +257,13 @@ final class Trigger {
             b.append("\nLast runs:");
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK);
             int n = 0;
-            for (String ln : lg.split("\n")) { String[] f = ln.split("\t", 2); if (f.length < 2 || n++ >= 4) continue; try { b.append("\n").append(df.format(new java.util.Date(Long.parseLong(f[0])))).append("  ").append(f[1]); } catch (NumberFormatException ignored) { } }
+            for (String ln : lg.split("\n")) {
+                String[] f = ln.split("\t", 2);
+                if (f.length < 2 || n++ >= 4) continue;
+                try {
+                    b.append("\n").append(df.format(new java.util.Date(Long.parseLong(f[0])))).append("  ").append(f[1]);
+                } catch (NumberFormatException ignored) { }
+            }
         }
         return b.toString();
     }

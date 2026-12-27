@@ -175,7 +175,15 @@ final class HeadEq {
         File f = indexFile(c);
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 30 * 86400000L) {
             java.io.FileInputStream in = new java.io.FileInputStream(f);
-            try { java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); return o.toString("UTF-8"); } finally { in.close(); }
+            try {
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[16384];
+                int n;
+                while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                return o.toString("UTF-8");
+            } finally {
+                in.close();
+            }
         }
         String t = Bins.get(BASE + "INDEX.md");
         java.io.FileOutputStream o = new java.io.FileOutputStream(f);

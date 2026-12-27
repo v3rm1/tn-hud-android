@@ -46,21 +46,32 @@ final class Kin {
     private static void read(Context c) {
         long now = System.currentTimeMillis(); if (busy || now - at < 3 * 3600000L) return; busy = true; at = now; final Context ac = c.getApplicationContext();
         Bg.thread(new Runnable() { public void run() {
-            try { ArrayList<String> p = new ArrayList<String>(); ArrayList<Long> t = new ArrayList<Long>(); front(ac, System.currentTimeMillis() - 10 * 86400000L, System.currentTimeMillis(), p, t); after = pairs(p, t); ties = Spaces.ties(p, t); }
+            try {
+                ArrayList<String> p = new ArrayList<String>();
+                ArrayList<Long> t = new ArrayList<Long>();
+                front(ac, System.currentTimeMillis() - 10 * 86400000L, System.currentTimeMillis(), p, t);
+                after = pairs(p, t);
+                ties = Spaces.ties(p, t);
+            }
             catch (Throwable e) { Incidents.fail(ac, "kin", e); } finally { busy = false; }
         } }, "tnhud-kin").start();
     }
 
     /** the apps used most often between two times, TN-HUD and the system's own aside. Blocking */
     static ArrayList<String> during(Context c, long from, long to) {
-        ArrayList<String> p = new ArrayList<String>(); front(c, from, to, p, new ArrayList<Long>()); HashMap<String, Integer> n = new HashMap<String, Integer>(); for (String s : p) { Integer k = n.get(s); n.put(s, k == null ? 1 : k + 1); } return most(n, 1);
+        ArrayList<String> p = new ArrayList<String>();
+        front(c, from, to, p, new ArrayList<Long>());
+        HashMap<String, Integer> n = new HashMap<String, Integer>();
+        for (String s : p) { Integer k = n.get(s); n.put(s, k == null ? 1 : k + 1); }
+        return most(n, 1);
     }
 
     private static void front(Context c, long from, long to, ArrayList<String> p, ArrayList<Long> t) {
         android.app.AppOpsManager ao = (android.app.AppOpsManager) c.getSystemService(Context.APP_OPS_SERVICE);
         if (ao.checkOpNoThrow("android:get_usage_stats", android.os.Process.myUid(), c.getPackageName()) != android.app.AppOpsManager.MODE_ALLOWED) return;
         HashSet<String> no = new HashSet<String>(), yes = new HashSet<String>(); no.add(c.getPackageName()); no.add("com.android.systemui"); no.add("android"); String was = "";
-        android.app.usage.UsageEvents ev = ((android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE)).queryEvents(from, to); android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
+        android.app.usage.UsageEvents ev = ((android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE)).queryEvents(from, to);
+        android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
         while (ev != null && ev.getNextEvent(e)) {
             if (e.getEventType() != android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) continue; String k = e.getPackageName(); if (k.equals(was) || no.contains(k)) continue;
             if (!yes.contains(k)) { if (c.getPackageManager().getLaunchIntentForPackage(k) == null) { no.add(k); continue; } yes.add(k); }

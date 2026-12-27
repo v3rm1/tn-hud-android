@@ -201,7 +201,16 @@ final class Actions {
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;
             case "scan": k = ScanAct.class; break; case "dialler": k = DialerAct.class; break;
             case "routines": k = RoutinesAct.class; break; case "notehistory": k = NoteHistoryAct.class; break;
-            case "dossier": k = DossierAct.class; break; case "exifframe": k = ExifFrameAct.class; break; case "apps": k = AppsAct.class; break; case "inbox": k = InboxAct.class; break; case "photodeck": k = FujiAct.class; break;
+            case "dossier": k = DossierAct.class;
+            break;
+            case "exifframe": k = ExifFrameAct.class;
+            break;
+            case "apps": k = AppsAct.class;
+            break;
+            case "inbox": k = InboxAct.class;
+            break;
+            case "photodeck": k = FujiAct.class;
+            break;
             case "brief": k = BriefAct.class; break; case "battery": k = BatteryAct.class; break;
             case "voicedaily": k = VoiceDailyAct.class; break;
             case "ask": return AskAct.open(c, "text", null);
@@ -228,7 +237,10 @@ final class Actions {
             used(c, a.id);
             if (a.kind == DO) { try { Trigger.did(c, a.id); } catch (Throwable ignored) { } }          // by hand, not by a rule: a pattern worth proposing as one
             Intent i = intent(c, a);                              // from a page it opens on top of it, so back returns there
-            if (i != null) { c.startActivity(c instanceof android.app.Activity && !(c instanceof HudLauncher) ? i : i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return (a.kind == PAGE ? "Opening " : "") + a.title; }
+            if (i != null) {
+                c.startActivity(c instanceof android.app.Activity && !(c instanceof HudLauncher) ? i : i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return (a.kind == PAGE ? "Opening " : "") + a.title;
+            }
             final MetroStart ms = MetroStart.self;
             switch (a.id) {
                 case "radio": Radio.now(c); return "TN-HUD FM, on air";

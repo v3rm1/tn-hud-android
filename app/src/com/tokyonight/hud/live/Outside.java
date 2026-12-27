@@ -91,7 +91,6 @@ final class Outside {
         return tot;
     }
 
-    static long since(Context c) { return Prefs.of(c).getLong("wkSince", 0); }
     static boolean justPassed(Context c) { return System.currentTimeMillis() - Prefs.of(c).getLong("wkPassedAt", 0) < 86400000L; }
 
     static Mark passed(Context c, double km) { Mark m = null; for (Mark x : marks(c)) if (x.km <= km) m = x; return m; }

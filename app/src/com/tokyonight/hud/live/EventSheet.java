@@ -65,16 +65,34 @@ final class EventSheet {
         final String url = TimelineSwipe.meetingUrl(it);
         if (url != null) {
             labels.add("Join meeting");
-            acts.add(new Runnable() { public void run() { try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } });
+            acts.add(new Runnable() {
+                public void run() {
+                    try {
+                        c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Throwable ignored) { }
+                }
+            });
         }
         if (it.loc != null && !it.loc.trim().isEmpty()) {
             labels.add("Directions: " + it.loc.trim());
-            acts.add(new Runnable() { public void run() { try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(it.loc.trim()))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } });
+            acts.add(new Runnable() {
+                public void run() {
+                    try {
+                        c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(it.loc.trim()))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Throwable ignored) { }
+                }
+            });
         }
         final String[] track = TrackLink.find(it.title, it.loc);
         if (track != null) {
             labels.add(track[0] + " (live)");
-            acts.add(new Runnable() { public void run() { try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(track[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } });
+            acts.add(new Runnable() {
+                public void run() {
+                    try {
+                        c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(track[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Throwable ignored) { }
+                }
+            });
             if (track[0].startsWith("Track ") && !track[0].startsWith("Track flight")) {
                 final String code = track[0].substring(6).trim();
                 labels.add("DB delay & platform: " + code);

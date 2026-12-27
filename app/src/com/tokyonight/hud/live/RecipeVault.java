@@ -176,7 +176,10 @@ final class RecipeVault {
             double v = Recipe.num(um.group(1));
             String u = um.group(2).toLowerCase(Locale.ROOT);
             String rep;
-            if (u.startsWith("cup")) { int g = cupGrams(s.substring(Math.min(s.length(), um.end()), Math.min(s.length(), um.end() + 40))); rep = g > 0 ? Math.round(v * g) + " g" : Math.round(v * 240) + " ml"; }
+            if (u.startsWith("cup")) {
+                int g = cupGrams(s.substring(Math.min(s.length(), um.end()), Math.min(s.length(), um.end() + 40)));
+                rep = g > 0 ? Math.round(v * g) + " g" : Math.round(v * 240) + " ml";
+            }
             else if (u.startsWith("oz") || u.startsWith("ounce")) rep = Math.round(v * 28.35) + " g";
             else if (u.startsWith("lb") || u.startsWith("pound")) rep = Math.round(v * 453.6) + " g";
             else if (u.startsWith("tbsp") || u.startsWith("tablespoon")) rep = Math.round(v * 15) + " ml";

@@ -55,12 +55,6 @@ final class Tracker {
         try { sm.registerListener(baro, s, 1000000, 30000000); } catch (Throwable t) { sm.registerListener(baro, s, SensorManager.SENSOR_DELAY_NORMAL); }   // 1 Hz, batched 30 s
     }
 
-    static void stop(Context c) {
-        SensorManager sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
-        if (sm != null && baro != null) sm.unregisterListener(baro);
-        baro = null;
-    }
-
     static long savedAt;
 
     static synchronized void pressure(Context c, float a) {
@@ -99,12 +93,6 @@ final class Tracker {
     static void startManual(Context c) { manual = true; if (rec == null) begin(c); else gpsOn(c); }
     static void stopManual(Context c) { manual = false; if (rec != null) end(c); }
 
-    /** {km, minutes, metres climbed} of the path recording now, or null */
-    static float[] live() {
-        ArrayList<double[]> r = rec;
-        if (r == null) return null;
-        return new float[]{length(new ArrayList<double[]>(r)), (System.currentTimeMillis() - recStart) / 60000f, recGain};
-    }
     static android.location.LocationListener gps;
     static volatile long pointAt, restAt;                          // the last sign that the GPS is worth running; when it was rested
     static final long LOST = 3 * 60000L, REST = 5 * 60000L;
@@ -280,7 +268,10 @@ final class Tracker {
             File cf = new File(new File(c.getFilesDir(), "tracks_clean"), f.getName());   // the clean path in its place (PathClean)
             if (cleanOn && cf.exists()) try {
                 ArrayList<double[]> cp = new ArrayList<double[]>();
-                for (String l : Disk.text(cf).split("\n")) { String[] x = l.split(" "); if (x.length >= 4 && !l.startsWith("#")) cp.add(new double[]{Long.parseLong(x[0]), Double.parseDouble(x[1]), Double.parseDouble(x[2]), Double.parseDouble(x[3])}); }
+                for (String l : Disk.text(cf).split("\n")) {
+                    String[] x = l.split(" ");
+                    if (x.length >= 4 && !l.startsWith("#")) cp.add(new double[]{Long.parseLong(x[0]), Double.parseDouble(x[1]), Double.parseDouble(x[2]), Double.parseDouble(x[3])});
+                }
                 if (cp.size() >= 2) { t.pts = cp; t.clean = true; }
             } catch (Throwable ignored) { }
             if (t.pts.size() < 2) continue;

@@ -53,7 +53,9 @@ public class WeekendAct extends Activity {
             if (a.equals("swap")) { it.put("sel", it.optInt("sel") + 1); Weekend.save(this, pl); }
             else if (a.equals("komoot")) { Intent ki = Assist.komoot(this, o.optDouble("lat"), o.optDouble("lon"), o.optString("name")); if (ki != null) startActivity(ki); }
             else if (a.equals("go")) {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", o.optDouble("lat"), o.optDouble("lon"), o.optDouble("lat"), o.optDouble("lon"), android.net.Uri.encode(o.optString("name")))))); }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f(%s)", o.optDouble("lat"), o.optDouble("lon"), o.optDouble("lat"), o.optDouble("lon"), android.net.Uri.encode(o.optString("name"))))));
+                }
                 catch (Throwable t) { Metro.toast(this, "No maps app"); }
             } else if (a.equals("add")) {
                 long at = it.optLong("at");

@@ -31,12 +31,6 @@ final class AppRules {
         "com.amazon.avod.thirdpartyclient", "com.disney.disneyplus"
     };
 
-    static int count(Context c) {
-        int n = 0;
-        for (String s : Prefs.str(c, LIST, "").split("\n")) if (!s.trim().isEmpty()) n++;
-        return n;
-    }
-
     static boolean socialAutoMuteOn(Context c) {
         return Prefs.of(c).getBoolean("arSocialMute", false);
     }

@@ -36,8 +36,6 @@ final class HomeData {
 
     /** a slim line on the timeline (no card): the sun and the rain, the hours, the sky, the log */
     static boolean slim(int kind) { return kind == SUN || kind == RAIN || kind == AURORA || kind == PASS || kind == LOG || kind == LEAVE || kind == MOMENT; }
-    /** a moment that is worked out or forecast, not known: its marker is hollow (Sure) */
-    static boolean forecast(Item it) { return it.kind == RAIN || it.kind == LEAVE || it.kind == PLAN || it.kind == AURORA || it.kind == PARCEL || it.kind == LIVE; }
     static final int RED = 0xFFF7768E, ORANGE = 0xFFFF9E64, GREEN = 0xFF9ECE6A, YELLOW = 0xFFE0AF68, BLUE = 0xFF7AA2F7, CYAN = 0xFF7DCFFF, VIOLET = 0xFFBB9AF7;
 
     /** a moment of the day: its time, what it is, and what a tap and a clear do (either may be null) */
@@ -69,7 +67,6 @@ final class HomeData {
         String label() { return shown != null ? shown : key; }
     }
 
-
     /** running kitchen timers, dinner steps and ferment checks due in the next 12 hours, as timeline cards */
     static ArrayList<Item> cookItems(final Context c) {
         ArrayList<Item> out = new ArrayList<Item>();
@@ -87,7 +84,13 @@ final class HomeData {
                 it.title = label;
                 it.sub = (left == 0 ? "due now" : "in " + left + " min") + " \u00b7 " + kind;
                 final boolean fer = "ferment".equals(kind);
-                it.open = new Runnable() { public void run() { try { c.startActivity(new Intent(c, fer ? FermentAct.class : KitchenAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } };
+                it.open = new Runnable() {
+                    public void run() {
+                        try {
+                            c.startActivity(new Intent(c, fer ? FermentAct.class : KitchenAct.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        } catch (Throwable ignored) { }
+                    }
+                };
                 final int cid = id;
                 it.clear = new Runnable() { public void run() { Kitchen.cancel(c, cid); } };
                 out.add(it);
@@ -258,7 +261,13 @@ final class HomeData {
                     Item it = new Item(); it.kind = CALL; it.at = q.getLong(0); it.loc = q.getString(3);
                     it.title = (ty == CallLog.Calls.MISSED_TYPE ? "missed call" : ty == CallLog.Calls.OUTGOING_TYPE ? "you called" : "call") + " " + (who == null ? "" : who);
                     it.col = ty == CallLog.Calls.MISSED_TYPE ? RED : VIOLET;
-                    it.open = new Runnable() { public void run() { try { c.startActivity(new Intent(c, DialerAct.class).putExtra("tab", "recent").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } } };
+                    it.open = new Runnable() {
+                        public void run() {
+                            try {
+                                c.startActivity(new Intent(c, DialerAct.class).putExtra("tab", "recent").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                            } catch (Throwable ignored) { }
+                        }
+                    };
                     L.add(it);
                 }
             } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
@@ -365,7 +374,10 @@ final class HomeData {
             else { sec.value = s.issues.size() + (s.issues.size() == 1 ? " open issue" : " open issues"); sec.col = RED; sec.alert = true; for (final String x : s.issues) { sec.detail.add(new Object[]{x,       // a tap opens where it is fixed; a swipe left marks it known for 30 days, with an undo
                     new Runnable() { public void run() { Ops.fix(ms, c, x); } },
                     new Runnable() { public void run() { Ops.ackWithUndo(ms, c, x); } }});
-                if (x.contains("SENSING IN BACKGROUND")) try { for (Privacy.Access a : Privacy.snooping(c)) sec.detail.add(new Object[]{"  " + a.pkg + "  " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null}); } catch (Throwable ignored) { }   // which apps, under their one issue
+                // which apps, under their one issue
+                if (x.contains("SENSING IN BACKGROUND")) try {
+                    for (Privacy.Access a : Privacy.snooping(c)) sec.detail.add(new Object[]{"  " + a.pkg + "  " + (a.op == null ? "" : a.op.toLowerCase(Locale.ROOT).replace('_', ' ')), null});
+                } catch (Throwable ignored) { }
             } }
         } catch (Throwable t) { sec.value = "--"; sec.col = Metro.DIM; }
         sec.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); } };
@@ -424,12 +436,20 @@ final class HomeData {
         for (Item it : ev) if (it.at > now) { nx = it; break; }
         if (nx != null) { next.value = Day.hm(nx.at) + " " + nx.title; next.right = Ops.dur(nx.at - now); next.col = nx.at - now < 1800000L ? ORANGE : Metro.TEXT; }
         else { next.value = ev.isEmpty() ? "nothing today" : "nothing more today"; next.col = Metro.DIM; }
-        next.open = new Runnable() { public void run() { if (ms != null) ms.startIntent(new Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(String.valueOf(System.currentTimeMillis())).build())); } };
+        next.open = new Runnable() {
+            public void run() {
+                if (ms != null) ms.startIntent(new Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(String.valueOf(System.currentTimeMillis())).build()));
+            }
+        };
         R.add(next);
 
         Row rain = new Row("rain");
         long[] rn = Sky.rain;
-        if (rn != null && rn[0] > 0 && rn[0] > now - 1800000L) { rain.value = Day.hm(rn[0]) + (rn[1] > rn[0] ? "-" + Day.hm(rn[1]) : ""); rain.right = rn[0] > now ? Ops.dur(rn[0] - now) : "now"; rain.col = BLUE; }
+        if (rn != null && rn[0] > 0 && rn[0] > now - 1800000L) {
+            rain.value = Day.hm(rn[0]) + (rn[1] > rn[0] ? "-" + Day.hm(rn[1]) : "");
+            rain.right = rn[0] > now ? Ops.dur(rn[0] - now) : "now";
+            rain.col = BLUE;
+        }
         else { rain.value = "dry"; rain.col = Metro.DIM; }
         R.add(rain);
 
@@ -441,12 +461,32 @@ final class HomeData {
             String[] g = G.get(i);
             boolean done = "1".equals(g[0]);
             if (!done) { open++; if (first == null) first = g[2]; }
-            due.detail.add(new Object[]{(done ? "[x] " : "[ ] ") + g[2], new Runnable() { public void run() { Tasks.toggle(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }});
+            due.detail.add(new Object[]{
+                (done ? "[x] " : "[ ] ") + g[2], new Runnable() {
+                    public void run() { Tasks.toggle(c, gi); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); }
+                }
+            });
         }
         int today = Days.day(now);
-        for (String[] b : Bills.list(c)) { try { if (Integer.parseInt(b[0]) == today) { open++; if (first == null) first = "pay " + b[1]; due.detail.add(new Object[]{"pay " + b[1] + " " + b[2], null}); } } catch (NumberFormatException ignored) { } }
+        for (String[] b : Bills.list(c)) {
+            try {
+                if (Integer.parseInt(b[0]) == today) {
+                    open++;
+                    if (first == null) first = "pay " + b[1];
+                    due.detail.add(new Object[]{"pay " + b[1] + " " + b[2], null});
+                }
+            } catch (NumberFormatException ignored) { }
+        }
         ArrayList<String> vt = Vault.todos(c);                  // the open to-dos in the vault's phone/Todos.md (ticked there on a tap)
-        if (vt != null) for (final String v : vt) { open++; if (first == null) first = v; due.detail.add(new Object[]{"[ ] " + v + "  \u00b7 vault", new Runnable() { public void run() { Vault.done(c, v); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); } }}); }
+        if (vt != null) for (final String v : vt) {
+            open++;
+            if (first == null) first = v;
+            due.detail.add(new Object[]{
+                "[ ] " + v + "  \u00b7 vault", new Runnable() {
+                    public void run() { Vault.done(c, v); if (ms != null && ms.homeView != null) ms.homeView.refresh(true); }
+                }
+            });
+        }
         due.value = open == 0 ? "nothing due" : first + (open > 1 ? "  +" + (open - 1) : ""); due.col = open == 0 ? Metro.DIM : RED; due.alert = open > 0;
         R.add(due);
 
@@ -480,7 +520,12 @@ final class HomeData {
             steps.value = d.steps < 0 ? "--" : String.format(Locale.US, "%,d", d.steps);
             steps.right = d.steps < 0 ? "" : Math.min(100, d.steps / 100) + "%";
             steps.col = GREEN;
-            try { long gs = Smart.ghost(c, "smSteps"); if (gs >= 0) steps.detail.add(new Object[]{"yesterday by now: " + String.format(Locale.US, "%,d", gs), null}); } catch (Throwable ignored2) { steps.col = GREEN; }
+            try {
+                long gs = Smart.ghost(c, "smSteps");
+                if (gs >= 0) steps.detail.add(new Object[]{"yesterday by now: " + String.format(Locale.US, "%,d", gs), null});
+            } catch (Throwable ignored2) {
+                steps.col = GREEN;
+            }
             R.add(steps);
         }
 
@@ -532,7 +577,14 @@ final class HomeData {
         if (bins != null) { Row r = new Row("bins"); r.value = bins; r.col = ORANGE; r.alert = true; R.add(r); }
         if (sp.getBoolean("lkHike", true)) {
             float[] hk = Topo.hikeToday(c);
-            if (hk != null) { int mn = Math.round(hk[2] / 60000f); Row r = new Row("hike"); r.value = String.format(Locale.US, "%.1f km \u00b7 \u2191 %d m", hk[0], Math.round(hk[1])); r.right = mn / 60 + ":" + (mn % 60 < 10 ? "0" : "") + mn % 60; r.col = GREEN; R.add(r); }
+            if (hk != null) {
+                int mn = Math.round(hk[2] / 60000f);
+                Row r = new Row("hike");
+                r.value = String.format(Locale.US, "%.1f km \u00b7 \u2191 %d m", hk[0], Math.round(hk[1]));
+                r.right = mn / 60 + ":" + (mn % 60 < 10 ? "0" : "") + mn % 60;
+                r.col = GREEN;
+                R.add(r);
+            }
         }
         if (Devices.on(c)) {
             ArrayList<Devices.D> miss = Devices.missingNow(), con = Devices.connected();
@@ -541,7 +593,11 @@ final class HomeData {
                 if (!miss.isEmpty()) { r.value = "not with you: " + Devices.shortName(miss.get(0).name); r.col = RED; r.alert = true; }
                 else {
                     StringBuilder b = new StringBuilder();
-                    for (int i = 0; i < con.size() && i < 3; i++) { Devices.D dv = con.get(i); if (b.length() > 0) b.append("  "); b.append(Devices.shortName(dv.name)).append(dv.battery >= 0 ? " " + dv.battery + "%" : ""); }
+                    for (int i = 0; i < con.size() && i < 3; i++) {
+                        Devices.D dv = con.get(i);
+                        if (b.length() > 0) b.append("  ");
+                        b.append(Devices.shortName(dv.name)).append(dv.battery >= 0 ? " " + dv.battery + "%" : "");
+                    }
                     r.value = b.toString(); r.col = Metro.TEXT;
                     for (Devices.D dv : con) if (dv.battery >= 0 && dv.battery <= 15) { r.col = RED; break; }
                 }
@@ -636,7 +692,10 @@ final class HomeData {
                 if (cm != null && !cm.isEmpty() && (st == null || D == null || D.isEmpty() || Transit.stopM > 300)) { D = cm; st = Commute.stop; }
                 if (st == null || D == null || D.isEmpty()) return null;
                 Transit.Dep a = D.get(0);
-                r.shown = a.line; r.value = a.dest + (Transit.arrival(a).isEmpty() || D != Transit.deps ? " from " + st : " \u00b7 " + Transit.arrival(a)); r.right = Math.max(0, (a.at - now) / 60000) + " min" + (a.live ? " \u00b7 live" : ""); r.col = a.delay > 0 ? RED : BLUE;
+                r.shown = a.line;
+                r.value = a.dest + (Transit.arrival(a).isEmpty() || D != Transit.deps ? " from " + st : " \u00b7 " + Transit.arrival(a));
+                r.right = Math.max(0, (a.at - now) / 60000) + " min" + (a.live ? " \u00b7 live" : "");
+                r.col = a.delay > 0 ? RED : BLUE;
                 for (int i = 1; i < D.size() && i < 5; i++) r.detail.add(new Object[]{D.get(i).line + " " + D.get(i).dest + "  " + Math.max(0, (D.get(i).at - now) / 60000) + " min" + (D == Transit.deps && !Transit.arrival(D.get(i)).isEmpty() ? " \u00b7 " + Transit.arrival(D.get(i)) : ""), null});
                 return r;
             }
@@ -657,14 +716,20 @@ final class HomeData {
             case MetroStart.K_TRAIL: {
                 ArrayList<double[]> rec = Tracker.rec;
                 if (rec == null) return null;
-                r.shown = "trail"; r.value = String.format(Locale.US, "%.1f km recording", Tracker.length(new ArrayList<double[]>(rec))); r.right = Math.max(0, (now - Tracker.recStart) / 60000) + " min"; r.col = GREEN;
+                r.shown = "trail";
+                r.value = String.format(Locale.US, "%.1f km recording", Tracker.length(new ArrayList<double[]>(rec)));
+                r.right = Math.max(0, (now - Tracker.recStart) / 60000) + " min";
+                r.col = GREEN;
                 return r;
             }
             case MetroStart.K_WALKED: {
                 float km = Outside.walked(c);
                 if (km <= 0) return null;
                 Outside.Mark nx = Outside.next(c, km);
-                r.shown = "walked"; r.value = String.format(Locale.US, km >= 100 ? "%.0f km on foot" : "%.1f km on foot", km); r.right = nx == null ? "" : Outside.pct(km, nx) + " " + nx.name; r.col = GREEN;
+                r.shown = "walked";
+                r.value = String.format(Locale.US, km >= 100 ? "%.0f km on foot" : "%.1f km on foot", km);
+                r.right = nx == null ? "" : Outside.pct(km, nx) + " " + nx.name;
+                r.col = GREEN;
                 return r;
             }
             case MetroStart.K_DRIFT: {

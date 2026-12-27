@@ -5,7 +5,6 @@ import android.util.TypedValue;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-
 /**
  * Things to do with Termux from the launcher (all through Termux's RUN_COMMAND, see Termux.java):
  *   SNIPPETS  ready-made commands: in the "$" pop-up (type "$" or "$ weather").
@@ -113,21 +112,4 @@ final class TermuxKit {
         } catch (Throwable e) { Metro.toast(l, "Termux refused: allow-external-apps"); }
     }
 
-    /** your ~/.shortcuts scripts, listed, then run the one you pick */
-    static void scripts(final HudLauncher l) {
-        if (!Termux.installed(l) || !Termux.allowed(l)) { runAndShow(l, byName("weather")); return; }
-        try {
-            Termux.run(l, "ls -1 ~/.shortcuts 2>/dev/null", new Termux.Result() { public void on(final String o, String e, int exit, String err) {
-                l.runOnUiThread(new Runnable() { public void run() {
-                    final java.util.ArrayList<String> names = new java.util.ArrayList<String>();
-                    for (String n : o.split("\n")) if (!n.trim().isEmpty()) names.add(n.trim());
-                    if (names.isEmpty()) { Metro.toast(l, "~/.shortcuts is empty: try the “scripts” job"); return; }
-                    l.glass().list("~/.shortcuts", names.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
-                        String n = names.get(w);
-                        runAndShow(l, new String[]{n, "", "bash ~/.shortcuts/'" + n.replace("'", "") + "'", "bg"});
-                    } }).show();
-                } });
-            } });
-        } catch (Throwable e) { Metro.toast(l, "Termux refused: allow-external-apps"); }
-    }
 }

@@ -3,12 +3,11 @@ package com.tokyonight.hud.live;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
 
 /**
- * What you open, and when (pref msMorph turns its use on): every app or moment opened from start, the lock screen or the
+ * What you open, and when (pref msMorph; off: nothing is counted): every app or moment opened from start, the lock screen or the
  * app list is counted for the context it was opened in (pref mfUse, decaying by half every three weeks); a context with
  * few counts borrows from the broader ones (place and part of day, part of day, everything).
  *
@@ -17,7 +16,6 @@ import java.util.HashMap;
  * (Learn, Features) and the moments' rules.
  */
 final class Morph {
-    static boolean on(SharedPreferences p) { return p.getBoolean("msMorph", true); }
 
     // ---------------------------------------------------------------- context
     static String[] ctx(Context c, HudRenderer.Data d) {
@@ -71,6 +69,7 @@ final class Morph {
     static void record(Context c, String key) {
         if (key == null) return;
         SharedPreferences p = Prefs.of(c);
+        if (!p.getBoolean("msMorph", true)) return;
         load(p);
         float t = today();
         long now = System.currentTimeMillis();
@@ -145,16 +144,4 @@ final class Morph {
     /** a usage key: "a:<app key>" for an app, else "k:<kind>[:<key>]" for a moment */
     static String key(int kind, String key) { return kind == MetroStart.K_APP ? "a:" + key : "k:" + kind + (key == null ? "" : ":" + key); }
 
-    /** the app list's "for now" row: apps by usage in this context */
-    static ArrayList<String> topApps(Context c, ArrayList<String> keys, int max) {
-        SharedPreferences p = Prefs.of(c);
-        load(p);
-        final String[] cx = ctx(c, HudBus.data);
-        totals.clear();
-        final HashMap<String, Float> s = new HashMap<String, Float>();
-        for (String k : keys) { float v = usage(cx, "a:" + k); if (v > 0.05f) s.put(k, v); }
-        ArrayList<String> L = new ArrayList<String>(s.keySet());
-        java.util.Collections.sort(L, new java.util.Comparator<String>() { public int compare(String a, String b) { return Float.compare(s.get(b), s.get(a)); } });
-        return new ArrayList<String>(L.subList(0, Math.min(max, L.size())));
-    }
 }

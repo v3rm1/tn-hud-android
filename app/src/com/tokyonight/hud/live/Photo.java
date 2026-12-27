@@ -36,7 +36,10 @@ final class Photo {
                 File d = new File(c.getFilesDir(), "photo"); d.mkdirs();
                 File fc = new File(d, k + "_commons.json"), fo = new File(d, k + "_osm.json");
                 String cm = cached(fc), os = cached(fo);
-                if (cm == null) { cm = Sky.get(String.format(Locale.US, "https://commons.wikimedia.org/w/api.php?action=query&list=geosearch&gsnamespace=6&gsradius=10000&gslimit=500&format=json&gscoord=%.4f|%.4f", la, lo)); save(fc, cm); }
+                if (cm == null) {
+                    cm = Sky.get(String.format(Locale.US, "https://commons.wikimedia.org/w/api.php?action=query&list=geosearch&gsnamespace=6&gsradius=10000&gslimit=500&format=json&gscoord=%.4f|%.4f", la, lo));
+                    save(fc, cm);
+                }
                 if (os == null) {
                     String bb = String.format(Locale.US, "(%.3f,%.3f,%.3f,%.3f)", la - 0.06, lo - 0.09, la + 0.06, lo + 0.09);
                     String q = "[out:json][timeout:40];(node[\"tourism\"=\"viewpoint\"]" + bb + ";node[\"historic\"~\"^(castle|ruins|monument|memorial|city_gate|tower)$\"][\"name\"]" + bb

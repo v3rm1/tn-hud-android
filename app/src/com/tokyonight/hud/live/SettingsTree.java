@@ -1,7 +1,5 @@
 package com.tokyonight.hud.live;
 
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -266,7 +264,9 @@ final class SettingsTree {
                 if (n == 0) { TextView none = a.text("NO MATCH", 12, a.onSurfaceVar, false); none.setTypeface(MetroShade.mono(a)); none.setPadding(a.px(4), a.px(12), 0, 0); hits.addView(none); }
                 if (terms.length >= 2 && Ask.on(a)) {                 // in plain words: the on-device model picks the row
                     final String said = e.toString().trim();
-                    treeRow(hits, "find the setting for \u201c" + said + "\u201d", "the on-device model reads the settings' names and opens the one it picks", new View.OnClickListener() { public void onClick(View v) { askFind(said); } });
+                    treeRow(hits, "find the setting for \u201c" + said + "\u201d", "the on-device model reads the settings' names and opens the one it picks", new View.OnClickListener() {
+                        public void onClick(View v) { askFind(said); }
+                    });
                 }
             }
         });

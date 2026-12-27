@@ -80,7 +80,9 @@ final class Mind {
             Context c = (Context) q[1];
             Info f = info.get((String) q[0]);
             if (f == null) continue;
-            long t0 = android.os.SystemClock.elapsedRealtime(); try { look(c, f, (String) q[2], (String) q[3], (String) q[4]); } catch (Throwable ignored) { } Cost.add(c, LastUntil.MODEL, android.os.SystemClock.elapsedRealtime() - t0);
+            long t0 = android.os.SystemClock.elapsedRealtime();
+            try { look(c, f, (String) q[2], (String) q[3], (String) q[4]); } catch (Throwable ignored) { }
+            Cost.add(c, LastUntil.MODEL, android.os.SystemClock.elapsedRealtime() - t0);
             f.done = true;
             if (f.urgent) { Intent i = waiting.remove((String) q[2]); if (i != null) pop(i);  MetroFx.pattern(c, MetroFx.URGENT); }
             else waiting.remove((String) q[2]);

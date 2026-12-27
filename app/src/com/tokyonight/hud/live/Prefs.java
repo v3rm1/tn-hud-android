@@ -44,8 +44,6 @@ final class Prefs {
         catch (ClassCastException e) { sp.edit().remove(key).apply(); return def; }
     }
 
-    static float flt(Context c, String key, float def) { return flt(of(c), key, def); }
-
     static String str(SharedPreferences sp, String key, String def) {
         try { return sp.getString(key, def); }
         catch (ClassCastException e) { sp.edit().remove(key).apply(); return def; }

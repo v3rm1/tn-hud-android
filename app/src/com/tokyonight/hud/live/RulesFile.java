@@ -6,7 +6,6 @@ import android.content.pm.PackageManager;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -145,7 +144,9 @@ final class RulesFile {
 
     private static synchronized void together(Context c, String was) {
         Names n = names(c); boolean fresh = was == null || was.trim().isEmpty(); String text = fresh ? HEAD : was; Read r = parse(text, n);
-        LinkedHashSet<String> base = new LinkedHashSet<String>(); if (!fresh) for (String x : Prefs.str(c, "rfBase", "").split("\n")) if (!x.isEmpty()) base.add(x);   // no file yet, or it was deleted: a new one from the phone's rules
+        // no file yet, or it was deleted: a new one from the phone's rules
+        LinkedHashSet<String> base = new LinkedHashSet<String>();
+        if (!fresh) for (String x : Prefs.str(c, "rfBase", "").split("\n")) if (!x.isEmpty()) base.add(x);
         LinkedHashSet<String> phone = now(c), want = join(base, r.rules, phone, r.bad.isEmpty()); trim(want, r.bad);
         if (!want.equals(phone)) apply(c, phone, want);
         String next = r.bad.isEmpty() ? write(text, want, n) : text;
@@ -159,12 +160,23 @@ final class RulesFile {
     }
     /** no more "when" rules than Trigger keeps */
     private static void trim(LinkedHashSet<String> want, ArrayList<String> bad) {
-        int k = 0; for (java.util.Iterator<String> i = want.iterator(); i.hasNext(); ) { String x = i.next(); if (x.startsWith("when\t") && ++k > Trigger.MAX) { i.remove(); if (k == Trigger.MAX + 1) bad.add("more than " + Trigger.MAX + " \"when\" rules: the last are left out"); } }
+        int k = 0;
+        for (java.util.Iterator<String> i = want.iterator(); i.hasNext(); ) {
+            String x = i.next();
+            if (x.startsWith("when\t") && ++k > Trigger.MAX) {
+                i.remove();
+                if (k == Trigger.MAX + 1) bad.add("more than " + Trigger.MAX + " \"when\" rules: the last are left out");
+            }
+        }
     }
 
     private static void apply(Context c, LinkedHashSet<String> phone, LinkedHashSet<String> want) {
         ArrayList<String[]> W = new ArrayList<String[]>(); java.util.HashSet<String> apps = new java.util.HashSet<String>();
-        for (String x : want) { String[] f = x.split("\t", -1); if (f[0].equals("when")) W.add(new String[]{f[1], f[2]}); else { apps.add(f[1]); if (!phone.contains(x)) AppRules.save(c, f[1], AppRules.parse(f[2])); } }
+        for (String x : want) {
+            String[] f = x.split("\t", -1);
+            if (f[0].equals("when")) W.add(new String[]{f[1], f[2]});
+            else { apps.add(f[1]); if (!phone.contains(x)) AppRules.save(c, f[1], AppRules.parse(f[2])); }
+        }
         for (String x : phone) if (x.startsWith("app\t") && !apps.contains(of(x))) AppRules.save(c, of(x), null);
         Trigger.save(c, W); Trigger.ensureWatch(c);
     }

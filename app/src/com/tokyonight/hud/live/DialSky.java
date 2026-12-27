@@ -1,6 +1,5 @@
 package com.tokyonight.hud.live;
 
-import java.util.Locale;
 
 /**
  * WORLD ring 24-hour sky scrub: given HudRenderer.Data and a target epoch time t (within the next 24 hours),
@@ -19,10 +18,6 @@ final class DialSky {
         int pop = -1;
         String phase = "";
         String pass = "";
-
-        String headline() {
-            return Day.hm(at) + " \u00b7 " + phase;
-        }
 
         String detail() {
             if (!pass.isEmpty()) return pass;

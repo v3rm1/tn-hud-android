@@ -208,9 +208,18 @@ final class Senses {
             java.util.List<android.telephony.CellInfo> L = tm.getAllCellInfo();
             if (L != null) for (android.telephony.CellInfo ci : L) {
                 String id = null;
-                if (ci instanceof android.telephony.CellInfoLte) { android.telephony.CellIdentityLte x = ((android.telephony.CellInfoLte) ci).getCellIdentity(); if (x.getCi() > 0 && x.getCi() != Integer.MAX_VALUE) id = "L" + x.getTac() + "-" + x.getCi(); }
-                else if (ci instanceof android.telephony.CellInfoWcdma) { android.telephony.CellIdentityWcdma x = ((android.telephony.CellInfoWcdma) ci).getCellIdentity(); if (x.getCid() > 0 && x.getCid() != Integer.MAX_VALUE) id = "W" + x.getLac() + "-" + x.getCid(); }
-                else if (ci instanceof android.telephony.CellInfoGsm) { android.telephony.CellIdentityGsm x = ((android.telephony.CellInfoGsm) ci).getCellIdentity(); if (x.getCid() > 0 && x.getCid() != Integer.MAX_VALUE) id = "G" + x.getLac() + "-" + x.getCid(); }
+                if (ci instanceof android.telephony.CellInfoLte) {
+                    android.telephony.CellIdentityLte x = ((android.telephony.CellInfoLte) ci).getCellIdentity();
+                    if (x.getCi() > 0 && x.getCi() != Integer.MAX_VALUE) id = "L" + x.getTac() + "-" + x.getCi();
+                }
+                else if (ci instanceof android.telephony.CellInfoWcdma) {
+                    android.telephony.CellIdentityWcdma x = ((android.telephony.CellInfoWcdma) ci).getCellIdentity();
+                    if (x.getCid() > 0 && x.getCid() != Integer.MAX_VALUE) id = "W" + x.getLac() + "-" + x.getCid();
+                }
+                else if (ci instanceof android.telephony.CellInfoGsm) {
+                    android.telephony.CellIdentityGsm x = ((android.telephony.CellInfoGsm) ci).getCellIdentity();
+                    if (x.getCid() > 0 && x.getCid() != Integer.MAX_VALUE) id = "G" + x.getLac() + "-" + x.getCid();
+                }
                 else if (android.os.Build.VERSION.SDK_INT >= 29 && ci instanceof android.telephony.CellInfoNr) {   // 5G NR
                     long nci = ((android.telephony.CellIdentityNr) ((android.telephony.CellInfoNr) ci).getCellIdentity()).getNci();
                     if (nci > 0 && nci != Long.MAX_VALUE) id = "N" + nci;

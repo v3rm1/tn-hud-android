@@ -39,10 +39,9 @@ final class Glass {
 
     final Context c;
     final boolean dark = true;
-    final Typeface tf, mono, title;
+    final Typeface tf, mono;
     final float dp;
-    final boolean blur;
-    int fg, dim, accent, rim, press, rule, fill, onAccent, ok;
+    int fg, dim, accent, rim, press, rule;
 
     Glass(Context c, boolean dark, Typeface tf) { this(c, dark, tf, true); }
 
@@ -50,12 +49,10 @@ final class Glass {
     Glass(Context c, boolean dark, Typeface tf, boolean metro) {
         MetroShade.fonts(c);
         this.c = c;
-        this.tf = MetroShade.regular; this.mono = MetroShade.mono(c); this.title = MetroShade.semi;
+        this.tf = MetroShade.regular; this.mono = MetroShade.mono(c); 
         dp = c.getResources().getDisplayMetrics().density;
-        blur = false; // pure-#000000 AMOLED: zero GPU cross-window blur passes
-        accent = Metro.ACCENT; fg = 0xFFE2E8FF; dim = Metro.SUB; rule = 0xFF1E2538; rim = 0xFF1E2538; onAccent = 0xFF000000;
-        press = (Metro.ACCENT & 0x00FFFFFF) | 0x24000000; ok = 0xFF9ECE6A;
-        fill = 0xFF000000;
+        accent = Metro.ACCENT; fg = 0xFFE2E8FF; dim = Metro.SUB; rule = 0xFF1E2538; rim = 0xFF1E2538; 
+        press = (Metro.ACCENT & 0x00FFFFFF) | 0x24000000; 
     }
 
     int px(float v) { return Math.round(v * dp); }
@@ -249,7 +246,11 @@ final class Glass {
     Drawable hairline() {
         return new Drawable() {
             final Paint q = new Paint();
-            @Override public void draw(Canvas cv) { android.graphics.Rect r = getBounds(); q.setColor(rule); cv.drawRect(r.left + px(18), r.bottom - Math.max(1, px(1)), r.right - px(16), r.bottom, q); }
+            @Override public void draw(Canvas cv) {
+                android.graphics.Rect r = getBounds();
+                q.setColor(rule);
+                cv.drawRect(r.left + px(18), r.bottom - Math.max(1, px(1)), r.right - px(16), r.bottom, q);
+            }
             @Override public void setAlpha(int a) { }
             @Override public void setColorFilter(android.graphics.ColorFilter f) { }
             @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }

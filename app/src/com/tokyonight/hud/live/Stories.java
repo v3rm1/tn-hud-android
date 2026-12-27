@@ -37,7 +37,12 @@ final class Stories {
                         String id = lang + o.getLong("pageid");
                         int at = shown.indexOf(id + "@");
                         if (at >= 0) {
-                            try { long t = Long.parseLong(shown.substring(at + id.length() + 1).split(",")[0]); if (System.currentTimeMillis() - t < 30 * 86400000L) continue; } catch (Exception ignored) { continue; }
+                            try {
+                                long t = Long.parseLong(shown.substring(at + id.length() + 1).split(",")[0]);
+                                if (System.currentTimeMillis() - t < 30 * 86400000L) continue;
+                            } catch (Exception ignored) {
+                                continue;
+                            }
                         }
                         org.json.JSONObject pg = new org.json.JSONObject(Sky.get(base + "&prop=extracts&exintro=1&explaintext=1&exsentences=1&pageids=" + o.getLong("pageid")))
                                 .getJSONObject("query").getJSONObject("pages").getJSONObject(String.valueOf(o.getLong("pageid")));

@@ -420,7 +420,7 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 
 ## Look, sound and motion
 
-- **Accent, palette, clock size, density.** *Way in:* Settings › Look.
+- **Accent, clock size, density.** *Way in:* Settings › Look.
 - **Colours follow** the music, the sun and the situation. *Switch:* Settings › Look › Colour.
 - **Night mode.** *Way in:* Settings › Look › Display.
 - **Haptics and sounds, ringtones.** *Way in:* Settings › Look › Haptics & sounds.
@@ -593,7 +593,6 @@ Every switch and choice in the settings with its default, group by group, in the
 |---|---|---|---|
 | Lock screen | Ridgeline map | on | The terrain around you as stacked elevation profiles in the lower third, like a horizon, with a dot on your row, so the clock stays on plain black. Elevation tiles from the AWS open data set (fetched once per area). |
 | Lock screen | The day's signature | on | A faint flow field behind the lock screen, new every day and growing through it: the steps so far set its strands, the day's events how wild it turns, the wind its drift, the temperature its warmth. |
-| Lock screen | Motion alert | on | Flag movement after the phone has been still for 3 s. |
 | Layout | Lyrics | on | Under the playing track: the line being sung, typing itself out, and the next one, from LRCLIB (the track's title, artist, album and length are sent once per track). |
 | Layout | What to wear | on | Mornings, the weather beside the clock says what to wear for the rest of your day (the coldest it gets with the wind, rain and from when). |
 | Layout | Hike summary | on | After a hike (3 km or 100 m climbed today) the status line shows the day's distance, climb and time. |
@@ -615,12 +614,10 @@ Every switch and choice in the settings with its default, group by group, in the
 | Colour | Colour layers | on | Colour carries a second reading on what never moves: the clocks' outline is the sun's height (blue night, purple twilight, orange golden hour, cyan day), the date is today's calendar (green free, orange heavy), the lock screen's day name and the clock tile's temperature are the temperature, and the status bar's battery turns yellow when it won't last until your bedtime. |
 | Colour | Sky tint | on | The accent follows the real sky: pink at dawn, teal in the morning, cyan at midday, amber in the golden hour, blue at dusk, violet at night, and grey under a thick overcast. |
 | Colour | Day / night cycle | on | The accent follows the sun: cyan by day with a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn. |
-| Behaviour | Tile palette | Tokyo Night | Tokyo Night: each app's colour moved to the nearest Tokyo Night colour by hue, greys to slate or pale, so the tiles look like one set. App colours: each icon's own colour. |
 | Behaviour | Adaptive density | on | The home rows tighten to 85 % when the phone lies flat or on its side, so more fit; held upright they keep their size. |
 | Behaviour | Shake to confirm | on | While Ask is waiting for a tap on Do it, three hard shakes do it. |
 | Behaviour | Whisper mode | off | Ask does not speak: three faint taps and the first line on screen. Also on by itself when the phone is on vibrate or silent and no headphones are connected. |
 | Behaviour | Voice from anywhere | on | Hold both volume keys for a moment: Ask listens, also over the lock screen. |
-| Behaviour | Countdown ring | on | A thin ring outside the dial drains toward the next event in the last hour (amber in the last 10 minutes). A tick across a ring shows where yesterday was by this hour: steps (NOW), tasks done (FOCUS), memory and storage (OPS). |
 | Behaviour | Usual app | on | One row: the app you open at this hour, on three days or more of the last 14 (read on the phone, from launches only). |
 | Behaviour | Prepared answers | on | Between 04:00 and 07:30, once a day (over 40 % battery or charging), the phone's own model answers the questions you usually ask in the morning, so they are ready when you ask. Nothing leaves the phone. |
 | Behaviour | Morning card | on | Once a day, 05:00 to 11:00: one row with today (events, when to leave, what to wear, the first free hour) for 15 minutes. |
@@ -630,7 +627,6 @@ Every switch and choice in the settings with its default, group by group, in the
 | Behaviour | One accent | on | Rows on the home and lock screen use the accent colour; only red (needs you) and orange (changing) keep their own. Off: every row keeps its own hue. |
 | Behaviour | Clock size | Small | The clocks on the home screen, lock screen, pull-down and wallpaper. Small leaves the time to your watch; the screen saver keeps its large clock. |
 | Behaviour | Accent | Cyan | The colour for the glow, the view bar, meters, the sys sheet's edge and the lock screen's highlights. Red glows hardest, amber softest. |
-| Behaviour | Compact | on | Tighter tiles (rows 80 % as tall, smaller gaps) and shorter rows in the app list: more on one screen. |
 | Display | Night mode | Off | A dim, muted slate in place of colour after dark: easy on the eyes. Applies to the lock screen and the screen saver. |
 | Haptics & sounds | Haptics | on | A light tick when you press a tile or row, a firmer one on a pull to refresh. |
 | Haptics & sounds | Sounds | off | Short sounds of glass, wood and air, all in the ringtones' key; pick one per event below, or turn single ones off. Quiet in silent and vibrate mode. |
@@ -698,7 +694,6 @@ Every switch and choice in the settings with its default, group by group, in the
 | On-device model | Ask: questions for now | on | On Ask's first page, the questions you usually ask around this hour and on this kind of day (asked at least twice, lately), one tap to ask. A cross hides one for good. |
 | On-device model | Ask's persona | on | GHOST: Ask answers as a dry, quick netrunner construct riding along in your phone, a little street slang at most, plain whenever it's serious (health, money, safety). Off: a plain, concise assistant. |
 | On-device model | Speak the answers | on | When you asked by voice, the answer is read out, a little slower than usual. |
-| On-device model | Digest in words | off | The lock screen's quiet notifications in one sentence. Starts the model when needed (memory and battery); secret notifications are left out, private ones by title only. |
 | On-device model | Plans in messages | on | A message that proposes a time (“dinner Friday 7?”) gets a chip in the pull-down that opens your calendar's new event, filled in. Nothing is added until you save it there. |
 | On-device model | Messages in English | on | A message in another language gets an English line under it in the pull-down. |
 | On-device model | Only urgent while you focus | on | During focus or Do Not Disturb, message pop-ups wait while the model reads them; only urgent ones (“call me asap”, “I'm outside”) come through, with three long buzzes. The rest come at the next break. |

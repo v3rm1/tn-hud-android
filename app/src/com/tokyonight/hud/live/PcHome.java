@@ -12,7 +12,6 @@ import java.net.Socket;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 
@@ -180,7 +179,10 @@ final class PcHome {
         for (HomeData.Row r : HomeViews.rows(c, MetroStart.self, HudBus.data, v)) if (!secret(r.key))
             R.put(new org.json.JSONArray().put(r.label()).put(r.value).put(r.right).put(Sure.of(r)).put(r.alert ? 1 : 0));
         long now = System.currentTimeMillis();
-        for (HomeData.Item e : HomeData.events(c)) if (!e.allDay && e.end > now) { Double p = Odds.today.get(e.id); E.put(new org.json.JSONArray().put(e.at).put(e.end).put(e.title).put(p == null ? "" : Odds.say(p))); }
+        for (HomeData.Item e : HomeData.events(c)) if (!e.allDay && e.end > now) {
+            Double p = Odds.today.get(e.id);
+            E.put(new org.json.JSONArray().put(e.at).put(e.end).put(e.title).put(p == null ? "" : Odds.say(p)));
+        }
         return new org.json.JSONObject().put("at", now).put("view", HomeViews.NAMES[v]).put("rows", R).put("events", E).toString();
     }
 }

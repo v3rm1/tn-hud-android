@@ -73,9 +73,6 @@ final class Budget {
         return ms;
     }
 
-    static volatile float worst = -1;                            // the fullest budget's share used (1 = all of it), -1 none
-    static volatile int worstCat = -1;
-
     static String label(Context c, String pkg) {
         try { return String.valueOf(c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg, 0))).toLowerCase(java.util.Locale.getDefault()); }
         catch (Throwable t) { return pkg.substring(pkg.lastIndexOf('.') + 1); }
@@ -85,7 +82,7 @@ final class Budget {
     static HomeData.Row row(final Context c, final MetroStart ms) {
         AppUse.of(c, "");                                        // reads again in the background every 5 minutes
         Map<String, long[]> use = AppUse.today;
-        if (use == null) { worst = -1; return null; }
+        if (use == null) { return null; }
         SharedPreferences sp = Prefs.of(c);
         ArrayList<ArrayList<Object[]>> apps = new ArrayList<ArrayList<Object[]>>();
         long[] ms0 = perCat(c, use, apps);
@@ -96,7 +93,6 @@ final class Budget {
             float f = ms0[i] / (b * 60000f);
             if (f > w) { w = f; wc = i; }
         }
-        worst = w; worstCat = wc;
         if (wc < 0 || w < 0.8f) return null;
         HomeData.Row r = new HomeData.Row("screen");
         r.value = CATS[wc] + " " + Ops.dur(ms0[wc]) + " of " + Ops.min(budget(sp, wc));

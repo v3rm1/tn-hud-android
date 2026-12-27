@@ -4,24 +4,12 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RectF;
-import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
-import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Locale;
 
 /**
  * All of a view's figures, one a row beside the day's thread: a name, its value, a note at the right, a line of its history. A tap on the
@@ -51,7 +39,13 @@ final class HomeRows extends HomeView {
     void choose(boolean terminal) { Prefs.of(ms.l).edit().putBoolean("hmTerminal", terminal).apply(); chosen = terminal; setTerm(terminal); }
 
     /** the day's own figures and facts beside it, or (the home is about one thing) not */
-    void beside(boolean on) { if (termOn || now == null) return; int v = on ? android.view.View.VISIBLE : android.view.View.GONE; now.setVisibility(v); facts.setVisibility(v); needs.setVisibility(v); }
+    void beside(boolean on) {
+        if (termOn || now == null) return;
+        int v = on ? android.view.View.VISIBLE : android.view.View.GONE;
+        now.setVisibility(v);
+        facts.setVisibility(v);
+        needs.setVisibility(v);
+    }
 
     /** all the figures in place of the day and its thread, or the day again */
     void setTerm(boolean on) {
@@ -77,7 +71,7 @@ final class HomeRows extends HomeView {
         refresh(true);
     }
     long atT = -1; int atDay;                                     // the dial scrubbed to this time of the day (ms), or -1
-    HomeTimeline tl; HomeDial dl;
+    HomeDial dl;
     HomeClean.Rows facts, needs; HomeNow now;                     // what the home shows of them by itself, and what is happening
 
     long rowsAt = -1;                                             // the rows were swapped (scrub): they come in from here
@@ -135,18 +129,23 @@ final class HomeRows extends HomeView {
 
     // ---- two rows closed into one: the answer stands where the lower one was, for a while; a tap opens it in full
     static final long JOIN_MS = 7000;
-    Combine.Ans join; HomeData.Row joinA, joinB; Combine.Kind joinK; long joinAt;
+    Combine.Ans join; HomeData.Row joinA, joinB; Combine.Kind joinK; 
     final Runnable unjoin = new Runnable() { public void run() { join = null; joinA = joinB = null; refresh(true); } };
 
     void joined(HomeData.Row a, HomeData.Row b, Combine.Kind k, Combine.Ans ans) {
         if (!isShown() || shown.indexOf(b) < 0) { Combine.panel(ms, k, a.label() + " + " + b.label(), ans); return; }
-        join = ans; joinA = a; joinB = b; joinK = k; joinAt = Motion.now(); MetroFx.joined(ms.l);
+        join = ans; joinA = a; joinB = b; joinK = k; MetroFx.joined(ms.l);
         removeCallbacks(unjoin); postDelayed(unjoin, JOIN_MS); invalidate();
         announceForAccessibility(ans.full);
     }
 
     void drawJoined(Canvas c, float top) {
-        float K = k(), w = getWidth(); tp.setTypeface(MetroShade.regular); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(11 * sd); tp.setColor(HomeData.ORANGE); c.drawText(joinA.label() + " and " + joinB.label(), 0, top + 14 * dp * K, tp);
+        float K = k(), w = getWidth();
+        tp.setTypeface(MetroShade.regular);
+        tp.setTextAlign(Paint.Align.LEFT);
+        tp.setTextSize(11 * sd);
+        tp.setColor(HomeData.ORANGE);
+        c.drawText(joinA.label() + " and " + joinB.label(), 0, top + 14 * dp * K, tp);
         tp.setTextSize(14 * sd); tp.setColor(Metro.TEXT); c.drawText(Metro.shrink(tp, Combine.line(join), w), 0, top + 33 * dp * K, tp);
     }
 
@@ -166,7 +165,10 @@ final class HomeRows extends HomeView {
     void lend(ArrayList<HomeData.Row> rows) {
         boolean was = lent != null;
         lent = rows;
-        if (was != (rows != null) && !termOn && termWin != null && timeWin != null) { termWin.setVisibility(rows != null ? View.VISIBLE : View.GONE); timeWin.setVisibility(rows != null ? View.GONE : View.VISIBLE); }
+        if (was != (rows != null) && !termOn && termWin != null && timeWin != null) {
+            termWin.setVisibility(rows != null ? View.VISIBLE : View.GONE);
+            timeWin.setVisibility(rows != null ? View.GONE : View.VISIBLE);
+        }
         refresh(true);
     }
 
@@ -221,7 +223,12 @@ final class HomeRows extends HomeView {
         chg.done();
         if (ch) Motion.chirp(ms.l);
         shown = new ArrayList<HomeData.Row>(); for (HomeData.Row x : all) if (!x.stage) shown.add(x);          // (what the phone is doing is said on top)
-        if (needs != null && departAt < 0 && lent == null && atT < 0) { boolean low = dl != null && dl.plugByC > 0; java.util.HashSet<String> told = now == null ? new java.util.HashSet<String>() : NowPick.told(now.now.all); facts.feed(all, low, told); needs.feed(all, low, told); }
+        if (needs != null && departAt < 0 && lent == null && atT < 0) {
+            boolean low = dl != null && dl.plugByC > 0;
+            java.util.HashSet<String> told = now == null ? new java.util.HashSet<String>() : NowPick.told(now.now.all);
+            facts.feed(all, low, told);
+            needs.feed(all, low, told);
+        }
         requestLayout(); invalidate();
     }
 
@@ -279,18 +286,48 @@ final class HomeRows extends HomeView {
             HomeData.Row x = shown.get(i); float top = tops[i], h = hs[i], bq = coming ? Motion.out((t - rowsAt - i * 35L) / 260f) : Motion.boot(140 + i * 45L, 260); if (bq <= 0) continue;
             if (dragging && x == held || join != null && x.key.equals(joinA.key)) continue;                       // it is under the finger (HeldRow), or closed into the other
             if (join != null && x.key.equals(joinB.key)) { drawJoined(c, top); continue; }
-            boolean ex = exp(x); float[] ln = leaning(i, t); float al = bq * (anyOpen && !ex ? 0.45f : 1) * (ln == null ? 1 : ln[1]), dy = ln == null ? 0 : ln[0]; int sc = al < 1 ? c.saveLayerAlpha(0, top + Math.min(0, dy), w, top + h + Math.max(0, dy), Math.round(255 * al)) : c.save(); c.translate(-(1 - bq) * 20 * dp, dy);
-            tp.setTypeface(MetroShade.regular); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); float base = Metro.mid(tp, top + 20 * dp * K), rx = w; int col = Metro.role(x.col); boolean fresh = departAt < 0 && lent == null && chg.q(x.key, 500) < 1;
-            if (x.keys != null) for (int k = x.keys.length - 1; k >= 0; k--) { float kw = tp.measureText(x.keys[k]); tp.setColor(Metro.ACCENT); c.drawText(x.keys[k], rx - kw, base, tp); keyR.add(new float[]{rx - kw - 6 * dp, top, rx + 6 * dp, top + 40 * dp * K, i, k}); rx -= kw + 20 * dp; }
+            boolean ex = exp(x);
+            float[] ln = leaning(i, t);
+            float al = bq * (anyOpen && !ex ? 0.45f : 1) * (ln == null ? 1 : ln[1]), dy = ln == null ? 0 : ln[0];
+            int sc = al < 1 ? c.saveLayerAlpha(0, top + Math.min(0, dy), w, top + h + Math.max(0, dy), Math.round(255 * al)) : c.save();
+            c.translate(-(1 - bq) * 20 * dp, dy);
+            tp.setTypeface(MetroShade.regular);
+            tp.setTextAlign(Paint.Align.LEFT);
+            tp.setTextSize(13 * sd);
+            float base = Metro.mid(tp, top + 20 * dp * K), rx = w;
+            int col = Metro.role(x.col);
+            boolean fresh = departAt < 0 && lent == null && chg.q(x.key, 500) < 1;
+            if (x.keys != null) for (int k = x.keys.length - 1; k >= 0; k--) {
+                float kw = tp.measureText(x.keys[k]);
+                tp.setColor(Metro.ACCENT);
+                c.drawText(x.keys[k], rx - kw, base, tp);
+                keyR.add(new float[]{rx - kw - 6 * dp, top, rx + 6 * dp, top + 40 * dp * K, i, k});
+                rx -= kw + 20 * dp;
+            }
             String dl = was.isEmpty() ? null : MetroLock.delta(was.get(HomeSeen.flat(x.key)), HomeSeen.flat(x.value)); tp.setTextSize(11 * sd); tp.setTextAlign(Paint.Align.RIGHT);
             if (!x.right.isEmpty()) { tp.setColor(Metro.DIM); String r0 = Metro.shrink(tp, x.right, w * 0.32f); c.drawText(r0, rx, base, tp); rx -= tp.measureText(r0) + 10 * dp; }
             if (dl != null) { tp.setColor(Metro.ACCENT); c.drawText(dl, rx, base, tp); rx -= tp.measureText(dl) + 10 * dp; }                                    // moved since you last looked
             if (x.cone != null) { Sure.cone(c, p, path, rx - 64 * dp, rx, base - 14 * dp, base, x.cone, col, dp); rx -= 74 * dp; }                                 // how long the charge lasts, as wide as it is unsure
             else if (x.spark != null && x.spark.length > 1) { history(c, x.spark, rx - 56 * dp, base - 13 * dp, 56 * dp, 13 * dp, x.col == Metro.TEXT ? Metro.DIM : col); rx -= 66 * dp; }
-            tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setColor(x.alert ? HomeData.RED : ex ? Metro.ACCENT : Metro.DIM); String name = Metro.shrink(tp, x.label(), w * 0.34f); c.drawText(name, 0, base, tp); float vx = tp.measureText(name) + 12 * dp;
-            tp.setTextSize(15 * sd); tp.setColor(fresh ? Metro.ACCENT : x.alert ? HomeData.RED : col); String v = Metro.shrink(tp, x.value, rx - vx - 4 * dp); c.drawText(v, vx, base, tp); Sure.rule(c, p, vx, vx + tp.measureText(v), base + 6 * dp, col, Sure.of(x), dp);   // broken: a forecast; fading dots: a guess
+            tp.setTextAlign(Paint.Align.LEFT);
+            tp.setTextSize(13 * sd);
+            tp.setColor(x.alert ? HomeData.RED : ex ? Metro.ACCENT : Metro.DIM);
+            String name = Metro.shrink(tp, x.label(), w * 0.34f);
+            c.drawText(name, 0, base, tp);
+            float vx = tp.measureText(name) + 12 * dp;
+            // broken: a forecast; fading dots: a guess
+            tp.setTextSize(15 * sd);
+            tp.setColor(fresh ? Metro.ACCENT : x.alert ? HomeData.RED : col);
+            String v = Metro.shrink(tp, x.value, rx - vx - 4 * dp);
+            c.drawText(v, vx, base, tp);
+            Sure.rule(c, p, vx, vx + tp.measureText(v), base + 6 * dp, col, Sure.of(x), dp);
             if (ex) for (int k = 0; k < x.detail.size(); k++) {
-                float ly = top + (40 + 26 * k) * dp * K; Object[] o = x.detail.get(k); tp.setTextSize(13 * sd); tp.setColor(o.length > 1 && o[1] != null ? Metro.TEXT : Metro.SUB); c.drawText(Metro.shrink(tp, (String) o[0], w - 16 * dp), 16 * dp, Metro.mid(tp, ly + 13 * dp * K), tp); lines.add(new float[]{ly, ly + 26 * dp * K, i, k});
+                float ly = top + (40 + 26 * k) * dp * K;
+                Object[] o = x.detail.get(k);
+                tp.setTextSize(13 * sd);
+                tp.setColor(o.length > 1 && o[1] != null ? Metro.TEXT : Metro.SUB);
+                c.drawText(Metro.shrink(tp, (String) o[0], w - 16 * dp), 16 * dp, Metro.mid(tp, ly + 13 * dp * K), tp);
+                lines.add(new float[]{ly, ly + 26 * dp * K, i, k});
             }
             c.restoreToCount(sc);
         }
@@ -301,7 +338,15 @@ final class HomeRows extends HomeView {
     /** a figure's history as one fine line */
     private void history(Canvas c, float[] v, float x, float y, float w, float h, int col) {
         float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE; for (float f : v) if (!Float.isNaN(f)) { lo = Math.min(lo, f); hi = Math.max(hi, f); } if (hi < lo) return;
-        path.rewind(); boolean on = false; for (int i = 0; i < v.length; i++) { if (Float.isNaN(v[i])) continue; float px = x + w * i / (v.length - 1), py = y + h - (hi > lo ? (v[i] - lo) / (hi - lo) : 0.5f) * h; if (on) path.lineTo(px, py); else path.moveTo(px, py); on = true; }
+        path.rewind();
+        boolean on = false;
+        for (int i = 0; i < v.length; i++) {
+            if (Float.isNaN(v[i])) continue;
+            float px = x + w * i / (v.length - 1), py = y + h - (hi > lo ? (v[i] - lo) / (hi - lo) : 0.5f) * h;
+            if (on) path.lineTo(px, py);
+            else path.moveTo(px, py);
+            on = true;
+        }
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f * dp); p.setColor(col); c.drawPath(path, p); p.setStyle(Paint.Style.FILL);
     }
 
@@ -349,7 +394,11 @@ final class HomeRows extends HomeView {
                 removeCallbacks(longPress);
                 if (held != null) {
                     final HomeData.Row a = held, b = over(); boolean moved = dragging, out = out(); final HeldRow h = lifted; lifted = null;
-                    final int view = HomeViews.of(ms.l); int bi = b == null ? -1 : shown.indexOf(b); int[] o = new int[2]; getLocationOnScreen(o); float by = bi < 0 ? 0 : o[1] + tops[bi] + 20 * dp * k();
+                    final int view = HomeViews.of(ms.l);
+                    int bi = b == null ? -1 : shown.indexOf(b);
+                    int[] o = new int[2];
+                    getLocationOnScreen(o);
+                    float by = bi < 0 ? 0 : o[1] + tops[bi] + 20 * dp * k();
                     final Combine.Kind kind = b == null ? null : Combine.kind(Combine.topic(a.key), Combine.topic(b.key));
                     letGo();
                     if (!moved || h == null) { HomeMenu.row(ms, this, a, view); return true; }          // why it is here, pin, hide, snooze
@@ -377,7 +426,11 @@ final class HomeRows extends HomeView {
                 if (Math.hypot(dx, dy) > slop) return true;
                 for (float[] kz : keyR) if (x0 >= kz[0] - 4 * dp && x0 < kz[2] + 4 * dp && y0 >= kz[1] - 4 * dp && y0 < kz[3] + 4 * dp) {   // a row's button: at once
                     HomeData.Row kr = shown.get((int) kz[4]);
-                    if (kr.keyRun != null && (int) kz[5] < kr.keyRun.length) { MetroFx.both(this, MetroFx.TICK); kr.keyRun[(int) kz[5]].run(); postDelayed(new Runnable() { public void run() { refresh(true); } }, 500); }
+                    if (kr.keyRun != null && (int) kz[5] < kr.keyRun.length) {
+                        MetroFx.both(this, MetroFx.TICK);
+                        kr.keyRun[(int) kz[5]].run();
+                        postDelayed(new Runnable() { public void run() { refresh(true); } }, 500);
+                    }
                     return true;
                 }
                 performHapticFeedback(1);
@@ -396,7 +449,12 @@ final class HomeRows extends HomeView {
                     HomeData.Row x = shown.get(i);
                     HomeViews.tapped(ms.l, x.key);
                     MetroFx.sound(ms.l, MetroFx.TICK);                                      // a row tapped: the tile sound
-                    if (x.detail.isEmpty()) { if (x.open != null) { Unfold.arm(this, 0, tops[i], getWidth(), tops[i] + hs[i], x.label(), x.value, x.alert ? HomeData.RED : Metro.ACCENT); x.open.run(); } }
+                    if (x.detail.isEmpty()) {
+                        if (x.open != null) {
+                            Unfold.arm(this, 0, tops[i], getWidth(), tops[i] + hs[i], x.label(), x.value, x.alert ? HomeData.RED : Metro.ACCENT);
+                            x.open.run();
+                        }
+                    }
                     else if (!open.remove(x.key)) open.add(x.key);
                     requestLayout(); invalidate();
                 }

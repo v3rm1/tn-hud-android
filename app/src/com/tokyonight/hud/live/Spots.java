@@ -32,7 +32,15 @@ final class Spots {
         for (String ln : sp(c).getString("plNamed", "").split("\n")) {
             String[] f = ln.split("\\|", -1);
             if (f.length < 5 || f[0].isEmpty()) continue;
-            try { Spot s = new Spot(); s.name = f[0]; s.lat = Double.parseDouble(f[1]); s.lon = Double.parseDouble(f[2]); s.acc = Integer.parseInt(f[3]); s.ssid = f[4].isEmpty() ? null : f[4]; out.add(s); }
+            try {
+                Spot s = new Spot();
+                s.name = f[0];
+                s.lat = Double.parseDouble(f[1]);
+                s.lon = Double.parseDouble(f[2]);
+                s.acc = Integer.parseInt(f[3]);
+                s.ssid = f[4].isEmpty() ? null : f[4];
+                out.add(s);
+            }
             catch (NumberFormatException ignored) { }
         }
         return out;
@@ -40,7 +48,10 @@ final class Spots {
 
     static void save(Context c, ArrayList<Spot> L) {
         StringBuilder b = new StringBuilder();
-        for (Spot s : L) { if (b.length() > 0) b.append('\n'); b.append(s.name).append('|').append(s.lat).append('|').append(s.lon).append('|').append(s.acc).append('|').append(s.ssid == null ? "" : s.ssid); }
+        for (Spot s : L) {
+            if (b.length() > 0) b.append('\n');
+            b.append(s.name).append('|').append(s.lat).append('|').append(s.lon).append('|').append(s.acc).append('|').append(s.ssid == null ? "" : s.ssid);
+        }
         sp(c).edit().putString("plNamed", b.toString()).apply();
         Fences.arm(c);
     }
@@ -233,7 +244,11 @@ final class Spots {
             HashMap<String, Long> am = apps.get(bp.place);
             if (am != null) {
                 ArrayList<java.util.Map.Entry<String, Long>> L = new ArrayList<java.util.Map.Entry<String, Long>>(am.entrySet());
-                java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, Long>>() { public int compare(java.util.Map.Entry<String, Long> x, java.util.Map.Entry<String, Long> y) { return Long.compare(y.getValue(), x.getValue()); } });
+                java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, Long>>() {
+                    public int compare(java.util.Map.Entry<String, Long> x, java.util.Map.Entry<String, Long> y) {
+                        return Long.compare(y.getValue(), x.getValue());
+                    }
+                });
                 StringBuilder b = new StringBuilder();
                 for (int k = 0, n = 0; k < L.size() && n < 3; k++) {
                     String pk = L.get(k).getKey();

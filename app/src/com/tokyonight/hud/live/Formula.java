@@ -19,7 +19,13 @@ final class Formula {
     private Formula() { }
 
     /** a value: v with its kind: n a number, t a time (ms), s a span (minutes), p percent, d degrees, r so many a minute */
-    static final class Val { final double v; final char k; final boolean forecast; Val(double v, char k) { this(v, k, false); } Val(double v, char k, boolean f) { this.v = v; this.k = k; forecast = f; } }
+    static final class Val {
+        final double v;
+        final char k;
+        final boolean forecast;
+        Val(double v, char k) { this(v, k, false); }
+        Val(double v, char k, boolean f) { this.v = v; this.k = k; forecast = f; }
+    }
 
     static final class Bad extends Exception { Bad(String m) { super(m); } }
 
@@ -73,7 +79,12 @@ final class Formula {
                 if (i + 1 < s.length() && s.charAt(i) == '.' && Character.isDigit(s.charAt(i + 1))) { i++; while (i < s.length() && Character.isDigit(s.charAt(i))) i++; }
                 double v = Double.parseDouble(s.substring(from, i));
                 int u = i; if (u < s.length() && s.charAt(u) == ' ') u++;
-                for (String[] x : new String[][]{{"minutes", "1"}, {"min", "1"}, {"hours", "60"}, {"hour", "60"}, {"h", "60"}, {"m", "1"}}) if (s.startsWith(x[0], u) && (u + x[0].length() == s.length() || !Character.isLetter(s.charAt(u + x[0].length())))) { i = u + x[0].length(); return new Val(v * Integer.parseInt(x[1]), 's'); }
+                for (String[] x : new String[][]{
+                    {"minutes", "1"}, {"min", "1"}, {"hours", "60"}, {"hour", "60"}, {"h", "60"}, {"m", "1"}
+                }) if (s.startsWith(x[0], u) && (u + x[0].length() == s.length() || !Character.isLetter(s.charAt(u + x[0].length())))) {
+                    i = u + x[0].length();
+                    return new Val(v * Integer.parseInt(x[1]), 's');
+                }
                 if (eat('%')) return new Val(v, 'p');
                 return new Val(v, 'n');
             }
@@ -145,7 +156,9 @@ final class Formula {
 
     /** figures of the right kinds, to try a line's shape on */
     static final Env SHAPE = new Env() {
-        public Val get(String n) { return new Val(n.equals("next") || n.equals("now") || n.equals("leave") || n.equals("alarm") || n.equals("sunrise") || n.equals("sunset") || n.equals("empty") ? 1e12 : 7, kindOf(n)); }
+        public Val get(String n) {
+            return new Val(n.equals("next") || n.equals("now") || n.equals("leave") || n.equals("alarm") || n.equals("sunrise") || n.equals("sunset") || n.equals("empty") ? 1e12 : 7, kindOf(n));
+        }
         public Val at(String n, long ms) { return new Val(7, kindOf(n)); }
         public long time(int h, int m) { return (long) 1e12 + (h * 60 + m) * 60000L; }
     };
@@ -182,7 +195,11 @@ final class Formula {
         return m;
     }
 
-    static String write(Map<String, String> m) { StringBuilder b = new StringBuilder(); for (Map.Entry<String, String> e : m.entrySet()) b.append(e.getKey()).append('\t').append(e.getValue()).append('\n'); return b.toString(); }
+    static String write(Map<String, String> m) {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, String> e : m.entrySet()) b.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        return b.toString();
+    }
 
     // ---------------------------------------------------------------------------------------------- on the phone
 
@@ -201,13 +218,25 @@ final class Formula {
                     long s = 0; for (long[] g : DayPlan.gaps(ev, now, day + 22 * 3600000L)) s += g[1] - g[0]; return new Val(s / 60000, 's');
                 }
                 if (n.equals("due")) return new Val(Tasks.open(c).size(), 'n');
-                if (n.equals("way") || n.equals("leave")) { Depart.In in = Depart.last; if (in == null) throw new Bad("the way isn't known yet"); return n.equals("way") ? new Val(in.travel, 's', true) : new Val(next().at - (in.travel + 5) * 60000L, 't', true); }
+                if (n.equals("way") || n.equals("leave")) {
+                    Depart.In in = Depart.last;
+                    if (in == null) throw new Bad("the way isn't known yet");
+                    return n.equals("way") ? new Val(in.travel, 's', true) : new Val(next().at - (in.travel + 5) * 60000L, 't', true);
+                }
                 if (n.equals("alarm")) { long a = Moments.nextAlarm(c); if (a <= now) throw new Bad("no alarm is set"); return new Val(a, 't'); }
                 if (n.equals("screen")) return new Val(Budget.screenMinToday(c), 's');
-                if (n.equals("sunrise") || n.equals("sunset")) { long[] s = Ops.sun(d); if (s == null) throw new Bad("the sun's times aren't known yet"); return new Val(s[n.equals("sunrise") ? 0 : 1], 't'); }
+                if (n.equals("sunrise") || n.equals("sunset")) {
+                    long[] s = Ops.sun(d);
+                    if (s == null) throw new Bad("the sun's times aren't known yet");
+                    return new Val(s[n.equals("sunrise") ? 0 : 1], 't');
+                }
                 if (d == null) throw new Bad("no readings yet");
                 if (n.equals("cell")) return val(d.battery, n);
-                if (n.equals("empty")) { long e = d.charging ? -1 : HomeOne.emptyIn(c, d); if (e <= 0) throw new Bad(d.charging ? "it is charging" : "the drain isn't known yet"); return new Val(now + e, 't', true); }
+                if (n.equals("empty")) {
+                    long e = d.charging ? -1 : HomeOne.emptyIn(c, d);
+                    if (e <= 0) throw new Bad(d.charging ? "it is charging" : "the drain isn't known yet");
+                    return new Val(now + e, 't', true);
+                }
                 if (n.equals("steps")) return val(d.steps, n);
                 if (n.equals("mem")) return val(d.ramPct, n);
                 return at(n, now);
@@ -219,7 +248,11 @@ final class Formula {
                     return new Val(Sure.left(d.battery, Math.max(0, ms - now) / 3600000.0, e / 3600000.0), 'p', true);
                 }
                 int i = HomeOne.hourAt(d, ms);
-                if (n.equals("temp") || n.equals("rain")) { float[] a = d == null ? null : n.equals("temp") ? d.hrTemp : d.hrPop; if (i < 0 || a == null || i >= a.length) throw new Bad("no forecast for then"); return new Val(Math.round(a[i]), kindOf(n), true); }
+                if (n.equals("temp") || n.equals("rain")) {
+                    float[] a = d == null ? null : n.equals("temp") ? d.hrTemp : d.hrPop;
+                    if (i < 0 || a == null || i >= a.length) throw new Bad("no forecast for then");
+                    return new Val(Math.round(a[i]), kindOf(n), true);
+                }
                 throw new Bad(n + " can't be told ahead; cell, rain and temp can");
             }
         };

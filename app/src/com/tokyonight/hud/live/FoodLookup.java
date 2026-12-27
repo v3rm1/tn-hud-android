@@ -1,6 +1,5 @@
 package com.tokyonight.hud.live;
 
-import android.content.Context;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -109,17 +108,4 @@ final class FoodLookup {
         }
     }
 
-    static void showSheet(final Context c, final Item it) {
-        if (it == null) { Metro.toast(c, "Product not found"); return; }
-        new Glass(c, true, null).message("Food lookup", it.summary(), new String[]{"Add to pantry", "Close"}, new Glass.Pick() {
-            public void on(int w) {
-                if (w == 0) {
-                    String note = (it.nutri != null && !it.nutri.isEmpty() ? "Nutri " + it.nutri.toUpperCase(Locale.US) : "")
-                            + (it.nova > 0 ? " NOVA " + it.nova : "");
-                    Pantry.add(c, it.name, 7, note.trim());
-                    Metro.toast(c, "Added " + it.name + " to Pantry");
-                }
-            }
-        }).show();
-    }
 }

@@ -23,14 +23,25 @@ final class ThreadLine extends Drawable {
         if (a instanceof HudLauncher || a instanceof UnlockAct || a instanceof SwitcherAct || a instanceof CallAct || a instanceof EscapeAct || App.translucent(a) || !on.add(a)) return;
         final android.view.View v = a.getWindow().getDecorView();
         v.post(new Runnable() { public void run() {
-            android.view.WindowInsets in = v.getRootWindowInsets(); int t = in == null ? 0 : in.getSystemWindowInsetTop(); ThreadLine l = new ThreadLine(v.getResources().getDisplayMetrics().density, t, Motion.on(a)); l.setBounds(0, 0, l.wide(), v.getHeight()); v.getOverlay().add(l);
-            v.addOnLayoutChangeListener(new android.view.View.OnLayoutChangeListener() { public void onLayoutChange(android.view.View w, int x0, int y0, int x1, int y1, int a0, int b0, int a1, int b1) { if (x1 - x0 != a1 - a0 || y1 - y0 != b1 - b0) l.setBounds(0, 0, l.wide(), y1 - y0); } });
+            android.view.WindowInsets in = v.getRootWindowInsets();
+            int t = in == null ? 0 : in.getSystemWindowInsetTop();
+            ThreadLine l = new ThreadLine(v.getResources().getDisplayMetrics().density, t, Motion.on(a));
+            l.setBounds(0, 0, l.wide(), v.getHeight());
+            v.getOverlay().add(l);
+            v.addOnLayoutChangeListener(new android.view.View.OnLayoutChangeListener() {
+                public void onLayoutChange(android.view.View w, int x0, int y0, int x1, int y1, int a0, int b0, int a1, int b1) {
+                    if (x1 - x0 != a1 - a0 || y1 - y0 != b1 - b0) l.setBounds(0, 0, l.wide(), y1 - y0);
+                }
+            });
         } });
     }
 
     @Override public void draw(Canvas c) {
         DayThread.Marks m = new DayThread.Marks(); float now = DayThread.hour(System.currentTimeMillis()); m.add(top + 4 * dp, top + 84 * dp, 0.45f, now);
-        if (thread.draw(c, p, 6 * dp, top, getBounds().bottom, m, now, 23, lively, dp, Motion.now())) { if (thread.quiet) scheduleSelf(again, android.os.SystemClock.uptimeMillis() + 28); else invalidateSelf(); }
+        if (thread.draw(c, p, 6 * dp, top, getBounds().bottom, m, now, 23, lively, dp, Motion.now())) {
+            if (thread.quiet) scheduleSelf(again, android.os.SystemClock.uptimeMillis() + 28);
+            else invalidateSelf();
+        }
     }
     @Override public void setAlpha(int a) { }
     @Override public void setColorFilter(android.graphics.ColorFilter f) { }

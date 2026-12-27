@@ -24,19 +24,15 @@ public final class HudRenderer {
             COMMENT = 0xFF737AA2, LINE = 0xFF292E42, BORDER = 0xFF3B4261, PANEL = 0xFF0B0E17, ACCENT = MAGENTA, DARK = 0xFF24283B, ORANGE = 0xFFFF9E64, NAUT = 0xFF3D59A1;
     static final float W = 1440f, M = 64f;
     static final String[] HEX = {"7A", "A2", "F7", "BB", "9A", "7D", "C0", "CA", "F5", "E0", "AF", "68"};
-    static final int[][] PATH = {{0, 2}, {3, 2}, {3, 0}, {1, 0}, {1, 4}};
 
     public static final class Data {
         public int battery = 76;
         public boolean charging;
-        public String alarm;
-        public String model = "SM-S928B";
         public long free = 98L << 30, total = 256L << 30;
         public long wallMs = System.currentTimeMillis();
         // diagnostics (null / negative = unknown -> line omitted or shown as "--")
         public float tempC = Float.NaN;
         public int voltMv = -1;
-        public String health;           // GOOD, OVERHEAT, ...
         public String plug;             // AC, USB, WIRELESS or null
         public long ramAvail = -1, ramTotal = -1;
         public int thermal = -1;        // PowerManager.THERMAL_STATUS_*
@@ -44,15 +40,15 @@ public final class HudRenderer {
         public boolean vpn, saver, dnd;
         public String ringer;           // RING, VIBRATE, SILENT
         public long uptimeMs = -1;
-        public String os, patch, cpu;
+        public String os;
         // live telemetry, 1 sample/s, newest at hHead-1
         public static final int N = 60;
-        public final float[] hPwr = new float[N], hRx = new float[N], hTx = new float[N], hRam = new float[N], hTmp = new float[N];
+        public final float[] hPwr = new float[N], hRx = new float[N], hRam = new float[N];
         public int hLen, hHead;
-        public float pwrW = Float.NaN, rxBps, txBps, ramPct, headroom = Float.NaN;
+        public float pwrW = Float.NaN, rxBps, txBps, ramPct;
         public boolean pwrIn;
-        public void push(float pw, float rx, float tx, float ram, float tmp) {
-            hPwr[hHead] = pw; hRx[hHead] = rx; hTx[hHead] = tx; hRam[hHead] = ram; hTmp[hHead] = tmp;
+        public void push(float pw, float rx, float ram) {
+            hPwr[hHead] = pw; hRx[hHead] = rx; hRam[hHead] = ram;
             hHead = (hHead + 1) % N; if (hLen < N) hLen++;
         }
         public void clearHistory() { hLen = 0; hHead = 0; }
@@ -72,24 +68,14 @@ public final class HudRenderer {
         public final int[] btLvl = new int[4];
         public int btN;
         // network detail
-        public int wifiRssi = Integer.MIN_VALUE, linkMbps = -1, cellLvl = -1;
         public String carrier;
-        public long totRx = -1, totTx = -1, mobRx = -1, mobTx = -1;
-        // motion, 4 Hz, 15 s window
-        public static final int MN = 60;
-        public final float[] ax = new float[MN], ay = new float[MN], az = new float[MN], gx = new float[MN], gy = new float[MN], gz = new float[MN];
-        public int mLen, mHead;
-        public boolean motionOn = true;
-        public void clearMotion() { mLen = 0; mHead = 0; }
         // now playing
-        public boolean mActive, mPlaying, mAccess = true;
-        public String mTitle, mArtist, mApp;
-        public long mPos, mDur;
+        public boolean mActive, mPlaying;
+        public String mTitle, mArtist;
         // lock screen
-        public long alarmAt, alertLeft, lastUnlock, fullInMs = -1;
-        public boolean lkSpec = true;
-        public String lkRain, lkSun, lkSunLabel, stepsState;
-        public long dryAt; public int dryMin;          // raining now: when it stops (0 not raining, -1 not within 6 h) and for how long (min)
+        public long alarmAt, lastUnlock, fullInMs = -1;
+        public String lkRain, lkSun, lkSunLabel;
+        public long dryAt;           // raining now: when it stops (0 not raining, -1 not within 6 h)
         public String locTz; public int locOff = Integer.MIN_VALUE;   // the time zone where you are (forecast), and its UTC offset (s)
         // v20 lock: space weather (NOAA SWPC)
         public double kp = Double.NaN, kpNeed = Double.NaN, bz = Double.NaN, swSpeed = Double.NaN, xrFlux = Double.NaN, xrMax = Double.NaN;
@@ -105,9 +91,7 @@ public final class HudRenderer {
         public String satState;                    // null when TLEs are loaded
         public double[] met;                       // Astro.meteors()
         public long phT; public int phK = -1; public double phDist = Double.NaN;
-        public long apT; public boolean apPeri; public double apDist = Double.NaN;
-        // v22 user layout: content-module order per view ([0] single, [1..3] tabs); lock tile order + visibility
-        public final int[][] order = new int[4][];
+        public long apT; public boolean apPeri;
         public long[] cloudT; public float[] cloudV;          // hourly max(low, mid) cloud cover, %
         public int steps = -1, unlocks;
         public final int[] btLvl2 = {-1, -1, -1, -1};
@@ -116,47 +100,20 @@ public final class HudRenderer {
         // calendar
         public final String[] calT = new String[2];
         public final String[] calLoc = new String[2];          // event location, "" if none
-        public final String[] calLink = new String[2];         // a video-meeting link in the event, or null
-        public float tiltX, tiltY;                             // -1..1, lock-screen depth (accelerometer, smoothed, relative to how it is held)
         public final long[] calB = new long[2], calE = new long[2];
         public final boolean[] calAll = new boolean[2];
         public int calN;
         public String calState;
-        // pages, taps
-        public int page, pages = 1, skyMode, motionWin = 15;
-        public boolean splitPages = true, clockUtc, dialMoon;
-        public boolean noDock;
-        public long tapHintUntil; public float tapHintY0;
-        // shortcut row: up to 4 text blocks pinned near the bottom of the home screen
-        public static final int SCMAX = 4;
-        public int scN; public boolean scOn = true;
-        public final String[] scLabel = new String[SCMAX];
-        public final boolean[] scOk = new boolean[SCMAX];
-        public final int[] scBadge = new int[SCMAX];          // unread count from the companion app
-        // v31: Kp forecast (3 h bins), hourly forecast strip, sky object info
+        // Kp forecast (3 h bins), hourly forecast
         public double[] kpFcT, kpFcV;
         public long[] hrT; public float[] hrTemp, hrPop;
-        public long wxHourlyUntil;
-        public int skySel = -1; public long skySelUntil;
         public long lockFrameMs = 1000;                       // frame time the Metro lock screen asks for (flips: ~40 ms)
-        public boolean launcherMode; public String widgetLabel;                                // favourites bar removed: modules use its space, readouts at the bottom                      // overlay opacity at full night dimming, 0.3 .. 0.7
-        
-        public boolean virtualPages;
-        /** [0] single page, [1..3] tabs; columns = MOD_* */
-        public final boolean[][] mods = {
-            {true, true, true, true, true, false, false, false, false, false, false},
-            {true, true, true, false, false, false, true, false, false, true, false},
-            {true, true, false, true, true, false, false, false, false, false, false},
-            {true, true, false, false, false, true, false, false, true, false, false}};
         // calendar module: instances over the visible month grid, sorted by begin
-        public int calView;                                   // 0 day, 1 week, 2 month
         public static final int EVMAX = 400;
         public int evN;
         public final String[] evT = new String[EVMAX];
         public final long[] evB = new long[EVMAX], evE = new long[EVMAX];
         public final boolean[] evAll = new boolean[EVMAX];
-        public final int[] evCol = new int[EVMAX];
-        public final long[] evId = new long[EVMAX];
     }
 
     /** draws the lock screen in another look (MetroLock); kept as an interface so this class stays pure graphics */
@@ -165,11 +122,8 @@ public final class HudRenderer {
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint g = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path = new Path();
     private final String[] grid = new String[25];
-    private float s = 1f, H = 3120f;
-    private int pw, ph;
-    private float[] bx, bw, bh;
+    private float s = 1f;
 
     public HudRenderer() {
         p.setTypeface(Typeface.MONOSPACE);
@@ -178,7 +132,7 @@ public final class HudRenderer {
     }
 
     public void setSize(int w, int h) {
-        pw = w; ph = h; s = w / W; H = h / s;
+        s = w / W;
         g.setStyle(Paint.Style.STROKE);
         g.setMaskFilter(new BlurMaskFilter(Math.max(1f, 12 * s), BlurMaskFilter.Blur.NORMAL));
     }
@@ -195,8 +149,6 @@ public final class HudRenderer {
     }
 
     // ---- header font: JetBrains Mono (SIL OFL 1.1), clock in the hologram style
-    private Typeface clockTf;
-    public void setClockTypeface(Typeface t) { clockTf = t; }
 
     // ---- star catalogue (ra, dec J2000 deg; V mag; B-V) + constellation polylines
     private float[] stRa, stDec, stMag, stBv;
@@ -390,32 +342,7 @@ public final class HudRenderer {
         return fit(nm, 30, 560 - tw(" " + lv, 30)) + " " + lv;
     }
 
-    // ---------------------------------------------------------------- modules
-    /** reorderable content modules (clock + weather form the fixed header) and their heights */
-    public static final int[] DEF_ORDER = {6, 9, 10, 2, 3, 4, 5, 8};
-
-    public static final int MOD_CLOCK = 0, MOD_WX = 1, MOD_DEV = 2, MOD_SKY = 3, MOD_SEN = 4, MOD_CAL = 5, MOD_SEARCH = 6,
-            MOD_TODO = 7, MOD_NOTES = 8, MOD_MUSIC = 9, MOD_WIDGET = 10, NMOD = 11;
-
     // ---- hosted widget slot: the launcher places a real app widget over this frame (rect handed over in pixels)
-
-    /** concept "fieldset": square border, label notched into the top edge (e.g. "htop --mini"); returns the label's right edge */
-    private float fieldset(Canvas c, float x0, float y0, float x1, float y1, String label, String sub, int col) {
-        return fieldset(c, x0, y0, x1, y1, label, sub, col, x0 + 30);
-    }
-
-    /** same, label starting at lx (clear of artwork that reaches the top edge) */
-    private float fieldset(Canvas c, float x0, float y0, float x1, float y1, String label, String sub, int col, float lx) {
-        stroke(BORDER, 2); rect(c, x0, y0, x1, y1);
-        if (label == null) return x0;
-        String sb = sub == null ? null : " \u00B7 " + sub;
-        float wl = tw(label, 24) + (sb == null ? 0 : tw(sb, 24));
-        wl = Math.min(wl, Math.max(0, x1 - 260 - lx));
-        fill(BLACK); rect(c, lx - 12, y0 - 14, lx + wl + 12, y0 + 14);
-        float e = text(c, label, lx, y0 + 9, col, 24);
-        if (sb != null) e = text(c, fit(sb, 24, lx + wl - e), e, y0 + 9, COMMENT, 24);
-        return e;
-    }
 
     // ---- tapped sky object: rise / highest / set over the next 24 h, current position
 
@@ -454,7 +381,6 @@ public final class HudRenderer {
     }
 
     // ---------------------------------------------------------------- sky now
-    private long sRise, sSet, sRise2, mRise, mSet, dayLen = -1, dayDelta, nxDay;
 
     private String hm(Data d, long ms) {
         Calendar c = Calendar.getInstance(); c.setTimeInMillis(ms);
@@ -463,36 +389,11 @@ public final class HudRenderer {
     }
 
     // ---------------------------------------------------------------- parts
-    private int frameCol = ACCENT;
-    private void frame(Canvas c, int accent) {
-        frameCol = accent;
-        float k = 44, b = H - M;
-        stroke(accent, 3); poly(c, false, M, M + k, M, M, M + k, M);
-        stroke(BORDER, 2);
-        poly(c, false, W - M - k, M, W - M, M, W - M, M + k);
-        poly(c, false, M, b - k, M, b, M + k, b);
-        poly(c, false, W - M - k, b, W - M, b, W - M, b - k);
-    }
 
     // ---------------------------------------------------------------- helpers
-    private void bar(Canvas c, float x0, float y, float frac, int col) { bar(c, x0, y, frac, col, 40); }
-    /** htop-style meter: n thin ticks, 16 units apart */
-    private void bar(Canvas c, float x0, float y, float frac, int col, int n) {
-        int on = Math.round(Math.max(0, Math.min(1, frac)) * n);
-        for (int i = 0; i < n; i++) { fill(i < on ? col : BORDER); rect(c, x0 + i * 16, y, x0 + i * 16 + 6, y + 24); }
-    }
     private static int alpha(int col, float a) {
         a = a < 0 ? 0 : a > 1 ? 1 : a;
         return (col & 0x00FFFFFF) | (Math.round(((col >>> 24) & 0xFF) * a) << 24);
-    }
-    private void stroke(int col, float w) { p.setStyle(Paint.Style.STROKE); p.setColor(col); p.setStrokeWidth(w * s); p.setPathEffect(null); }
-    private void fill(int col) { p.setStyle(Paint.Style.FILL); p.setColor(col); p.setPathEffect(null); }
-    private void rect(Canvas c, float l, float t, float r, float b) { c.drawRect(l * s, t * s, r * s, b * s, p); }
-    private void poly(Canvas c, boolean close, float... xy) {
-        path.reset(); path.moveTo(xy[0] * s, xy[1] * s);
-        for (int i = 2; i < xy.length; i += 2) path.lineTo(xy[i] * s, xy[i + 1] * s);
-        if (close) path.close();
-        c.drawPath(path, p);
     }
     // ---- user text size: scales body text (< 40 units); display numerals (clock, temperature, Kp) keep their size
     private float ts = 1f;
@@ -508,9 +409,4 @@ public final class HudRenderer {
     }
     private float z(float size) { return size < 40 ? size * ts : size; }
     private float tw(String t, float size) { p.setTextSize(z(size) * s); return p.measureText(t) / s; }
-    private float text(Canvas c, String t, float x, float y, int col, float size) {
-        p.setStyle(Paint.Style.FILL); p.setPathEffect(null); p.setColor(col); p.setTextSize(z(size) * s);
-        c.drawText(t, x * s, y * s, p);
-        return x + p.measureText(t) / s;
-    }
 }

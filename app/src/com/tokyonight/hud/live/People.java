@@ -312,10 +312,18 @@ final class People {
             Uri cu = u.toString().contains("/lookup/") ? ContactsContract.Contacts.lookupContact(cr, u) : u;
             if (cu != null && cu.toString().contains("/raw_contacts/")) {                // another app's raw contact: its contact
                 Cursor rq = cr.query(cu, new String[]{ContactsContract.RawContacts.CONTACT_ID}, null, null, null);
-                try { cu = rq != null && rq.moveToFirst() ? android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, rq.getLong(0)) : null; } finally { if (rq != null) rq.close(); }
+                try {
+                    cu = rq != null && rq.moveToFirst() ? android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, rq.getLong(0)) : null;
+                } finally {
+                    if (rq != null) rq.close();
+                }
             } else if (cu != null && cu.toString().contains("/data/")) {                  // a number or address row: its contact
                 Cursor rq = cr.query(cu, new String[]{ContactsContract.Data.CONTACT_ID}, null, null, null);
-                try { cu = rq != null && rq.moveToFirst() ? android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, rq.getLong(0)) : null; } finally { if (rq != null) rq.close(); }
+                try {
+                    cu = rq != null && rq.moveToFirst() ? android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, rq.getLong(0)) : null;
+                } finally {
+                    if (rq != null) rq.close();
+                }
             }
             if (cu == null) return null;
             q = cr.query(cu, new String[]{ContactsContract.Contacts._ID, ContactsContract.Contacts.LOOKUP_KEY, ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Contacts.STARRED}, null, null, null);
@@ -443,7 +451,11 @@ final class People {
             }
         } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
         int best = -1; String bn = null;
-        for (String n : d.nums) { Integer u = null; for (java.util.Map.Entry<String, Integer> e : used.entrySet()) if (numKey(e.getKey()).equals(numKey(n))) u = e.getValue(); if (u != null && u > best) { best = u; bn = n; } }
+        for (String n : d.nums) {
+            Integer u = null;
+            for (java.util.Map.Entry<String, Integer> e : used.entrySet()) if (numKey(e.getKey()).equals(numKey(n))) u = e.getValue();
+            if (u != null && u > best) { best = u; bn = n; }
+        }
         d.primary = bn != null ? bn : d.nums.get(0);
         if (lastAt > 0) {
             String kind = lastType == CallLog.Calls.OUTGOING_TYPE ? "you called" : lastType == CallLog.Calls.MISSED_TYPE ? "missed" : lastType == CallLog.Calls.INCOMING_TYPE ? "they called" : "call";

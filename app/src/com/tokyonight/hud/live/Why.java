@@ -103,9 +103,18 @@ final class Why {
         boolean heldNow = false;
         for (String[] h : Flow.held) if (!who.isEmpty() && ((h[0] != null && h[0].toLowerCase(Locale.ROOT).contains(who)) || (h[1] != null && h[1].toLowerCase(Locale.ROOT).contains(who)))) heldNow = true;
         float junk = 0;
-        try { for (int i = 0; i < Link.nTitle.length; i++) if (!who.isEmpty() && Link.nTitle[i] != null && Link.nTitle[i].toLowerCase(Locale.ROOT).contains(who)) junk = Math.max(junk, Habits.junk(c, Link.nTitle[i] + " " + (Link.nText.length > i ? Link.nText[i] : ""))); } catch (Throwable e) { junk = 0; }
+        try {
+            for (int i = 0; i < Link.nTitle.length; i++) if (!who.isEmpty() && Link.nTitle[i] != null && Link.nTitle[i].toLowerCase(Locale.ROOT).contains(who)) junk = Math.max(junk, Habits.junk(c, Link.nTitle[i] + " " + (Link.nText.length > i ? Link.nText[i] : "")));
+        } catch (Throwable e) {
+            junk = 0;
+        }
         boolean listener = false;
-        try { String en = android.provider.Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners"); listener = en != null && en.contains(c.getPackageName()); } catch (Throwable e) { listener = true; }
+        try {
+            String en = android.provider.Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+            listener = en != null && en.contains(c.getPackageName());
+        } catch (Throwable e) {
+            listener = true;
+        }
         ArrayList<String> R = held(Moments.focusing(c), FocusTimer.running(c) ? Day.hm(FocusTimer.until(c)) : "", d != null && d.dnd, d != null && Situ.meeting(d, now) >= 0,
                 Habits.mode() == Habits.M_WALK || Habits.mode() == Habits.M_BIKE || Habits.mode() == Habits.M_CAR, Senses.inPocket() || Flow.faceDown, heldNow, Contract.active(c), junk, listener);
         for (String s : R) b.append("- ").append(s).append('\n');

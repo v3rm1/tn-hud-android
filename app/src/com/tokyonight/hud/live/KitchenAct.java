@@ -138,7 +138,10 @@ public class KitchenAct extends Activity {
     void leftovers() {
         final Recipe r = cur;
         PageView.pick(this, "Leftovers?", new String[]{"None", "Some: into the pantry (3 days)"}, new Glass.Pick() { public void on(int w) {
-            if (w == 1) { Pantry.add(KitchenAct.this, "Leftovers: " + r.name, 3, ""); Metro.toast(KitchenAct.this, "In the pantry until " + new java.text.SimpleDateFormat("EEEE", Locale.UK).format(new java.util.Date(System.currentTimeMillis() + 3 * 86400000L))); }
+            if (w == 1) {
+                Pantry.add(KitchenAct.this, "Leftovers: " + r.name, 3, "");
+                Metro.toast(KitchenAct.this, "In the pantry until " + new java.text.SimpleDateFormat("EEEE", Locale.UK).format(new java.util.Date(System.currentTimeMillis() + 3 * 86400000L)));
+            }
             go(RECIPE);
         } });
     }
@@ -282,7 +285,9 @@ public class KitchenAct extends Activity {
             y += 40 * dp;
             float fx = button(c, filterQ.isEmpty() ? "FILTER" : "\u00d7 " + filterQ.toUpperCase(Locale.getDefault()), m, y, filterQ.isEmpty() ? Metro.DIM : HomeData.CYAN, new Runnable() { public void run() {
                 if (!filterQ.isEmpty()) { filterQ = ""; v.invalidate(); return; }
-                PageView.ask(KitchenAct.this, "Filter recipes", "ingredient, name, or tag\u2026", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String s) { filterQ = s.trim(); v.invalidate(); } });
+                PageView.ask(KitchenAct.this, "Filter recipes", "ingredient, name, or tag\u2026", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() {
+                    public void on(String s) { filterQ = s.trim(); v.invalidate(); }
+                });
             } });
             fx = (quickOnly ? solid(c, "< 30M", fx + 8 * dp, y, new Runnable() { public void run() { quickOnly = false; } })
                     : button(c, "< 30M", fx + 8 * dp, y, Metro.DIM, new Runnable() { public void run() { quickOnly = true; } }));
@@ -310,7 +315,9 @@ public class KitchenAct extends Activity {
                         String st = open == 1 ? (u.startsWith("open") ? u : "open " + u).trim().toUpperCase(Locale.ROOT) : open == -1 ? "CLOSED" : "";
                         row(c, p[0], m, y, 16, Metro.BRIGHT, false, Buzz.dist((Double) N.get(i)[1]) + (st.isEmpty() ? "" : " · " + st), 10, open == 1 ? Metro.ACCENT : Metro.SUB, w);
                         tap(0, y - 20 * dp, w, y + 8 * dp, new Runnable() { public void run() {
-                            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:" + p[2] + "," + p[3] + "?q=" + p[2] + "," + p[3] + "(" + android.net.Uri.encode(p[0]) + ")"))); }
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:" + p[2] + "," + p[3] + "?q=" + p[2] + "," + p[3] + "(" + android.net.Uri.encode(p[0]) + ")")));
+                            }
                             catch (Throwable t) { Metro.toast(x, "No maps app"); }
                         } });
                     }
@@ -370,7 +377,11 @@ public class KitchenAct extends Activity {
             y += 30 * dp;
             float bx = solid(c, "+ ADD", m, y, new Runnable() { public void run() { addItems(); } });
             if (!L.isEmpty()) button(c, "SEND TO SOMEONE", bx + 8 * dp, y, Metro.ACCENT, new Runnable() { public void run() {
-                try { startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQ_SEND); } catch (Throwable t) { Metro.toast(x, "No contacts app"); }
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQ_SEND);
+                } catch (Throwable t) {
+                    Metro.toast(x, "No contacts app");
+                }
             } });
             y += 34 * dp;
             if (!L.isEmpty()) { y += 20 * dp; text(c, "TAP A THING ONCE IT'S IN THE BASKET: FOOD MOVES TO THE PANTRY", m, y, 10, Metro.SUB, Paint.Align.LEFT, true); }
@@ -556,8 +567,12 @@ public class KitchenAct extends Activity {
             y += 34 * dp;
             y = fold(c, "GUESTS", "GUESTS", m, y, w);
             text(c, guests > 0 ? String.valueOf(guests) : "–", m + 120 * dp, y + 4 * dp, 26, Metro.BRIGHT, Paint.Align.CENTER, false);
-            button(c, "−", m + 64 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { Prefs.of(x).edit().putInt("dnGuests", Math.max(1, Prefs.of(x).getInt("dnGuests", 2) - 1)).apply(); } });
-            button(c, "+", m + 150 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() { public void run() { Prefs.of(x).edit().putInt("dnGuests", Math.min(40, Math.max(1, Prefs.of(x).getInt("dnGuests", 1)) + 1)).apply(); } });
+            button(c, "−", m + 64 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() {
+                public void run() { Prefs.of(x).edit().putInt("dnGuests", Math.max(1, Prefs.of(x).getInt("dnGuests", 2) - 1)).apply(); }
+            });
+            button(c, "+", m + 150 * dp, y - 22 * dp, Metro.ACCENT, new Runnable() {
+                public void run() { Prefs.of(x).edit().putInt("dnGuests", Math.min(40, Math.max(1, Prefs.of(x).getInt("dnGuests", 1)) + 1)).apply(); }
+            });
             if (!ev.isEmpty()) { y += 24 * dp; text(c, "FROM THE CALENDAR: " + ev.toUpperCase(Locale.getDefault()), m, y, 10, Metro.DIM, Paint.Align.LEFT, true); }
             ArrayList<String[]> G = Guests.dinner(x);
             ArrayList<Recipe> picked = Dinner.dishes(x);
@@ -593,7 +608,11 @@ public class KitchenAct extends Activity {
             }
             y += 14 * dp;
             button(c, "+ GUEST", m, y, Metro.ACCENT, new Runnable() { public void run() {
-                try { startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.Contacts.CONTENT_URI), REQ_GUEST); } catch (Throwable t) { Metro.toast(x, "No contacts app"); }
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.Contacts.CONTENT_URI), REQ_GUEST);
+                } catch (Throwable t) {
+                    Metro.toast(x, "No contacts app");
+                }
             } });
             y += 34 * dp;
             y += 34 * dp;

@@ -135,7 +135,13 @@ final class Bonds {
             Pulse p = e.getValue();
             b.append(e.getKey().replace('\t', ' ')).append('\t').append(p.pending).append('\t').append(p.lastMe).append('\t').append(csv(p.mine)).append('\t').append(csv(p.theirs)).append('\n');
         }
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(c.getFilesDir(), "people_pulse.tsv")); o.write(b.toString().getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Bonds write", e); }
+        try {
+            java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(c.getFilesDir(), "people_pulse.tsv"));
+            o.write(b.toString().getBytes("UTF-8"));
+            o.close();
+        } catch (Throwable e) {
+            Incidents.fail(c, "Bonds write", e);
+        }
     }
 
     static String csv(ArrayList<Long> L) { StringBuilder b = new StringBuilder(); for (Long x : L) { if (b.length() > 0) b.append(','); b.append(x); } return b.toString(); }

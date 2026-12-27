@@ -47,7 +47,11 @@ final class Guard {
             if (!known.contains(f[0] + "|" + f[1])) s.issues.add(f[2].toUpperCase(Locale.ROOT) + " " + what(f[1]));
         }
         for (String x : grouped(sp(c).getString("gdEvents", ""), now)) s.issues.add(x);   // gained permissions, Termux alerts
-        if (now - sp(c).getLong("gdScanAt", 0) > 6 * 3600000L || sp(c).getInt("gdScanV", 0) < 414) { sp(c).edit().putInt("gdScanV", 414).apply(); kick(c); }   // and once after 408's, 413's and 414's trust rules
+        // and once after 408's, 413's and 414's trust rules
+        if (now - sp(c).getLong("gdScanAt", 0) > 6 * 3600000L || sp(c).getInt("gdScanV", 0) < 414) {
+            sp(c).edit().putInt("gdScanV", 414).apply();
+            kick(c);
+        }
     }
 
     static String what(String kind) {
@@ -103,8 +107,6 @@ final class Guard {
 
     // ================================================================ Wi-Fi
 
-    static String wifiNote; static long wifiAt;
-
     /** the same network name with weaker security than remembered: flagged; a new access point: logged once */
     static void wifi(Context c, Ops.Sec s) {
         android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
@@ -150,7 +152,17 @@ final class Guard {
     static void kick(final Context c) {
         if (scanning) return;
         scanning = true;
-        Bg.thread(new Runnable() { public void run() { try { scan(c.getApplicationContext()); } catch (Throwable t) { android.util.Log.w("tnhud", "guard scan", t); } finally { scanning = false; } } }, "tnhud-guard").start();
+        Bg.thread(new Runnable() {
+            public void run() {
+                try {
+                    scan(c.getApplicationContext());
+                } catch (Throwable t) {
+                    android.util.Log.w("tnhud", "guard scan", t);
+                } finally {
+                    scanning = false;
+                }
+            }
+        }, "tnhud-guard").start();
     }
 
     static void scan(Context c) {
@@ -193,7 +205,9 @@ final class Guard {
                 if (gained.isEmpty()) continue;
                 String msg = label.get(e.getKey()) + " gained " + android.text.TextUtils.join(", ", gained);
                 String by = null;                                                // a store app gaining one is you answering its prompt: logged, not flagged
-                try { by = android.os.Build.VERSION.SDK_INT >= 30 ? pm.getInstallSourceInfo(e.getKey()).getInstallingPackageName() : pm.getInstallerPackageName(e.getKey()); } catch (Throwable ignored) { }
+                try {
+                    by = android.os.Build.VERSION.SDK_INT >= 30 ? pm.getInstallSourceInfo(e.getKey()).getInstallingPackageName() : pm.getInstallerPackageName(e.getKey());
+                } catch (Throwable ignored) { }
                 if (trustedInstaller(pm, by)) Incidents.log(c, "sec", msg); else event(c, msg);
             }
         }
@@ -315,7 +329,9 @@ final class Guard {
                 sp(a).edit().putString("gdKnown", b.toString()).apply(); Ops.sec = null;
                 Undo.offer(a, L.size() + " apps marked as known", new Runnable() { public void run() { sp(a).edit().putString("gdKnown", was).apply(); Ops.sec = null; } });
             } else if (w >= 0) {
-                try { a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", L.get(w)[0], null))); } catch (Throwable ignored) { }
+                try {
+                    a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", L.get(w)[0], null)));
+                } catch (Throwable ignored) { }
             }
         } }).show();
     }
@@ -411,7 +427,9 @@ final class Guard {
                 if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) {
                     android.net.LinkProperties lp = cm.getLinkProperties(n);
                     if (lp != null) for (android.net.LinkAddress la : lp.getLinkAddresses()) if (la.getAddress() instanceof java.net.Inet4Address) {
-                        byte[] b = la.getAddress().getAddress(); int pl = Math.max(16, la.getPrefixLength()); long ip = ((b[0] & 255L) << 24) | ((b[1] & 255) << 16) | ((b[2] & 255) << 8) | (b[3] & 255);
+                        byte[] b = la.getAddress().getAddress();
+                        int pl = Math.max(16, la.getPrefixLength());
+                        long ip = ((b[0] & 255L) << 24) | ((b[1] & 255) << 16) | ((b[2] & 255) << 8) | (b[3] & 255);
                         long m = pl == 0 ? 0 : (0xFFFFFFFFL << (32 - pl)) & 0xFFFFFFFFL, nw = ip & m;
                         net = ((nw >> 24) & 255) + "." + ((nw >> 16) & 255) + "." + ((nw >> 8) & 255) + "." + (nw & 255) + "/" + pl;
                         key = Long.toHexString(nw) + (lp.getInterfaceName() == null ? "" : lp.getInterfaceName());

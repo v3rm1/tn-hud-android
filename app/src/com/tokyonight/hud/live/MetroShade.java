@@ -12,7 +12,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -37,7 +36,7 @@ final class MetroShade {
     static final int FG = Metro.TEXT, DIM = Metro.DIM, SUB = Metro.SUB, LINE = Metro.LINE, RED = Metro.RED;
 
     /** the letters: the phone's plain face in four weights; JetBrains Mono (code) only in the keyboard's strip */
-    static Typeface light, regular, semi, condM, condS; private static Typeface code;
+    static Typeface light, regular, semi, condM; private static Typeface code;
     static Typeface mono(Context c) { fonts(c); return regular; }
     static Typeface code(Context c) { if (code == null) code = font(c, "JetBrainsMono-Regular.ttf"); return code; }
 
@@ -72,8 +71,9 @@ final class MetroShade {
 
     static void fonts(Context c) {
         if (light != null) return;
-        light = android.os.Build.VERSION.SDK_INT >= 28 ? Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 300, false) : Typeface.create("sans-serif-light", Typeface.NORMAL); regular = Typeface.create("sans-serif", Typeface.NORMAL);
-        condM = semi = condS = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        light = android.os.Build.VERSION.SDK_INT >= 28 ? Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 300, false) : Typeface.create("sans-serif-light", Typeface.NORMAL);
+        regular = Typeface.create("sans-serif", Typeface.NORMAL);
+        condM = semi = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     }
 
     MetroShade(Context ctx, Shade.Host h, Typeface tf, boolean overlay, int topPad) {
@@ -127,7 +127,14 @@ final class MetroShade {
             sysLine.setSingleLine(true); sysLine.setEllipsize(TextUtils.TruncateAt.END);
             shd.addView(sysLine, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             shd.setMinimumHeight(px(44));
-            shd.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { v.performHapticFeedback(1); boolean on = sysBody.getVisibility() != View.VISIBLE; sysUnfold(on); sp.edit().putBoolean(overApp ? "sysFoldApp" : "sysFoldHome", on).apply(); } });
+            shd.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    v.performHapticFeedback(1);
+                    boolean on = sysBody.getVisibility() != View.VISIBLE;
+                    sysUnfold(on);
+                    sp.edit().putBoolean(overApp ? "sysFoldApp" : "sysFoldHome", on).apply();
+                }
+            });
             view.addView(shd);
             SysSheet ss = new SysSheet(ms0);
             ss.onAct = new Runnable() { public void run() { host.closeShade(); } };
@@ -148,7 +155,19 @@ final class MetroShade {
         list.addView(nh);
         notes = new Threaded(c);
         notes.setPadding(notes.getPaddingLeft(), 0, 0, px(16));
-        notes.beside = new Threaded.Beside() { public void read(DayThread.Marks m) { for (int i = 0; i < notes.getChildCount(); i++) { View v = notes.getChildAt(i); if (v.getTag() instanceof float[]) { float[] f = (float[]) v.getTag(); m.add(v.getTop(), v.getBottom(), f[1], f[0]); if (f[1] == 1) hang(m, (ViewGroup) v, f[0]); } } } };      // each where it came in the day, the open one apart
+        // each where it came in the day, the open one apart
+        notes.beside = new Threaded.Beside() {
+            public void read(DayThread.Marks m) {
+                for (int i = 0; i < notes.getChildCount(); i++) {
+                    View v = notes.getChildAt(i);
+                    if (v.getTag() instanceof float[]) {
+                        float[] f = (float[]) v.getTag();
+                        m.add(v.getTop(), v.getBottom(), f[1], f[0]);
+                        if (f[1] == 1) hang(m, (ViewGroup) v, f[0]);
+                    }
+                }
+            }
+        };
         list.addView(notes);
         ScrollView sv = new ScrollView(c);
         sv.setVerticalScrollBarEnabled(false);
@@ -186,7 +205,9 @@ final class MetroShade {
         foot.setGravity(Gravity.CENTER_VERTICAL);
         more = word("more", DIM, new Runnable() { public void run() { quick.open(!quick.open); moreSays(); } });
         foot.addView(more, new LinearLayout.LayoutParams(0, px(44), 1f));
-        foot.addView(word("android", DIM, new Runnable() { public void run() { host.closeShade(); Shade.statusBar(c, false); } }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(44)));
+        foot.addView(word("android", DIM, new Runnable() {
+            public void run() { host.closeShade(); Shade.statusBar(c, false); }
+        }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(44)));
         TextView set = word("settings", DIM, new Runnable() { public void run() {
             try { c.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Exception ignored) { }
         } });
@@ -456,14 +477,20 @@ final class MetroShade {
 
     /** the Wi-Fi radio is on (connected or not) */
     boolean wifiEnabled() {
-        try { android.net.wifi.WifiManager w = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE); return w != null ? w.isWifiEnabled() : Tracker.onWifi(c); }
+        try {
+            android.net.wifi.WifiManager w = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            return w != null ? w.isWifiEnabled() : Tracker.onWifi(c);
+        }
         catch (Throwable t) { return Tracker.onWifi(c); }
     }
 
     /** a shell command through Shizuku, then the switches again */
     View.OnClickListener shell(final String cmd) {
         return new View.OnClickListener() { public void onClick(View v) {
-            Priv.runAsync(cmd, new Runnable() { public void run() { view.postDelayed(refill, 600); view.postDelayed(refill, 1600); view.postDelayed(refill, 3200); } });   // radios take a second or more to settle
+            // radios take a second or more to settle
+            Priv.runAsync(cmd, new Runnable() {
+                public void run() { view.postDelayed(refill, 600); view.postDelayed(refill, 1600); view.postDelayed(refill, 3200); }
+            });
         } };
     }
 
@@ -515,7 +542,10 @@ final class MetroShade {
             try { am.setRingerMode(next); }
             catch (SecurityException e) {
                 Metro.toast(c, "Silent needs Do Not Disturb access for TN-HUD");
-                try { c.startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Throwable ignored) { }
+                try {
+                    c.startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    host.closeShade();
+                } catch (Throwable ignored) { }
             }
             refillSoon();
         } });
@@ -526,7 +556,10 @@ final class MetroShade {
         square("rotate", rot, new View.OnClickListener() { public void onClick(View v) {
             if (Toggles.canWrite(c)) { Toggles.setAutoRotate(c, !rot); refillSoon(); }
             else if (Priv.ready()) shell("settings put system accelerometer_rotation " + (rot ? 0 : 1)).onClick(v);
-            else try { c.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); host.closeShade(); } catch (Throwable ignored) { }
+            else try {
+                c.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                host.closeShade();
+            } catch (Throwable ignored) { }
         } });
         final boolean saver = Toggles.saver(c);
         square("saver", saver, new View.OnClickListener() { public void onClick(View v) {
@@ -701,7 +734,11 @@ final class MetroShade {
                 boolean vip = Vip.is(c, Moments.str(Link.nTitle, f0));
                 pr.put(e.getKey(), vip ? 2f : e.getKey().startsWith("\u0001") ? 1f : Math.round(Learn.notePriority(c, e.getKey()) * 4) / 4f);
             }
-            java.util.Collections.sort(order, new java.util.Comparator<Map.Entry<String, ArrayList<Integer>>>() { public int compare(Map.Entry<String, ArrayList<Integer>> a, Map.Entry<String, ArrayList<Integer>> b) { return Float.compare(pr.get(b.getKey()), pr.get(a.getKey())); } });
+            java.util.Collections.sort(order, new java.util.Comparator<Map.Entry<String, ArrayList<Integer>>>() {
+                public int compare(Map.Entry<String, ArrayList<Integer>> a, Map.Entry<String, ArrayList<Integer>> b) {
+                    return Float.compare(pr.get(b.getKey()), pr.get(a.getKey()));
+                }
+            });
         }
         for (Map.Entry<String, ArrayList<Integer>> e : order) {
             final String pkg = e.getKey();
@@ -742,13 +779,23 @@ final class MetroShade {
                 body = row(notes, name, 0, hue, false); name = ""; body.addView(sumChip);
             }
             int shown = expanded.contains(pkg) ? idx.size() : Math.min(3, idx.size());
-            for (int k = 0; k < shown; k++) { int i = idx.get(k); boolean op = opens(i); body = row(notes, k == 0 ? name : "", i < Link.nWhen.length ? Link.nWhen[i] : 0, hue, op); body.addView(item(i, op)); }
+            for (int k = 0; k < shown; k++) {
+                int i = idx.get(k);
+                boolean op = opens(i);
+                body = row(notes, k == 0 ? name : "", i < Link.nWhen.length ? Link.nWhen[i] : 0, hue, op);
+                body.addView(item(i, op));
+            }
             if (shown < idx.size()) body.addView(chip(idx.size() - shown + " more", DIM, new Runnable() { public void run() { expanded.add(pkg); fill(); } }));
         }
         if (!noise.isEmpty()) {
             final boolean open = expanded.contains("\u0000noise");
-            notes.addView(chip(noise.size() + " likely noise", open ? Metro.ACCENT : DIM, new Runnable() { public void run() { if (open) expanded.remove("\u0000noise"); else expanded.add("\u0000noise"); fill(); } }));
-            if (open) for (int i : noise) { boolean op = opens(i); row(notes, i < Link.nApp.length ? Link.nApp[i].toLowerCase(Locale.getDefault()) : "", i < Link.nWhen.length ? Link.nWhen[i] : 0, DIM, op).addView(item(i, op)); }
+            notes.addView(chip(noise.size() + " likely noise", open ? Metro.ACCENT : DIM, new Runnable() {
+                public void run() { if (open) expanded.remove("\u0000noise"); else expanded.add("\u0000noise"); fill(); }
+            }));
+            if (open) for (int i : noise) {
+                boolean op = opens(i);
+                row(notes, i < Link.nApp.length ? Link.nApp[i].toLowerCase(Locale.getDefault()) : "", i < Link.nWhen.length ? Link.nWhen[i] : 0, DIM, op).addView(item(i, op));
+            }
         }
     }
 
@@ -795,7 +842,8 @@ final class MetroShade {
         @Override protected void onDraw(android.graphics.Canvas c) {
             float at = Link.mDur > 0 ? Math.max(0, Math.min(1, Stage.position() / (float) Link.mDur)) : 0; byte[] w = SongWave.now(getContext()); int col = Stage.trackCol(getContext());
             if (w != null) { SongWave.draw(c, p, w, 0, getHeight() / 2f, getWidth(), Math.min(getHeight(), 24 * dp), at, col, dp); if (Link.mState == 3) postInvalidateDelayed(1000); }
-            else if (line.draw(c, p, getWidth(), getHeight() / 2f, at, col, Motion.on(getContext()), dp, Motion.now())) postInvalidateDelayed(16); else if (Link.mState == 3) postInvalidateDelayed(1000);
+            else if (line.draw(c, p, getWidth(), getHeight() / 2f, at, col, Motion.on(getContext()), dp, Motion.now())) postInvalidateDelayed(16);
+            else if (Link.mState == 3) postInvalidateDelayed(1000);
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) getParent().requestDisallowInterceptTouchEvent(true);
@@ -844,9 +892,18 @@ final class MetroShade {
 
     /** an open notification hangs off the thread by one leaf, from under its app and time to the first thing below its text: an earlier message, or what can be done (DayThread.Tree) */
     private void hang(DayThread.Marks m, ViewGroup r, float hour) {
-        if (r.getChildCount() < 2 || !(r.getChildAt(1) instanceof ViewGroup)) return; ViewGroup body = (ViewGroup) r.getChildAt(1); float from = r.getTop() + r.getChildAt(0).getTop() + ((ViewGroup) r.getChildAt(0)).getChildAt(((ViewGroup) r.getChildAt(0)).getChildCount() - 1).getBottom();
+        if (r.getChildCount() < 2 || !(r.getChildAt(1) instanceof ViewGroup)) return;
+        ViewGroup body = (ViewGroup) r.getChildAt(1);
+        float from = r.getTop() + r.getChildAt(0).getTop() + ((ViewGroup) r.getChildAt(0)).getChildAt(((ViewGroup) r.getChildAt(0)).getChildCount() - 1).getBottom();
         DayThread.Tree t = new DayThread.Tree(from, (Threaded.ROOM + Threaded.LANE) * dp, notes.getPaddingLeft() + body.getLeft() - 8 * dp, hour < 0 ? Stage.trackCol(c) : DayThread.ink(hour));
-        for (int q = 0; q < body.getChildCount() && t.at.isEmpty(); q++) if (body.getChildAt(q) instanceof ViewGroup) { ViewGroup it = (ViewGroup) body.getChildAt(q); for (int k = 1; k < it.getChildCount() && t.at.isEmpty(); k++) { View x = it.getChildAt(k); float y = r.getTop() + body.getTop() + it.getTop() + (x.getTop() + x.getBottom()) / 2f; if (x.getHeight() > 0 && y > from + 16 * dp) t.at.add(y); } }
+        for (int q = 0; q < body.getChildCount() && t.at.isEmpty(); q++) if (body.getChildAt(q) instanceof ViewGroup) {
+            ViewGroup it = (ViewGroup) body.getChildAt(q);
+            for (int k = 1; k < it.getChildCount() && t.at.isEmpty(); k++) {
+                View x = it.getChildAt(k);
+                float y = r.getTop() + body.getTop() + it.getTop() + (x.getTop() + x.getBottom()) / 2f;
+                if (x.getHeight() > 0 && y > from + 16 * dp) t.at.add(y);
+            }
+        }
         if (!t.at.isEmpty()) { t.from = Math.max(from + 3 * dp, t.at.get(0) - 20 * dp); m.trees.add(t); }
     }
 
@@ -867,7 +924,14 @@ final class MetroShade {
         TextView when = tv(open ? "less" : "more", 11, open ? Metro.ACCENT : DIM);
         when.setGravity(Gravity.END); when.setPadding(px(16), px(4), 0, 0);
         when.setContentDescription((open ? "fold, " : "open here, ") + nTi);
-        when.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); openItem = open ? "" : iKey; if (open && iKey.equals(replyKey)) replyKey = null; fill(); } });
+        when.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                MetroFx.both(v, MetroFx.TICK);
+                openItem = open ? "" : iKey;
+                if (open && iKey.equals(replyKey)) replyKey = null;
+                fill();
+            }
+        });
         item.addView(hd);
         hd.addView(when);
         when.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { public void onLayoutChange(View v, int l, int t, int rt, int b, int a0, int a1, int a2, int a3) {   // a finger's height for it, over the text below
@@ -935,7 +999,10 @@ final class MetroShade {
                     boolean act = false;
                     if (android.os.Build.VERSION.SDK_INT >= 31) act = api.isActivity();
                     try { Shade.sendPending(c, api); } catch (Throwable t) { Metro.toast(c, "That button no longer works"); }
-                    if (read && rkey != null) view.postDelayed(new Runnable() { public void run() { Link.send(c, "dismiss", rkey, 0); refillSoon(); } }, 700);   // read: gone, as One UI does (some apps only update theirs)
+                    // read: gone, as One UI does (some apps only update theirs)
+                    if (read && rkey != null) view.postDelayed(new Runnable() {
+                        public void run() { Link.send(c, "dismiss", rkey, 0); refillSoon(); }
+                    }, 700);
                     if (act) host.closeShade(); else refillSoon();   // a screen of its own: the panel steps aside
                 } }));
             }
@@ -979,7 +1046,12 @@ final class MetroShade {
             final String all = Moments.str(Link.nText, i);
             if (!all.isEmpty()) {                                  // pressed and pulled: its text goes with the finger into the app under the panel
                 final TextView dg = chip("drag out", new Runnable() { public void run() { Metro.toast(c, "Hold it and pull it into the app"); } });
-                dg.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View q) { if (Takeout.start(q, all, Metro.ACCENT)) q.postDelayed(new Runnable() { public void run() { host.closeShade(); } }, 120); return true; } });
+                dg.setOnLongClickListener(new View.OnLongClickListener() {
+                    public boolean onLongClick(View q) {
+                        if (Takeout.start(q, all, Metro.ACCENT)) q.postDelayed(new Runnable() { public void run() { host.closeShade(); } }, 120);
+                        return true;
+                    }
+                });
                 row.addView(dg);
             }
             if (Ask.on(c)) row.addView(chip("explain", new Runnable() { public void run() {   // translate and explain it, on this phone

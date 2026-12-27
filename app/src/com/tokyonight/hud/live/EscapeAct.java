@@ -141,7 +141,13 @@ public class EscapeAct extends Activity implements App.FullBleed {
         private boolean mute, loud;
         V(Context c) { super(c); }
         @Override Now read() {
-            Now n = new Now(); n.who = name; n.ringing = !answered; n.talking = answered; n.seconds = answered ? (SystemClock.uptimeMillis() - answeredAt) / 1000 : 0; n.when = answered ? length(n.seconds) : Day.hm(System.currentTimeMillis()); n.known.add("mobile");
+            Now n = new Now();
+            n.who = name;
+            n.ringing = !answered;
+            n.talking = answered;
+            n.seconds = answered ? (SystemClock.uptimeMillis() - answeredAt) / 1000 : 0;
+            n.when = answered ? length(n.seconds) : Day.hm(System.currentTimeMillis());
+            n.known.add("mobile");
             if (!answered) return n;
             n.words.add(new Word("mute", mute ? "on" : "", mute ? HomeData.ORANGE : Metro.TEXT, false, new Runnable() { public void run() { mute = !mute; } }));
             n.words.add(new Word("speaker", loud ? "on" : "", loud ? HomeData.GREEN : Metro.TEXT, false, new Runnable() { public void run() { loud = !loud; } })); return n;

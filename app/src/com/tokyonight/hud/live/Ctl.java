@@ -162,7 +162,11 @@ final class Ctl {
         if (at != null) {
             if (!at.matches("([01]?\\d|2[0-3]):[0-5]\\d")) throw new No("--at needs a time such as 18:30");
             String[] hm = at.split(":"); java.util.Calendar k = java.util.Calendar.getInstance(); k.setTimeInMillis(now);
-            k.set(java.util.Calendar.HOUR_OF_DAY, Integer.parseInt(hm[0])); k.set(java.util.Calendar.MINUTE, Integer.parseInt(hm[1])); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0); p.at = k.getTimeInMillis();
+            k.set(java.util.Calendar.HOUR_OF_DAY, Integer.parseInt(hm[0]));
+            k.set(java.util.Calendar.MINUTE, Integer.parseInt(hm[1]));
+            k.set(java.util.Calendar.SECOND, 0);
+            k.set(java.util.Calendar.MILLISECOND, 0);
+            p.at = k.getTimeInMillis();
         }
         if (dur != null && !dur.matches("[1-9]\\d{0,3}")) throw new No("--for needs minutes");
         p.until = dur != null ? Math.max(now, p.at) + Integer.parseInt(dur) * 60000L : midnight;

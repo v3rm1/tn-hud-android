@@ -138,7 +138,11 @@ final class Recents {
                 try { if (label == null) label = String.valueOf(pm.getActivityInfo(base, 0).loadLabel(pm)); } catch (Throwable x) { label = "TN-HUD"; }
                 it.label = label;
                 Long l = at.get(cls);
-                try { if (ri.topActivity != null && at.containsKey(ri.topActivity.getClassName())) l = Math.max(l == null ? 0 : l, at.get(ri.topActivity.getClassName())); } catch (Throwable x) { Incidents.fail(c, "open apps", x); }
+                try {
+                    if (ri.topActivity != null && at.containsKey(ri.topActivity.getClassName())) l = Math.max(l == null ? 0 : l, at.get(ri.topActivity.getClassName()));
+                } catch (Throwable x) {
+                    Incidents.fail(c, "open apps", x);
+                }
                 it.last = l != null ? l : System.currentTimeMillis() - 86400000L;
                 it.today = today;
                 it.col = Metro.ACCENT;
@@ -218,14 +222,21 @@ final class Recents {
     /** the app that was in front, again, as it was left; one of TN-HUD's own pages by its task, since its name opens the home */
     static void back(Context c, String pkg) {
         if (pkg == null || pkg.isEmpty()) return;
-        if (!pkg.equals(c.getPackageName())) { Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg); if (i != null) Options.go(c, i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED | Intent.FLAG_ACTIVITY_NO_ANIMATION)); return; }
+        if (!pkg.equals(c.getPackageName())) {
+            Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i != null) Options.go(c, i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            return;
+        }
         android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
         for (android.app.ActivityManager.AppTask t : am.getAppTasks()) try {
             android.content.ComponentName b = t.getTaskInfo().baseActivity; if (b == null || b.getClassName().equals(HudLauncher.class.getName())) continue;
             t.moveToFront(); return;
         } catch (RuntimeException e) { Incidents.fail(c, "switcher", e); }
     }
-    private static void launch(Context c, String pkg) { Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg); if (i != null) Options.go(c, i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)); }
+    private static void launch(Context c, String pkg) {
+        Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i != null) Options.go(c, i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+    }
     /** one after another, the first of them last: that one is in front then */
     static void all(Context c0, java.util.List<String> pkgs) {
         final Context c = c0.getApplicationContext(); int n = 0;
@@ -239,9 +250,18 @@ final class Recents {
 
     /** closed for good: its task through Shizuku, else its processes, and off the list until it is opened again */
     static void close(Context c, Item it) {
-        if (it.pkg2 != null) return; if (it.task != null) { try { ((android.app.ActivityManager.AppTask) it.task).finishAndRemoveTask(); } catch (RuntimeException e) { Incidents.fail(c, "switcher", e); } return; }
+        if (it.pkg2 != null) return;
+        if (it.task != null) {
+            try {
+                ((android.app.ActivityManager.AppTask) it.task).finishAndRemoveTask();
+            } catch (RuntimeException e) {
+                Incidents.fail(c, "switcher", e);
+            }
+            return;
+        }
         Integer task = taskOf.get(it.pkg); if (task != null && Priv.ready()) { Priv.runAsync("am stack remove " + task, null); return; }
-        ((android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).killBackgroundProcesses(it.pkg); Prefs.of(c).edit().putLong("swKill_" + it.pkg, System.currentTimeMillis()).apply();
+        ((android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).killBackgroundProcesses(it.pkg);
+        Prefs.of(c).edit().putLong("swKill_" + it.pkg, System.currentTimeMillis()).apply();
     }
 
     /** in a pop-up window: through Shizuku, else by the launch options' windowing mode, else full screen */

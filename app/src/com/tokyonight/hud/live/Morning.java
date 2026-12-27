@@ -4,7 +4,6 @@ import android.content.Context;
 
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Locale;
 
 /**
  * The morning card: once a day, between 05:00 and 11:00, one row with today at a glance (events, when to leave, what to wear, the

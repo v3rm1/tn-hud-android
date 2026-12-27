@@ -67,7 +67,12 @@ final class Vault {
         for (String ln : q.split("\n")) {
             int k = ln.indexOf('\t');
             if (k <= 0) continue;
-            try { out.add(new String[]{ln.substring(0, k), new String(java.util.Base64.getDecoder().decode(ln.substring(k + 1)), "UTF-8")}); } catch (Exception bad) { continue; }         // a damaged line is skipped
+            // a damaged line is skipped
+            try {
+                out.add(new String[]{ln.substring(0, k), new String(java.util.Base64.getDecoder().decode(ln.substring(k + 1)), "UTF-8")});
+            } catch (Exception bad) {
+                continue;
+            }
         }
         return out;
     }
@@ -151,13 +156,13 @@ final class Vault {
         syncAt = System.currentTimeMillis();
         flush(c);
         try { Termux.run(c, "[ -x ~/bin/obsync ] && ~/bin/obsync; cat ~/.obsync/status 2>/dev/null", new Termux.Result() { public void on(String out, String err, int exit, String e) {
-            if (out != null && !out.trim().isEmpty()) { status = out.trim(); statusAt = System.currentTimeMillis(); }
+            if (out != null && !out.trim().isEmpty()) { status = out.trim(); }
             todosAt = 0;
             RulesFile.sync(app);
         } }); } catch (Throwable ex) { Incidents.fail(c, "vault", ex); }
     }
 
-    static volatile String status; static volatile long statusAt;
+    static volatile String status; 
     static volatile String kept;                                  // the last "edited on both" copy obsync kept, from its log
     static volatile ArrayList<String> todos; static volatile long todosAt;
 
@@ -177,7 +182,7 @@ final class Vault {
                     else if (t.contains("conflict kept:")) kept = t;        // "2026-12-11 18:04:00 conflict kept: a (phone ...).md"
                 }
                 todos = L;
-                if (st != null) { status = st; statusAt = System.currentTimeMillis(); }
+                if (st != null) { status = st; }
             } }); } catch (Throwable ex) { Incidents.fail(c, "vault", ex); }
         }
         ArrayList<String> t = todos;

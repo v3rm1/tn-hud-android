@@ -42,7 +42,12 @@ final class Cost {
 
     private static final java.util.HashMap<String, long[]> bits = new java.util.HashMap<String, long[]>();
     /** work too short to count by itself: added up, handed on once it makes a fifth of a second (drawing, on the main thread) */
-    static void bit(Context c, String what, long nanos) { long[] b = bits.get(what); if (b == null) bits.put(what, b = new long[1]); b[0] += nanos; if (b[0] >= 200000000L) { add(c, what, b[0] / 1000000L); b[0] = 0; } }
+    static void bit(Context c, String what, long nanos) {
+        long[] b = bits.get(what);
+        if (b == null) bits.put(what, b = new long[1]);
+        b[0] += nanos;
+        if (b[0] >= 200000000L) { add(c, what, b[0] / 1000000L); b[0] = 0; }
+    }
 
     /** ms of CPU for a feature today (kept in memory, written once a minute) */
     static synchronized void add(Context c, String what, long ms) {

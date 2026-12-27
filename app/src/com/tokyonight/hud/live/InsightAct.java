@@ -114,11 +114,22 @@ public class InsightAct extends Activity {
     // ---- what each page reads (on a worker thread)
     Object load(int k) {
         try {
-            if (k == 1) { Privacy.readAt = 0; ArrayList<Privacy.Access> a = Privacy.accesses(this); for (int i = 0; i < 40 && Privacy.readAt > 0 && Privacy.last == a; i++) Thread.sleep(150); return new Object[]{Privacy.last, Privacy.unused(this), Privacy.night(this)}; }
+            if (k == 1) {
+                Privacy.readAt = 0;
+                ArrayList<Privacy.Access> a = Privacy.accesses(this);
+                for (int i = 0; i < 40 && Privacy.readAt > 0 && Privacy.last == a; i++) Thread.sleep(150);
+                return new Object[]{Privacy.last, Privacy.unused(this), Privacy.night(this)};
+            }
             if (k == 2) return Spots.byPlace(this);
             if (k == 5) return Report.week(this);
             if (k == 0) return Cost.share(this);                       // TN-HUD's own drain, to scale each feature's share
-            if (k == 3) { Care.updatesAt = 0; Care.updates(this); Thread.sleep(800); return new Object[]{Care.updates, Care.bulky(), Care.dupLast, Care.screenshots(this), Cost.share(this)}; }   // duplicates: the last check, a new one behind
+            // duplicates: the last check, a new one behind
+            if (k == 3) {
+                Care.updatesAt = 0;
+                Care.updates(this);
+                Thread.sleep(800);
+                return new Object[]{Care.updates, Care.bulky(), Care.dupLast, Care.screenshots(this), Cost.share(this)};
+            }
         } catch (Throwable ignored) { }
         return null;
     }
@@ -170,7 +181,13 @@ public class InsightAct extends Activity {
                 row(u.label, ps.toString().toUpperCase(Locale.ROOT));
                 if (Priv.ready()) col.addView(button("Revoke " + ps, new View.OnClickListener() { public void onClick(final View v) {
                     new Glass(InsightAct.this, true, null).message("Revoke for " + u.label, "Takes back " + ps + ". " + u.label + " asks again the next time it needs it.", new String[]{"Cancel", "Revoke"}, new Glass.Pick() { public void on(int w) {
-                        if (w == 1) Privacy.revoke(u, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { ((TextView) v).setText(Calm.say("REVOKED")); v.setEnabled(false); } }); } });
+                        if (w == 1) Privacy.revoke(u, new Runnable() {
+                            public void run() {
+                                runOnUiThread(new Runnable() {
+                                    public void run() { ((TextView) v).setText(Calm.say("REVOKED")); v.setEnabled(false); }
+                                });
+                            }
+                        });
                     } }).show();
                 } }));
             }
@@ -228,7 +245,11 @@ public class InsightAct extends Activity {
             ArrayList<String[]> cs = Cost.today(this);
             if (!cs.isEmpty()) { head("Work per feature today"); note("CPU time of TN-HUD's own tasks today (the minute tasks and composing now)."); for (String[] x : cs) row(x[0], x[1] + " MS"); }
             ArrayList<String[]> nb = Cost.netToday(this);
-            if (!nb.isEmpty()) { head("Downloads per feature today"); note("What each part of TN-HUD downloaded today, named by the code that asked."); for (String[] x : nb) row(x[0], Care.size(Long.parseLong(x[1]))); }
+            if (!nb.isEmpty()) {
+                head("Downloads per feature today");
+                note("What each part of TN-HUD downloaded today, named by the code that asked.");
+                for (String[] x : nb) row(x[0], Care.size(Long.parseLong(x[1])));
+            }
             head("Updated today");
             ArrayList<Care.Update> up = o == null ? new ArrayList<Care.Update>() : (ArrayList<Care.Update>) o[0];
             if (up.isEmpty()) note("No app updates in the last 24 h.");
@@ -241,8 +262,14 @@ public class InsightAct extends Activity {
             if (!bulk.isEmpty()) deleteButton("Delete these " + bulk.size() + " (" + Care.size(tot) + ")", bulk);
             ArrayList<ArrayList<Care.Item>> dup = o == null || o[2] == null ? null : (ArrayList<ArrayList<Care.Item>>) o[2];
             head("Near-duplicate photos");
-            Care.duplicatesSoon(this, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { if (page == 3) show(3); } }); } });   // the page fills in when the check is done
-            if (dup == null) { note(Care.dupBusy ? "Checking the last 3,000 photos for look-alikes\u2026 (the first time takes a while; after that only new photos are read)" : "Not checked yet."); dup = new ArrayList<ArrayList<Care.Item>>(); }
+            // the page fills in when the check is done
+            Care.duplicatesSoon(this, new Runnable() {
+                public void run() { runOnUiThread(new Runnable() { public void run() { if (page == 3) show(3); } }); }
+            });
+            if (dup == null) {
+                note(Care.dupBusy ? "Checking the last 3,000 photos for look-alikes\u2026 (the first time takes a while; after that only new photos are read)" : "Not checked yet.");
+                dup = new ArrayList<ArrayList<Care.Item>>();
+            }
             final ArrayList<Care.Item> extra = new ArrayList<Care.Item>(); long db = 0;
             for (ArrayList<Care.Item> g : dup) for (int i = 1; i < g.size(); i++) { extra.add(g.get(i)); db += g.get(i).bytes; }
             if (dup.isEmpty() && o != null && o[2] != null) note("None found among the last 3,000 photos.");
@@ -252,7 +279,11 @@ public class InsightAct extends Activity {
             if (sh == null || sh.byApp.isEmpty()) note("No screenshots.");
             else {
                 ArrayList<java.util.Map.Entry<String, ArrayList<Care.Item>>> L = new ArrayList<java.util.Map.Entry<String, ArrayList<Care.Item>>>(sh.byApp.entrySet());
-                java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, ArrayList<Care.Item>>>() { public int compare(java.util.Map.Entry<String, ArrayList<Care.Item>> a, java.util.Map.Entry<String, ArrayList<Care.Item>> b) { return b.getValue().size() - a.getValue().size(); } });
+                java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, ArrayList<Care.Item>>>() {
+                    public int compare(java.util.Map.Entry<String, ArrayList<Care.Item>> a, java.util.Map.Entry<String, ArrayList<Care.Item>> b) {
+                        return b.getValue().size() - a.getValue().size();
+                    }
+                });
                 for (int i = 0; i < Math.min(12, L.size()); i++) row(L.get(i).getKey(), L.get(i).getValue().size() + "");
                 if (!sh.tickets.isEmpty()) row("Tickets and passes (kept)", sh.tickets.size() + "");
                 if (!sh.old.isEmpty()) deleteButton("Delete " + sh.old.size() + " older than 60 days (" + Care.size(sh.oldBytes) + ")", sh.old);
@@ -262,7 +293,10 @@ public class InsightAct extends Activity {
             note("The screen on for one app, then off again within 90 seconds.");
             Life.Loops lp = Life.loops(this);
             if (lp == null || lp.today.isEmpty()) note("None yet today.");
-            else for (java.util.Map.Entry<String, Integer> e : lp.today.entrySet()) { Float u = lp.usual.get(e.getKey()); row(Privacy.label(this, e.getKey()), e.getValue() + "×" + (u != null ? String.format(Locale.US, " · USUALLY %.0f", u) : "")); }
+            else for (java.util.Map.Entry<String, Integer> e : lp.today.entrySet()) {
+                Float u = lp.usual.get(e.getKey());
+                row(Privacy.label(this, e.getKey()), e.getValue() + "×" + (u != null ? String.format(Locale.US, " · USUALLY %.0f", u) : ""));
+            }
             head("Focus");
             long[] fw = Life.nextFocus(this);
             if (fw == null) note("Still learning when you get long stretches without interruptions.");
@@ -283,7 +317,10 @@ public class InsightAct extends Activity {
         if (cs.isEmpty()) return;
         head("Features and what they cost");
         float mah = Float.NaN;
-        if (share != null) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9.]+) mAh").matcher(share); if (m.find()) try { mah = Float.parseFloat(m.group(1)); } catch (NumberFormatException ignored) { } }
+        if (share != null) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9.]+) mAh").matcher(share);
+            if (m.find()) try { mah = Float.parseFloat(m.group(1)); } catch (NumberFormatException ignored) { }
+        }
         long tot = 0; for (String[] x : cs) tot += Long.parseLong(x[1]);
         note("CPU time of each of TN-HUD's own tasks today" + (Float.isNaN(mah) ? "" : ", and its share of TN-HUD's " + String.format(Locale.US, "%.1f mAh", mah) + " since the last charge") + ". Switch off what you don't use.");
         final android.content.SharedPreferences sp = Prefs.of(this);
@@ -339,7 +376,11 @@ public class InsightAct extends Activity {
             note((String) r[1]);
             if (!ok && r[3] != null) {
                 final android.content.Intent i = (android.content.Intent) r[3];
-                col.addView(button("Set up " + r[0], new View.OnClickListener() { public void onClick(View v) { try { startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable t) { } } }));
+                col.addView(button("Set up " + r[0], new View.OnClickListener() {
+                    public void onClick(View v) {
+                        try { startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable t) { }
+                    }
+                }));
             }
         }
     }
@@ -349,7 +390,10 @@ public class InsightAct extends Activity {
     android.content.Intent app() { return new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())); }
 
     boolean usage() {
-        try { android.app.AppOpsManager ao = (android.app.AppOpsManager) getSystemService(APP_OPS_SERVICE); return ao.checkOpNoThrow("android:get_usage_stats", android.os.Process.myUid(), getPackageName()) == android.app.AppOpsManager.MODE_ALLOWED; }
+        try {
+            android.app.AppOpsManager ao = (android.app.AppOpsManager) getSystemService(APP_OPS_SERVICE);
+            return ao.checkOpNoThrow("android:get_usage_stats", android.os.Process.myUid(), getPackageName()) == android.app.AppOpsManager.MODE_ALLOWED;
+        }
         catch (Throwable t) { return false; }
     }
 

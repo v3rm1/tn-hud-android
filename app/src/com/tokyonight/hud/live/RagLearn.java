@@ -60,7 +60,12 @@ final class RagLearn {
                 if (m == null) { if (exp.size() >= MAX_EXP_TERMS) continue; m = new LinkedHashMap<String, Float>(); exp.put(t, m); }
                 Float o = m.get(x);
                 m.put(x, Math.min(1f, (o == null ? 0f : o) + 0.2f));
-                while (m.size() > EXP_PER) { String drop = null; float lo = 9; for (Map.Entry<String, Float> q : m.entrySet()) if (q.getValue() < lo) { lo = q.getValue(); drop = q.getKey(); } m.remove(drop); }
+                while (m.size() > EXP_PER) {
+                    String drop = null;
+                    float lo = 9;
+                    for (Map.Entry<String, Float> q : m.entrySet()) if (q.getValue() < lo) { lo = q.getValue(); drop = q.getKey(); }
+                    m.remove(drop);
+                }
             }
         }
         bar = clamp(bar + (right ? -0.015f : 0.04f), 0.18f, 0.6f);
@@ -76,7 +81,11 @@ final class RagLearn {
         }
         for (java.util.Iterator<Map.Entry<String, LinkedHashMap<String, Float>>> it = exp.entrySet().iterator(); it.hasNext(); ) {
             LinkedHashMap<String, Float> m = it.next().getValue();
-            if (exp.size() > MAX_EXP_TERMS / 2) for (java.util.Iterator<Map.Entry<String, Float>> j = m.entrySet().iterator(); j.hasNext(); ) { Map.Entry<String, Float> e = j.next(); e.setValue(e.getValue() * 0.95f); if (e.getValue() < 0.15f) j.remove(); }
+            if (exp.size() > MAX_EXP_TERMS / 2) for (java.util.Iterator<Map.Entry<String, Float>> j = m.entrySet().iterator(); j.hasNext(); ) {
+                Map.Entry<String, Float> e = j.next();
+                e.setValue(e.getValue() * 0.95f);
+                if (e.getValue() < 0.15f) j.remove();
+            }
             if (m.isEmpty()) it.remove();
         }
     }
@@ -122,7 +131,11 @@ final class RagLearn {
                 if (f[0].equals("c") && f.length >= 4) { L.bar = clamp(Float.parseFloat(f[1]), 0.18f, 0.6f); L.rankSum = Integer.parseInt(f[2]); L.rankN = Integer.parseInt(f[3]); }
                 else if (f[0].equals("w") && f.length >= 3) L.w.put(f[1], clamp(Float.parseFloat(f[2]), 0.4f, 2f));
                 else if (f[0].equals("a") && f.length >= 4) L.aff.put(f[1] + "\t" + f[2], Float.parseFloat(f[3]));
-                else if (f[0].equals("e") && f.length >= 4) { LinkedHashMap<String, Float> m = L.exp.get(f[1]); if (m == null) { m = new LinkedHashMap<String, Float>(); L.exp.put(f[1], m); } m.put(f[2], Float.parseFloat(f[3])); }
+                else if (f[0].equals("e") && f.length >= 4) {
+                    LinkedHashMap<String, Float> m = L.exp.get(f[1]);
+                    if (m == null) { m = new LinkedHashMap<String, Float>(); L.exp.put(f[1], m); }
+                    m.put(f[2], Float.parseFloat(f[3]));
+                }
                 else if (f[0].equals("u") && f.length >= 5) L.use.put(f[1], new int[]{Integer.parseInt(f[2]), Integer.parseInt(f[3]), Integer.parseInt(f[4])});
             } catch (RuntimeException ignored) { }
         }

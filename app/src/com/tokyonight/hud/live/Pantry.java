@@ -64,7 +64,10 @@ final class Pantry {
 
     static void save(Context c, ArrayList<String[]> L) {
         StringBuilder b = new StringBuilder();
-        for (int i = Math.max(0, L.size() - 150); i < L.size(); i++) { String[] f = L.get(i); b.append(f[0]).append('\t').append(f[1]).append('\t').append(f[2]).append('\t').append(f[3]).append('\n'); }
+        for (int i = Math.max(0, L.size() - 150); i < L.size(); i++) {
+            String[] f = L.get(i);
+            b.append(f[0]).append('\t').append(f[1]).append('\t').append(f[2]).append('\t').append(f[3]).append('\n');
+        }
         sp(c).edit().putString("pnItems", b.toString()).apply();
     }
 
@@ -139,7 +142,12 @@ final class Pantry {
 
     static HashMap<String, double[]> parseOrder(String s) {
         HashMap<String, double[]> m = new HashMap<String, double[]>();
-        for (String ln : s.split("\n")) { String[] f = ln.split("\t"); if (f.length >= 3) try { m.put(f[0], new double[]{Double.parseDouble(f[1]), Double.parseDouble(f[2])}); } catch (NumberFormatException ignored) { } }
+        for (String ln : s.split("\n")) {
+            String[] f = ln.split("\t");
+            if (f.length >= 3) try {
+                m.put(f[0], new double[]{Double.parseDouble(f[1]), Double.parseDouble(f[2])});
+            } catch (NumberFormatException ignored) { }
+        }
         return m;
     }
 

@@ -45,7 +45,15 @@ final class KeyLib {
                 for (String ln; (ln = r.readLine()) != null; ) {
                     String[] p = ln.split("\t");
                     if (p.length < 5) continue;
-                    try { E e = new E(); e.id = Long.parseLong(p[0]); e.tonic = Integer.parseInt(p[1]); e.major = p[2].equals("1"); e.bpm = Double.parseDouble(p[3]); e.conf = Double.parseDouble(p[4]); db.put(e.id, e); } catch (NumberFormatException ignored) { }
+                    try {
+                        E e = new E();
+                        e.id = Long.parseLong(p[0]);
+                        e.tonic = Integer.parseInt(p[1]);
+                        e.major = p[2].equals("1");
+                        e.bpm = Double.parseDouble(p[3]);
+                        e.conf = Double.parseDouble(p[4]);
+                        db.put(e.id, e);
+                    } catch (NumberFormatException ignored) { }
                 }
             } finally { r.close(); }
         } catch (Throwable ignored) { }
@@ -69,7 +77,11 @@ final class KeyLib {
         try {
             ex.setDataSource(c, uri, null);
             int ti = -1; MediaFormat fmt = null;
-            for (int i = 0; i < ex.getTrackCount(); i++) { MediaFormat f = ex.getTrackFormat(i); String m = f.getString(MediaFormat.KEY_MIME); if (m != null && m.startsWith("audio/")) { ti = i; fmt = f; break; } }
+            for (int i = 0; i < ex.getTrackCount(); i++) {
+                MediaFormat f = ex.getTrackFormat(i);
+                String m = f.getString(MediaFormat.KEY_MIME);
+                if (m != null && m.startsWith("audio/")) { ti = i; fmt = f; break; }
+            }
             if (ti < 0) return null;
             ex.selectTrack(ti);
             ex.seekTo(startMs * 1000L, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
@@ -260,7 +272,10 @@ final class KeyLib {
         String n = need(c); if (n != null) return n;
         long now = System.currentTimeMillis(), end = 0;
         for (String[] f : Kitchen.cues(c)) {
-            try { long at = Long.parseLong(f[1]); if (at > now + 5 * 60000L && at < now + 4 * 3600000L && (f[2].equals("timer") || f[2].equals("step"))) end = Math.max(end, at); } catch (NumberFormatException ignored) { }
+            try {
+                long at = Long.parseLong(f[1]);
+                if (at > now + 5 * 60000L && at < now + 4 * 3600000L && (f[2].equals("timer") || f[2].equals("step"))) end = Math.max(end, at);
+            } catch (NumberFormatException ignored) { }
         }
         if (end == 0) return "No kitchen timer or dinner step is running (five minutes or more ahead). Start a timer or the dinner countdown first.";
         java.util.HashMap<Long, MusicLib.Track> byId = new java.util.HashMap<Long, MusicLib.Track>();
@@ -285,7 +300,10 @@ final class KeyLib {
         ArrayList<Setlist.Item> ord = Setlist.chain(pool, start, n);
         ArrayList<MusicLib.Track> q = tracksOf(ord, byId);
         StringBuilder b = new StringBuilder("Setlist of " + q.size() + ", " + minutes(q) + " min, from " + (now0 != null && start >= 0 && pool.get(start).id == now0.id ? "the track playing" : "a random start") + ":");
-        for (int i = 0; i < q.size() && i < 4; i++) { E e = db.get(q.get(i).id); b.append("\n").append(i + 1).append(". ").append(q.get(i).artist).append(" \u2013 ").append(q.get(i).title).append(" (").append(label(e)).append(")"); }
+        for (int i = 0; i < q.size() && i < 4; i++) {
+            E e = db.get(q.get(i).id);
+            b.append("\n").append(i + 1).append(". ").append(q.get(i).artist).append(" \u2013 ").append(q.get(i).title).append(" (").append(label(e)).append(")");
+        }
         if (q.size() > 4) b.append("\n\u2026");
         return b + publish(c, "Setlist " + new java.text.SimpleDateFormat("d MMM", Locale.UK).format(new java.util.Date()), q);
     }

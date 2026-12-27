@@ -74,7 +74,13 @@ final class Money {
             }
         } catch (Throwable ignored) { return; }
         if (add.length() == 0) return;
-        try { java.io.FileOutputStream o = new java.io.FileOutputStream(new File(c.getFilesDir(), "money.txt"), true); o.write(add.toString().getBytes("UTF-8")); o.close(); } catch (Throwable e) { Incidents.fail(c, "Money write", e); }
+        try {
+            java.io.FileOutputStream o = new java.io.FileOutputStream(new File(c.getFilesDir(), "money.txt"), true);
+            o.write(add.toString().getBytes("UTF-8"));
+            o.close();
+        } catch (Throwable e) {
+            Incidents.fail(c, "Money write", e);
+        }
         String sn = seenNew.toString();
         if (sn.length() > 3000) sn = sn.substring(sn.length() - 3000);
         p.edit().putString("mnSeen", sn).apply();
@@ -123,7 +129,11 @@ final class Money {
         float t = 0; HashMap<String, Float> by = new HashMap<String, Float>();
         for (Pay p : week(c)) { t += p.eur; by.put(p.cat, (by.containsKey(p.cat) ? by.get(p.cat) : 0f) + p.eur); }
         ArrayList<java.util.Map.Entry<String, Float>> E = new ArrayList<java.util.Map.Entry<String, Float>>(by.entrySet());
-        java.util.Collections.sort(E, new java.util.Comparator<java.util.Map.Entry<String, Float>>() { public int compare(java.util.Map.Entry<String, Float> a, java.util.Map.Entry<String, Float> b) { return Float.compare(b.getValue(), a.getValue()); } });
+        java.util.Collections.sort(E, new java.util.Comparator<java.util.Map.Entry<String, Float>>() {
+            public int compare(java.util.Map.Entry<String, Float> a, java.util.Map.Entry<String, Float> b) {
+                return Float.compare(b.getValue(), a.getValue());
+            }
+        });
         ArrayList<String> cats = new ArrayList<String>();
         for (java.util.Map.Entry<String, Float> e : E) cats.add(e.getKey() + " " + eur(e.getValue()));
         return new Object[]{t, cats};

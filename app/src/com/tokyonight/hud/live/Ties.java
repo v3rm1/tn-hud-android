@@ -152,7 +152,8 @@ final class Ties {
                 js = SetWallpaper.get(new java.net.URL(String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&daily=temperature_2m_max,precipitation_sum&past_days=60&forecast_days=1&timezone=auto", home[0], home[1])));
                 Cache.put(c, "tieWx", today, js.replace('\n', ' '), 1);
             }
-            org.json.JSONObject d = new org.json.JSONObject(js).getJSONObject("daily"); org.json.JSONArray a = d.getJSONArray("time"), hi = d.getJSONArray("temperature_2m_max"), mm = d.getJSONArray("precipitation_sum");
+            org.json.JSONObject d = new org.json.JSONObject(js).getJSONObject("daily");
+            org.json.JSONArray a = d.getJSONArray("time"), hi = d.getJSONArray("temperature_2m_max"), mm = d.getJSONArray("precipitation_sum");
             java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
             for (int i = 0; i < a.length(); i++) if (!hi.isNull(i) && !mm.isNull(i)) m.put(Days.day(f.parse(a.getString(i)).getTime() + 12 * 3600000L), new double[]{hi.getDouble(i), mm.getDouble(i)});
         } catch (Exception e) { android.util.Log.i("TN-HUD", "ties, weather: " + e); }   // without the weather, then

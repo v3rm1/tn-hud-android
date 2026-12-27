@@ -92,11 +92,20 @@ public class TnKeyboard extends InputMethodService {
     }
 
     static final HashMap<String, String> PL = new HashMap<String, String>();
-    static { PL.put("a", "\u0105"); PL.put("c", "\u0107"); PL.put("e", "\u0119"); PL.put("l", "\u0142"); PL.put("n", "\u0144"); PL.put("o", "\u00f3"); PL.put("s", "\u015b"); PL.put("z", "\u017a\u017c"); }
+    static {
+        PL.put("a", "\u0105");
+        PL.put("c", "\u0107");
+        PL.put("e", "\u0119");
+        PL.put("l", "\u0142");
+        PL.put("n", "\u0144");
+        PL.put("o", "\u00f3");
+        PL.put("s", "\u015b");
+        PL.put("z", "\u017a\u017c");
+    }
 
     SharedPreferences sp;
     final KbVoice voice = new KbVoice();
-    KbView kb; LinearLayout strip; HorizontalScrollView stripScroll; LinearLayout stripBox;
+    KbView kb; HorizontalScrollView stripScroll; LinearLayout stripBox;
     final Handler h = new Handler(Looper.getMainLooper());
     EditorInfo info; boolean password, noLearn, numeric, email;
     int layer;                       // 0 letters, 1 symbols, 2 more symbols, 3 number pad
@@ -122,7 +131,9 @@ public class TnKeyboard extends InputMethodService {
     /** makes TN-HUD's keyboard the one in use, or Gboard again (Shizuku); the answer in words. Blocking. */
     static String use(Context c, boolean tnhud) {
         if (!Priv.ready()) {
-            try { c.startActivity(new android.content.Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
+            try {
+                c.startActivity(new android.content.Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable ignored) { }
             return "Shizuku isn't running, so Android's keyboard settings are open: turn TN-HUD keyboard on and pick it.";
         }
         String id = tnhud ? ID : GBOARD;
@@ -143,7 +154,10 @@ public class TnKeyboard extends InputMethodService {
         lang = Math.max(0, Math.min(2, sp.getInt("kbLang", 0))); german = lang == 1;
         guard();
         loadWords();
-        Bg.thread(new Runnable() { public void run() { for (int k = 0; k < 3; k++) Dict.of(TnKeyboard.this, k); seedNames(TnKeyboard.this); } }, "tnhud-kb-dict").start();   // the three word lists, read once, off the main thread
+        // the three word lists, read once, off the main thread
+        Bg.thread(new Runnable() {
+            public void run() { for (int k = 0; k < 3; k++) Dict.of(TnKeyboard.this, k); seedNames(TnKeyboard.this); }
+        }, "tnhud-kb-dict").start();
     }
 
     /** a keyboard that comes up three times within a minute is crashing: Gboard goes back (Shizuku), once */
@@ -176,7 +190,11 @@ public class TnKeyboard extends InputMethodService {
     static synchronized void saveWords(Context c) {
         if (words.size() > 4000) {                                      // the rare ones go
             ArrayList<java.util.Map.Entry<String, Integer>> L = new ArrayList<java.util.Map.Entry<String, Integer>>(words.entrySet());
-            java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, Integer>>() { public int compare(java.util.Map.Entry<String, Integer> a, java.util.Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); } });
+            java.util.Collections.sort(L, new java.util.Comparator<java.util.Map.Entry<String, Integer>>() {
+                public int compare(java.util.Map.Entry<String, Integer> a, java.util.Map.Entry<String, Integer> b) {
+                    return b.getValue() - a.getValue();
+                }
+            });
             words.clear();
             for (int i = 0; i < 3000 && i < L.size(); i++) words.put(L.get(i).getKey(), L.get(i).getValue());
         }
@@ -278,20 +296,6 @@ public class TnKeyboard extends InputMethodService {
             }
         }
         return best;
-    }
-
-    /** up to three of your own words that start with what is typed, the commonest first */
-    ArrayList<String> candidates(String prefix) {
-        ArrayList<String> out = new ArrayList<String>();
-        if (prefix.length() < 1 || noLearn || password) return out;
-        final String p = prefix.toLowerCase(Locale.getDefault());
-        final HashMap<String, Integer> m;
-        synchronized (TnKeyboard.class) { loadRejects(this); m = new HashMap<String, Integer>(words(this)); }
-        ArrayList<String> L = new ArrayList<String>();
-        for (String w : m.keySet()) if (w.startsWith(p) && !w.equals(p) && m.get(w) >= 1 && !suppressed.contains(w)) L.add(w);
-        java.util.Collections.sort(L, new java.util.Comparator<String>() { public int compare(String a, String b) { return m.get(b) - m.get(a); } });
-        for (String w : L) { if (out.size() >= 3) break; out.add(w); }
-        return out;
     }
 
     static String cased(String w, String typed) { return Dict.cased(w, typed); }
@@ -412,7 +416,10 @@ public class TnKeyboard extends InputMethodService {
             java.util.HashSet<String> names = new java.util.HashSet<String>();
             try {
                 q = c.getContentResolver().query(android.provider.ContactsContract.Data.CONTENT_URI, new String[]{"data2", "data3"}, "mimetype=?", new String[]{"vnd.android.cursor.item/name"}, null);
-                while (q != null && q.moveToNext() && names.size() < 1500) for (int i = 0; i < 2; i++) { String n = q.getString(i); if (n != null && n.trim().length() >= 2 && n.trim().matches("\\p{L}[\\p{L}'\u2019-]*")) names.add(n.trim()); }
+                while (q != null && q.moveToNext() && names.size() < 1500) for (int i = 0; i < 2; i++) {
+                    String n = q.getString(i);
+                    if (n != null && n.trim().length() >= 2 && n.trim().matches("\\p{L}[\\p{L}'\u2019-]*")) names.add(n.trim());
+                }
             } finally { if (q != null) q.close(); }
             synchronized (TnKeyboard.class) {
                 loadBi(c); words(c);
@@ -421,8 +428,6 @@ public class TnKeyboard extends InputMethodService {
             }
         } catch (Throwable ignored) { }
     }
-
-    static String lastWord(String t) { return Dict.lastWord(t); }
 
     /** up to three likely next words after the text before the cursor: what followed its last two words, then its last one, then (at the start of a sentence) what you open sentences with */
     ArrayList<String> nextWords(String line) {
@@ -674,7 +679,9 @@ public class TnKeyboard extends InputMethodService {
 
     TextView chipView(String text, int col, final Runnable tap, final Runnable hold) {
         TextView t = new TextView(this);
-        if (hold != null) t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); hold.run(); return true; } });
+        if (hold != null) t.setOnLongClickListener(new View.OnLongClickListener() {
+            public boolean onLongClick(View v) { v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); hold.run(); return true; }
+        });
         int c0 = SubAppChrome.nightTint(this, col);
         t.setText(text); t.setTextColor(c0); t.setTypeface(MetroShade.code(this)); t.setTextSize(12f);
         t.setPadding(Math.round(10 * dp), Math.round(5 * dp), Math.round(10 * dp), Math.round(5 * dp));
@@ -795,7 +802,9 @@ public class TnKeyboard extends InputMethodService {
             refreshStrip();
         } }));
         if (w.isEmpty() && (line.endsWith(" ") || line.isEmpty()) && !numeric && !password) {                // a word is done (or a sentence is starting): the words that came next before, then the model's
-            for (final String nx : nextWords(line)) stripBox.addView(chipView(nx, Metro.TEXT, new Runnable() { public void run() { String[] cx = KbPredict.context(line); learnPair(cx[0], cx[1], nx); insert(nx + " "); } }));
+            for (final String nx : nextWords(line)) stripBox.addView(chipView(nx, Metro.TEXT, new Runnable() {
+                public void run() { String[] cx = KbPredict.context(line); learnPair(cx[0], cx[1], nx); insert(nx + " "); }
+            }));
             if (modelFor.equals(line)) for (final String mw : modelChips) stripBox.addView(chipView("\u203a " + mw, Metro.ACCENT, new Runnable() { public void run() { insert(mw + " "); } }));
         }
         if (System.currentTimeMillis() - rewriteAt < 20000L && !rewriteUndo.isEmpty()) {
@@ -807,15 +816,25 @@ public class TnKeyboard extends InputMethodService {
                     final String pkg0 = info == null ? null : info.packageName;
                     final ArrayList<String[]> facts = KbFacts.get(this, pkg0);
                     for (final String[] fx : facts) stripBox.addView(chipView(KbFacts.clean(fx[1], 34), HomeData.GREEN, new Runnable() { public void run() { insert(fx[1]); } }));
-                    if (!facts.isEmpty() && Ask.on(this)) stripBox.addView(chipView("DRAFT \u203a", Metro.ACCENT, new Runnable() { public void run() { draft(KbFacts.question(KbFacts.lastMessage(pkg0)), facts); } }));
+                    if (!facts.isEmpty() && Ask.on(this)) stripBox.addView(chipView("DRAFT \u203a", Metro.ACCENT, new Runnable() {
+                        public void run() { draft(KbFacts.question(KbFacts.lastMessage(pkg0)), facts); }
+                    }));
                 }
                 for (final String r : smartReplies()) stripBox.addView(chipView(r, Metro.TEXT, new Runnable() { public void run() { insert(r); } }));
                 for (final String[] x : KbContext.ctx) stripBox.addView(chipView(x[0], Metro.SUB, new Runnable() { public void run() { insert(x[1]); } }));
-                stripBox.addView(chipView("DATE", Metro.DIM, new Runnable() { public void run() { insert(new java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(new java.util.Date())); } }));
-                stripBox.addView(chipView("TIME", Metro.DIM, new Runnable() { public void run() { insert(new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date())); } }));
+                stripBox.addView(chipView("DATE", Metro.DIM, new Runnable() {
+                    public void run() { insert(new java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(new java.util.Date())); }
+                }));
+                stripBox.addView(chipView("TIME", Metro.DIM, new Runnable() {
+                    public void run() { insert(new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(new java.util.Date())); }
+                }));
             } else if (Ask.on(this) && ic != null && !termux) {
                 CharSequence b = ic.getTextBeforeCursor(60, 0);
-                if (b != null && b.toString().trim().length() >= 12) stripBox.addView(chipView("ASK \u203a rewrite", Metro.ACCENT, new Runnable() { public void run() { rewrite(ASK_REWRITE); } }, new Runnable() { public void run() { askMenu(); } }));
+                if (b != null && b.toString().trim().length() >= 12) stripBox.addView(chipView("ASK \u203a rewrite", Metro.ACCENT, new Runnable() {
+                    public void run() { rewrite(ASK_REWRITE); }
+                }, new Runnable() {
+                    public void run() { askMenu(); }
+                }));
             }
         }
         if (!password && !numeric) {
@@ -864,7 +883,9 @@ public class TnKeyboard extends InputMethodService {
         View anchor = stripBox.getChildAt(stripBox.getChildCount() - 1);
         android.widget.PopupMenu m = new android.widget.PopupMenu(this, anchor);
         for (int i = 0; i < ASK_MENU.length; i++) m.getMenu().add(0, i, i, ASK_MENU[i][0]);
-        m.setOnMenuItemClickListener(new android.widget.PopupMenu.OnMenuItemClickListener() { public boolean onMenuItemClick(android.view.MenuItem it) { rewrite(ASK_MENU[it.getItemId()][1]); return true; } });
+        m.setOnMenuItemClickListener(new android.widget.PopupMenu.OnMenuItemClickListener() {
+            public boolean onMenuItemClick(android.view.MenuItem it) { rewrite(ASK_MENU[it.getItemId()][1]); return true; }
+        });
         try { m.show(); } catch (Throwable ignored) { }
     }
 
@@ -971,8 +992,12 @@ public class TnKeyboard extends InputMethodService {
         stripBox.addView(chipView("SHORTER", Metro.ACCENT, new Runnable() { public void run() { rewrite(ASK_MENU[4][1]); } }));
         stripBox.addView(chipView("POLITE", Metro.ACCENT, new Runnable() { public void run() { rewrite(ASK_MENU[5][1]); } }));
         stripBox.addView(chipView("FIX", Metro.ACCENT, new Runnable() { public void run() { rewrite(ASK_MENU[3][1]); } }));
-        stripBox.addView(chipView(other.substring(0, 2).toUpperCase(Locale.ROOT) + " \u203a", Metro.ACCENT, new Runnable() { public void run() { rewrite("Translate the user's text to " + other + ", keeping the tone."); } }));
-        if (sel.length() > 200) stripBox.addView(chipView("SUMMARISE", Metro.ACCENT, new Runnable() { public void run() { rewrite("Summarise the user's text in one or two short sentences, in the same language."); } }));
+        stripBox.addView(chipView(other.substring(0, 2).toUpperCase(Locale.ROOT) + " \u203a", Metro.ACCENT, new Runnable() {
+            public void run() { rewrite("Translate the user's text to " + other + ", keeping the tone."); }
+        }));
+        if (sel.length() > 200) stripBox.addView(chipView("SUMMARISE", Metro.ACCENT, new Runnable() {
+            public void run() { rewrite("Summarise the user's text in one or two short sentences, in the same language."); }
+        }));
         return true;
     }
 
@@ -1032,7 +1057,9 @@ public class TnKeyboard extends InputMethodService {
     }
 
     /** prose fields only: not a password, address, number or Termux field, and the setting is on (kbPunct, on by default) */
-    boolean prose() { return sp.getBoolean("kbPunct", true) && !password && !email && !numeric && !termux && info != null && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT; }
+    boolean prose() {
+        return sp.getBoolean("kbPunct", true) && !password && !email && !numeric && !termux && info != null && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT;
+    }
 
     /** the finished word as a contraction ("dont" to "don't", "i" to "I") or, in German, with its umlauts ("koennen" to "können"); backspace right after puts back what was typed */
     void fixWord() {
@@ -1059,7 +1086,6 @@ public class TnKeyboard extends InputMethodService {
         ctrl = false; alt = false;
         if (kb != null) kb.invalidate();
     }
-
 
     /** word-by-word selection (Ctrl+Shift+Left/Right) for backspace swipe-delete */
     void sendWordSelect(int code) {
@@ -1149,7 +1175,9 @@ public class TnKeyboard extends InputMethodService {
                 for (String[] x : t) { Key k = new Key(x[0], "", SEND, 1.2f); k.code = Integer.parseInt(x[1]); k.small = true; tr.add(k); }
                 Key c1 = new Key("ctrl", "ctrl", MOD, 1.2f); c1.small = true; tr.add(c1);
                 Key a1 = new Key("alt", "alt", MOD, 1.2f); a1.small = true; tr.add(a1);
-                String[][] ar = {{"\u2190", "" + KeyEvent.KEYCODE_DPAD_LEFT}, {"\u2193", "" + KeyEvent.KEYCODE_DPAD_DOWN}, {"\u2191", "" + KeyEvent.KEYCODE_DPAD_UP}, {"\u2192", "" + KeyEvent.KEYCODE_DPAD_RIGHT}};
+                String[][] ar = {
+                    {"\u2190", "" + KeyEvent.KEYCODE_DPAD_LEFT}, {"\u2193", "" + KeyEvent.KEYCODE_DPAD_DOWN}, {"\u2191", "" + KeyEvent.KEYCODE_DPAD_UP}, {"\u2192", "" + KeyEvent.KEYCODE_DPAD_RIGHT}
+                };
                 for (String[] x : ar) { Key k = new Key(x[0], "", SEND, 1f); k.code = Integer.parseInt(x[1]); k.small = true; tr.add(k); }
                 for (Key k : chars("|~/-", 1)) { k.small = true; k.alt = ""; tr.add(k); }
                 rows.add(tr);
@@ -1277,7 +1305,12 @@ public class TnKeyboard extends InputMethodService {
                 c.drawText(L.get(i), cx, cy + ep.getTextSize() * 0.35f, ep);
             }
             c.restore();
-            if (maxS > 0) { p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, 0x60)); float th = Math.max(12 * dp, gh * gh / content), ty = top + (gh - th) * (escroll / maxS); c.drawRect(getWidth() - 3 * dp, ty, getWidth() - dp, ty + th, p); }
+            if (maxS > 0) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(HomeTimeline.withA(Metro.ACCENT, 0x60));
+                float th = Math.max(12 * dp, gh * gh / content), ty = top + (gh - th) * (escroll / maxS);
+                c.drawRect(getWidth() - 3 * dp, ty, getWidth() - dp, ty + th, p);
+            }
         }
 
         /** the emoji at a point of the grid, or null */
@@ -1303,7 +1336,10 @@ public class TnKeyboard extends InputMethodService {
                         : k.kind == DEL ? HomeTimeline.withA(HomeData.RED, 0x88)
                         : (k.kind == SYM || k.kind == LETTERS || k.kind == MORE) ? HomeTimeline.withA(HomeData.BLUE, 0x88)
                         : 0xFF1A2034;
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, (k.kind == ENTER ? 1.4f : 1f) * dp)); p.setColor(k.kind == SPACE && cursorMode ? HomeData.CYAN : keyBorder); c.drawPath(path, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(1f, (k.kind == ENTER ? 1.4f : 1f) * dp));
+                p.setColor(k.kind == SPACE && cursorMode ? HomeData.CYAN : keyBorder);
+                c.drawPath(path, p);
                 if (k.kind == SPACE && !cursorMode) {
                     p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(HomeData.CYAN, 0xAA));
                     c.drawRect(r.centerX() - 12 * dp, r.bottom - 3.5f * dp, r.centerX() + 12 * dp, r.bottom - 2 * dp, p);
@@ -1321,10 +1357,19 @@ public class TnKeyboard extends InputMethodService {
                         : special ? Metro.SUB : Metro.TEXT;
                 tp.setColor(keyFg);
                 float size = k.kind == SPACE ? 11 : (k.kind == ECAT || k.kind == EMOJI) ? 20 : t.length() > 2 ? 12 : k.small ? 14 : 19;
-                if (k.kind == ECAT || k.kind == EMOJI) { ep.setTextAlign(Paint.Align.CENTER); ep.setTextSize(size * dp); c.drawText(t, r.centerX(), r.centerY() + ep.getTextSize() * 0.35f, ep); continue; }
+                if (k.kind == ECAT || k.kind == EMOJI) {
+                    ep.setTextAlign(Paint.Align.CENTER);
+                    ep.setTextSize(size * dp);
+                    c.drawText(t, r.centerX(), r.centerY() + ep.getTextSize() * 0.35f, ep);
+                    continue;
+                }
                 tp.setTextSize(size * dp);
                 c.drawText(t, r.centerX(), r.centerY() + tp.getTextSize() * 0.35f, tp);
-                if (k.kind == SHIFT && shift == 2) { p.setStyle(Paint.Style.FILL); p.setColor(Metro.ACCENT); c.drawRect(r.centerX() - 8 * dp, r.bottom - 6 * dp, r.centerX() + 8 * dp, r.bottom - 4 * dp, p); }
+                if (k.kind == SHIFT && shift == 2) {
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(Metro.ACCENT);
+                    c.drawRect(r.centerX() - 8 * dp, r.bottom - 6 * dp, r.centerX() + 8 * dp, r.bottom - 4 * dp, p);
+                }
                 if (k.alt.length() > 0 && k.kind == CHAR && !on) { tp.setTextSize(10 * dp); tp.setColor(Metro.DIM); c.drawText(k.alt.substring(0, 1), r.right - 7 * dp, r.top + 11 * dp, tp); }
             }
             if (!popUp && !password && !emojiMode && down.size() == 1 && Prefs.bool(sp, "kbPreview", true)) {
@@ -1350,7 +1395,11 @@ public class TnKeyboard extends InputMethodService {
                 p.setStyle(Paint.Style.FILL); p.setColor(0xFF000000); c.drawPath(path, p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, 1.5f * dp)); p.setColor(Metro.ACCENT); c.drawPath(path, p);
                 for (int i = 0; i < popChars.length(); i++) {
-                    if (i == popSel) { p.setStyle(Paint.Style.FILL); p.setColor(HomeTimeline.withA(Metro.ACCENT, 0x55)); c.drawRect(x0 + i * cw + dp, y0 + dp, x0 + (i + 1) * cw - dp, y0 + 46 * dp - dp, p); }
+                    if (i == popSel) {
+                        p.setStyle(Paint.Style.FILL);
+                        p.setColor(HomeTimeline.withA(Metro.ACCENT, 0x55));
+                        c.drawRect(x0 + i * cw + dp, y0 + dp, x0 + (i + 1) * cw - dp, y0 + 46 * dp - dp, p);
+                    }
                     String t = String.valueOf(popChars.charAt(i));
                     if (shift != 0 && layer == 0) t = t.toUpperCase(Locale.getDefault());
                     tp.setStyle(Paint.Style.FILL); tp.setColor(i == popSel ? Metro.TEXT : Metro.SUB); tp.setTextSize(21 * dp);
@@ -1374,7 +1423,16 @@ public class TnKeyboard extends InputMethodService {
         void openPopup(Key k) {
             String a = k.kind == CHAR ? k.alt : "";
             if (k.kind == EMOJI) { switchAway(); return; }
-            if (k.kind == SPACE) { lang = (lang + 1) % 3; german = lang == 1; sp.edit().putInt("kbLang", lang).apply(); build(); down.clear(); performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); invalidate(); return; }
+            if (k.kind == SPACE) {
+                lang = (lang + 1) % 3;
+                german = lang == 1;
+                sp.edit().putInt("kbLang", lang).apply();
+                build();
+                down.clear();
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                invalidate();
+                return;
+            }
             if (a.isEmpty()) return;
             popFor = k; popChars = a; popSel = 0; popUp = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); invalidate();
         }
@@ -1470,7 +1528,14 @@ public class TnKeyboard extends InputMethodService {
                     if (k.kind == SPACE && cursorMode) { cursorMode = false; refreshStrip(); invalidate(); return true; }
                     if (k.kind == DEL && selMode) { selMode = false; del(); invalidate(); return true; }
                     if (k.kind == DEL) { h.removeCallbacks(repeater); boolean rep = repeat == k && repeaterRan; repeat = null; repeaterRan = false; if (!rep) del(); invalidate(); return true; }
-                    if (popUp && k == popFor) { String s = String.valueOf(popChars.charAt(popSel)); popUp = false; popFor = null; commit(shift != 0 && layer == 0 ? s.toUpperCase(Locale.getDefault()) : s); invalidate(); return true; }
+                    if (popUp && k == popFor) {
+                        String s = String.valueOf(popChars.charAt(popSel));
+                        popUp = false;
+                        popFor = null;
+                        commit(shift != 0 && layer == 0 ? s.toUpperCase(Locale.getDefault()) : s);
+                        invalidate();
+                        return true;
+                    }
                     press(k);
                     invalidate();
                     return true;
@@ -1489,7 +1554,13 @@ public class TnKeyboard extends InputMethodService {
                 case SPACE: {
                     InputConnection ic = getCurrentInputConnection();
                     CharSequence b = ic == null ? null : ic.getTextBeforeCursor(2, 0);
-                    if (b != null && b.length() == 2 && b.charAt(1) == ' ' && Character.isLetterOrDigit(b.charAt(0)) && sp.getBoolean("kbDotSpace", true) && !numeric) { ic.deleteSurroundingText(1, 0); commit(". "); shift = shift == 2 ? 2 : 1; invalidate(); }   // a second space is a full stop
+                    // a second space is a full stop
+                    if (b != null && b.length() == 2 && b.charAt(1) == ' ' && Character.isLetterOrDigit(b.charAt(0)) && sp.getBoolean("kbDotSpace", true) && !numeric) {
+                        ic.deleteSurroundingText(1, 0);
+                        commit(". ");
+                        shift = shift == 2 ? 2 : 1;
+                        invalidate();
+                    }
                     else commit(" ");
                     break;
                 }

@@ -50,7 +50,13 @@ final class NewEvent {
                 return;
             }
             final long id = Cal.insert(ms.l, t, st[0], dur[0], "");
-            if (id < 0) { Metro.toast(ms.l, "The calendar refused it; its own screen is open"); try { ms.l.startActivity(Cal.screen(t, st[0], dur[0], "").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { } return; }
+            if (id < 0) {
+                Metro.toast(ms.l, "The calendar refused it; its own screen is open");
+                try {
+                    ms.l.startActivity(Cal.screen(t, st[0], dur[0], "").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Throwable ignored) { }
+                return;
+            }
             final Context c = ms.l;
             Undo.offer(ms, "added: " + t + " " + new java.text.SimpleDateFormat("EEE HH:mm", Locale.UK).format(new java.util.Date(st[0])), new Runnable() { public void run() {
                 try { c.getContentResolver().delete(ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI, id), null, null); } catch (Throwable ignored) { }

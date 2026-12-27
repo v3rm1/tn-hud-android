@@ -3,7 +3,6 @@ package com.tokyonight.hud.live;
 import android.content.Context;
 
 import java.util.ArrayList;
-import java.util.Locale;
 
 /**
  * "What if I leave then", by hand: the leave marker on the dial (HomeDial) dragged round, and what would follow, worked out
@@ -117,7 +116,13 @@ final class Depart {
             r.value = l.value; r.right = l.right; r.col = l.col; r.sure = l.sure; r.alert = l.key.equals("miss");
             R.add(r);
         }
-        if (in.sure == Sure.GUESS && in.depAt.length == 0) { HomeData.Row r = new HomeData.Row("way"); r.value = in.travel + " min assumed: no place to go to known"; r.col = Metro.DIM; r.sure = Sure.GUESS; R.add(r); }
+        if (in.sure == Sure.GUESS && in.depAt.length == 0) {
+            HomeData.Row r = new HomeData.Row("way");
+            r.value = in.travel + " min assumed: no place to go to known";
+            r.col = Metro.DIM;
+            r.sure = Sure.GUESS;
+            R.add(r);
+        }
         HomeData.unique(R);
         return R;
     }

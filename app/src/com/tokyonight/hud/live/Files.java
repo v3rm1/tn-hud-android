@@ -22,10 +22,24 @@ import java.util.Map;
 final class Files {
     private Files() { }
 
-    static final class Found { final String name, mime, where; final long size, at; final Uri uri; Found(String name, String mime, String where, long size, long at, Uri uri) { this.name = name; this.mime = mime; this.where = where; this.size = size; this.at = at; this.uri = uri; } }
+    static final class Found {
+        final String name, mime, where;
+        final long size, at;
+        final Uri uri;
+        Found(String name, String mime, String where, long size, long at, Uri uri) {
+            this.name = name;
+            this.mime = mime;
+            this.where = where;
+            this.size = size;
+            this.at = at;
+            this.uri = uri;
+        }
+    }
 
     private static final int FEW = 2, MANY = 7;
-    private static final Map<String, ArrayList<Found>> known = new LinkedHashMap<String, ArrayList<Found>>(16, 0.75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<String, ArrayList<Found>> e) { return size() > 20; } };
+    private static final Map<String, ArrayList<Found>> known = new LinkedHashMap<String, ArrayList<Found>>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, ArrayList<Found>> e) { return size() > 20; }
+    };
     private static String wanted; private static boolean busy;
 
     /** what is looked for: {name, "all" when only files are meant}, or null when it is too short for a name */
@@ -46,9 +60,18 @@ final class Files {
     /** rows for what is typed; later runs when they have been read */
     static void rows(final Context c0, String raw, final Runnable later, ArrayList<Rofi.Row> out) {
         String[] w = words(raw); if (w == null) return; final Context c = c0.getApplicationContext(); final String q = w[0].toLowerCase(Locale.ROOT); ArrayList<Found> L;
-        synchronized (known) { L = known.get(q); if (L == null) { wanted = q; if (!busy) { busy = true; Bg.thread(new Runnable() { public void run() { work(c, later); } }, "tnhud-files").start(); } } }
+        synchronized (known) {
+            L = known.get(q);
+            if (L == null) {
+                wanted = q;
+                if (!busy) { busy = true; Bg.thread(new Runnable() { public void run() { work(c, later); } }, "tnhud-files").start(); }
+            }
+        }
         int n = 0; java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("d MMM yyyy", Locale.UK);
-        if (L != null) for (Found x : L) { if (n++ == (w[1] != null ? MANY : FEW)) break; out.add(new Rofi.Row(Rofi.Row.FILE, x.name, (x.where.isEmpty() ? "" : x.where + ", ") + f.format(new java.util.Date(x.at)), null, x)); }
+        if (L != null) for (Found x : L) {
+            if (n++ == (w[1] != null ? MANY : FEW)) break;
+            out.add(new Rofi.Row(Rofi.Row.FILE, x.name, (x.where.isEmpty() ? "" : x.where + ", ") + f.format(new java.util.Date(x.at)), null, x));
+        }
         if (w[1] != null && !all()) out.add(new Rofi.Row(Rofi.Row.FILES, "let TN-HUD see every file", "Android shows it only pictures and music now", null, null));
     }
     /** the newest wish is read, not each letter on the way to it */
@@ -62,7 +85,9 @@ final class Files {
     static void forget() { synchronized (known) { known.clear(); } }
 
     private static ArrayList<Found> find(Context c, String q) {
-        ArrayList<Found> L = new ArrayList<Found>(); Uri t = MediaStore.Files.getContentUri("external"); String path = Build.VERSION.SDK_INT >= 29 ? MediaStore.MediaColumns.RELATIVE_PATH : MediaStore.MediaColumns.DATA;
+        ArrayList<Found> L = new ArrayList<Found>();
+        Uri t = MediaStore.Files.getContentUri("external");
+        String path = Build.VERSION.SDK_INT >= 29 ? MediaStore.MediaColumns.RELATIVE_PATH : MediaStore.MediaColumns.DATA;
         try (Cursor k = c.getContentResolver().query(t, new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE, path, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED},
                 MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ? ESCAPE '\\' AND " + MediaStore.MediaColumns.SIZE + " > 0", new String[]{like(q)}, MediaStore.MediaColumns.DATE_MODIFIED + " DESC")) {
             while (k != null && k.moveToNext() && L.size() < MANY) {

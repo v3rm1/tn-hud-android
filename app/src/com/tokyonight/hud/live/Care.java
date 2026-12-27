@@ -205,7 +205,11 @@ final class Care {
             android.content.pm.PackageManager pm = c.getPackageManager();
             java.io.File snap = new java.io.File(c.getFilesDir(), "perms.snap");
             HashMap<String, String> old = new HashMap<String, String>();
-            try { java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(snap)); for (String l; (l = r.readLine()) != null; ) { int i = l.indexOf('\t'); if (i > 0) old.put(l.substring(0, i), l.substring(i + 1)); } r.close(); } catch (Throwable ignored) { }
+            try {
+                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(snap));
+                for (String l; (l = r.readLine()) != null; ) { int i = l.indexOf('\t'); if (i > 0) old.put(l.substring(0, i), l.substring(i + 1)); }
+                r.close();
+            } catch (Throwable ignored) { }
             StringBuilder nw = new StringBuilder();
             android.content.Intent q = new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER);
             java.util.Set<String> pkgs = new java.util.TreeSet<String>();
@@ -221,7 +225,10 @@ final class Care {
                     if (now - pi.lastUpdateTime > 86400000L || now - pi.firstInstallTime < 86400000L) continue;
                     Update u = new Update(); u.pkg = pkg; u.label = pm.getApplicationLabel(pi.applicationInfo).toString();
                     String was = old.get(pkg);
-                    if (was != null) { java.util.Set<String> w = new java.util.HashSet<String>(java.util.Arrays.asList(was.split(","))); for (String x : ps) if (!w.contains(x) && !x.isEmpty()) u.added.add(x); }
+                    if (was != null) {
+                        java.util.Set<String> w = new java.util.HashSet<String>(java.util.Arrays.asList(was.split(",")));
+                        for (String x : ps) if (!w.contains(x) && !x.isEmpty()) u.added.add(x);
+                    }
                     out.add(u);
                 } catch (Throwable ignored) { }
             }
@@ -245,7 +252,14 @@ final class Care {
             if (l.trim().equals("===")) { old = true; continue; }
             String[] f = l.trim().split(" ", 3);
             if (f.length < 3) continue;
-            try { Item it = new Item(); it.bytes = Long.parseLong(f[0]); it.when = Long.parseLong(f[1]) * 1000; it.path = f[2]; it.what = old ? "old download" : "large file"; out.add(it); } catch (NumberFormatException ignored) { }
+            try {
+                Item it = new Item();
+                it.bytes = Long.parseLong(f[0]);
+                it.when = Long.parseLong(f[1]) * 1000;
+                it.path = f[2];
+                it.what = old ? "old download" : "large file";
+                out.add(it);
+            } catch (NumberFormatException ignored) { }
         }
         return out;
     }
@@ -340,7 +354,11 @@ final class Care {
     static final java.util.regex.Pattern SHOT = java.util.regex.Pattern.compile("(?i)screenshot_\\d{8}[-_]\\d{6}(?:_(.+?))?\\.(?:jpg|png)$");
     static final String[] TICKET_APP = {"wallet", "bahn", "db navigator", "ryanair", "lufthansa", "eurowings", "boarding", "trainline", "flix", "entur", "vy", "kvv", "rnv", "hafas", "pkpass"};
 
-    static final class Shots { HashMap<String, ArrayList<Item>> byApp = new HashMap<String, ArrayList<Item>>(); ArrayList<Item> old = new ArrayList<Item>(), tickets = new ArrayList<Item>(); long oldBytes; }
+    static final class Shots {
+        HashMap<String, ArrayList<Item>> byApp = new HashMap<String, ArrayList<Item>>();
+        ArrayList<Item> old = new ArrayList<Item>(), tickets = new ArrayList<Item>();
+        long oldBytes;
+    }
 
     /** screenshots in MediaStore, by the app in their name; the old ones (60 days, not tickets). Blocking */
     static Shots screenshots(Context c) {
@@ -375,7 +393,12 @@ final class Care {
             String p = it.path;
             if (it.uri != null && (p == null || !p.startsWith("/"))) {
                 android.database.Cursor q = null;
-                try { q = c.getContentResolver().query(it.uri, new String[]{android.provider.MediaStore.MediaColumns.DATA}, null, null, null); if (q != null && q.moveToFirst()) p = q.getString(0); } catch (Throwable ignored) { } finally { if (q != null) q.close(); }
+                try {
+                    q = c.getContentResolver().query(it.uri, new String[]{android.provider.MediaStore.MediaColumns.DATA}, null, null, null);
+                    if (q != null && q.moveToFirst()) p = q.getString(0);
+                } catch (Throwable ignored) { } finally {
+                    if (q != null) q.close();
+                }
             }
             if (p == null || !p.startsWith("/storage/") && !p.startsWith("/sdcard/")) continue;
             cmd.append("rm -f '").append(p.replace("'", "'\\''")).append("' && echo ok; ");
@@ -387,7 +410,9 @@ final class Care {
         return n;
     }
 
-    static String size(long b) { return b >= 1L << 30 ? String.format(Locale.US, "%.1f GB", b / (double) (1L << 30)) : b >= 1L << 20 ? String.format(Locale.US, "%.0f MB", b / (double) (1L << 20)) : String.format(Locale.US, "%.0f KB", b / 1024.0); }
+    static String size(long b) {
+        return b >= 1L << 30 ? String.format(Locale.US, "%.1f GB", b / (double) (1L << 30)) : b >= 1L << 20 ? String.format(Locale.US, "%.0f MB", b / (double) (1L << 20)) : String.format(Locale.US, "%.0f KB", b / 1024.0);
+    }
 
     /** safely trims Android app caches via Shizuku ("pm trim-caches 999G") and reports freed space. Blocking */
     static String trimCaches() {

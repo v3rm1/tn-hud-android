@@ -23,7 +23,13 @@ final class RagIndex {
     static final class Doc {
         final String src, id, title, text; final long when;      // when: ms the thing happened or is due, 0 for none
         int len; HashMap<String, Integer> tf = new HashMap<String, Integer>();
-        Doc(String src, String id, String title, String text, long when) { this.src = src; this.id = id; this.title = title == null ? "" : title; this.text = text == null ? "" : text; this.when = when; }
+        Doc(String src, String id, String title, String text, long when) {
+            this.src = src;
+            this.id = id;
+            this.title = title == null ? "" : title;
+            this.text = text == null ? "" : text;
+            this.when = when;
+        }
     }
 
     static final class Hit { Doc doc; double score, conf; }

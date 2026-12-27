@@ -33,16 +33,12 @@ final class AppCap {
         return false;
     }
 
-    static int limit(Context c, String key) { return Prefs.num(c, "cap_" + key, 0); }
-
     static int limit(Context c, String key, String pkg) {
         android.content.SharedPreferences sp = Prefs.of(c);
         String k = "cap_" + key;
         if (sp.contains(k)) return Prefs.num(sp, k, 0);
         return isDefaultDoomscroll(pkg) ? DEFAULT_DOOM_MIN : 0;
     }
-
-    static void set(Context c, String key, int min) { set(c, key, null, min); }
 
     static void set(Context c, String key, String pkg, int min) {
         String k = "cap_" + key;
@@ -66,11 +62,6 @@ final class AppCap {
             for (UsageStats u : list) if (pkg.equals(u.getPackageName()) && u.getLastTimeUsed() >= day0) ms += u.getTotalTimeInForeground();
             return (int) (ms / 60000L);
         } catch (Throwable t) { return 0; }
-    }
-
-    static boolean over(Context c, String key, String pkg) {
-        int cap = limit(c, key, pkg);
-        return cap > 0 && usedTodayMin(c, pkg) >= cap;
     }
 
     /** true once usage hits 80% of the daily cap (gentle pause gate trigger) */

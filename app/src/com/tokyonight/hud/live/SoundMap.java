@@ -31,7 +31,10 @@ final class SoundMap {
             float w = (float) (0.4 + Math.log(1 + Math.min(40, s.plays))), cx = s.x * (COLS - 1), cy = s.y * ROWS - 0.5f;
             for (int dy = -5; dy <= 5; dy++) {
                 int r = Math.round(cy) + dy; float ey = (r - cy) / 1.8f;
-                for (int c = Math.max(0, Math.round(cx) - 5); c <= Math.min(COLS - 1, Math.round(cx) + 5); c++) { float ex = (c - cx) / 1.8f; g[((r % ROWS) + ROWS) % ROWS][c] += w * (float) Math.exp(-(ex * ex + ey * ey) / 2); }
+                for (int c = Math.max(0, Math.round(cx) - 5); c <= Math.min(COLS - 1, Math.round(cx) + 5); c++) {
+                    float ex = (c - cx) / 1.8f;
+                    g[((r % ROWS) + ROWS) % ROWS][c] += w * (float) Math.exp(-(ex * ex + ey * ey) / 2);
+                }
             }
         }
         for (float[] r : g) for (float v : r) mx = Math.max(mx, v);
@@ -78,7 +81,16 @@ final class SoundMap {
         ArrayList<Spot> L = new ArrayList<Spot>();
         for (Setlist.Item it : KeyLib.pool(c, byId)) {
             MusicLib.Track t = byId.get(it.id); Integer n = plays.get(Mix.key(t.artist) + "\u0001" + Mix.key(t.title));
-            Spot s = new Spot(); s.id = it.id; s.x = east(it.bpm); s.y = south(it.cam); s.plays = n == null ? 0 : n; s.title = t.title; s.artist = t.artist; s.cam = it.cam; s.bpm = it.bpm; s.dur = t.dur;
+            Spot s = new Spot();
+            s.id = it.id;
+            s.x = east(it.bpm);
+            s.y = south(it.cam);
+            s.plays = n == null ? 0 : n;
+            s.title = t.title;
+            s.artist = t.artist;
+            s.cam = it.cam;
+            s.bpm = it.bpm;
+            s.dur = t.dur;
             // tracks of one key and tempo would lie on one point: spread a little, always the same way
             s.x = Math.max(0, Math.min(1, s.x + ((it.id * 7919 % 101) / 101f - 0.5f) * 0.02f)); s.y = Math.max(0.002f, Math.min(0.998f, s.y + ((it.id * 104729 % 97) / 97f - 0.5f) * 0.034f));
             L.add(s);

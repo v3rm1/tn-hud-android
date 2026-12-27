@@ -453,9 +453,6 @@ final class Brain {
             + "\"shops open near me\" -> {\"intent\":\"answer\"}\n"
             + "(after a list of things to buy) \"add those\" -> {\"intent\":\"shop\",\"text\":\"the things from that list, comma separated\"}";
 
-    /** a read-only sheet of what TN-HUD knows about you, for "data" questions */
-    static String facts(Context c) { return facts(c, ALL); }
-
     // what a data question is about, from its words, so the model reads only those figures (a phone reads its prompt slowly)
     static final int WX = 1, DEVICE = 2, MUSIC = 4, SKY = 8, HEALTH = 16, CAL = 32, TRAVEL = 64, HABITS = 128, PLAN = 256, PHOTO = 512, ALL = 1023;
     static final String[][] TOPIC_WORDS = {
@@ -543,7 +540,10 @@ final class Brain {
                 b.append(Transit.destLabel != null ? "Connections from the nearest stop, " : "Departures from the nearest stop, ").append(Transit.stop).append(" (").append(Math.round(Transit.stopM)).append(" m away, ").append(Transit.walkMin(Transit.stopM)).append(" min on foot)").append(Transit.destLabel != null ? " to " + Transit.destLabel + ", with arrival times" : "").append(":\n");
                 java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.UK);
                 int n = 0;
-                for (Transit.Dep d : Transit.deps) { if (n++ >= 10) break; b.append(hm.format(new java.util.Date(d.at))).append(' ').append(d.mode == null ? "" : d.mode + " ").append(d.line).append(" to ").append(d.dest).append(d.delay > 0 ? " (" + d.delay + " min late)" : "").append(d.arr > 0 ? ", arrives " + hm.format(new java.util.Date(d.arr)) + (d.changes > 0 ? " with " + d.changes + " change" + (d.changes > 1 ? "s" : "") : "") : "").append('\n'); }
+                for (Transit.Dep d : Transit.deps) {
+                    if (n++ >= 10) break;
+                    b.append(hm.format(new java.util.Date(d.at))).append(' ').append(d.mode == null ? "" : d.mode + " ").append(d.line).append(" to ").append(d.dest).append(d.delay > 0 ? " (" + d.delay + " min late)" : "").append(d.arr > 0 ? ", arrives " + hm.format(new java.util.Date(d.arr)) + (d.changes > 0 ? " with " + d.changes + " change" + (d.changes > 1 ? "s" : "") : "") : "").append('\n');
+                }
             } else b.append("Departures: none known right now (only near a stop in Norway or Baden-W\u00fcrttemberg).\n");
         } catch (Throwable ignored) { }
         if ((t & (HABITS | TRAVEL)) != 0) b.append("What has been learnt:\n").append(Learn.summary(c));
@@ -703,43 +703,4 @@ final class Brain {
 
     // ---------------------------------------------------------------- the lock screen's digest in words
 
-    static volatile String digestKey, digestLine;
-    static volatile boolean digesting;
-    static volatile long digestTried;
-
-    /** one sentence for the quiet notifications listed (indexes into Link); null until worked out */
-    static String digest(final Context c, final java.util.List<Integer> quiet) {
-        if (c == null || quiet == null || quiet.size() < 2 || !Ask.on(c) || !Prefs.of(c).getBoolean("askDigest", false)) return null;
-        StringBuilder k = new StringBuilder();
-        for (int i : quiet) if (i < Link.nKey.length) k.append(Link.nKey[i]).append('\u0001').append(i < Link.nWhen.length ? Link.nWhen[i] : 0).append('\n');
-        final String key = k.toString();
-        if (key.equals(digestKey)) return digestLine;
-        if (digesting || System.currentTimeMillis() - digestTried < 5 * 60000L) return null;   // a failed try waits five minutes
-        digestTried = System.currentTimeMillis();
-        digesting = true;
-        final StringBuilder list = new StringBuilder();
-        for (int i : quiet) {
-            if (i >= Link.nKey.length || Link.hiddenOnLock(c, i)) continue;    // secret or hidden on the lock screen: left out
-            String app = i < Link.nApp.length ? Link.nApp[i] : "", t = Moments.str(Link.nTitle, i), x = Moments.str(Link.nText, i);
-            boolean priv = i < Link.nVis.length && Link.nVis[i] == 0;
-            list.append("- ").append(app).append(": ").append(t).append(priv ? "" : " — " + x).append('\n');
-        }
-        Bg.thread(new Runnable() { public void run() {
-            String out = null;
-            try {
-                if (list.length() > 0 && Ask.blocker(c) == null) {
-                    Ask.ensure(c, false);                                // the switch says the model may start for this (background: 5 minutes)
-                    for (int t = 0; t < 90 && Ask.health() != 200; t++) Thread.sleep(1000);
-                    org.json.JSONArray m = new org.json.JSONArray()
-                            .put(new org.json.JSONObject().put("role", "system").put("content", "Summarise these phone notifications in one short sentence of at most 18 words, grouping similar ones and keeping times and numbers. No preamble."))
-                            .put(new org.json.JSONObject().put("role", "user").put("content", list.toString()));
-                    out = Ask.complete(c, m, null, 60).trim().replace('\n', ' ');
-                }
-            } catch (Throwable ignored) { }
-            if (out != null && !out.isEmpty()) { digestLine = out; digestKey = key; }
-            digesting = false;
-            MetroLock.kickNow();
-        } }).start();
-        return null;
-    }
 }

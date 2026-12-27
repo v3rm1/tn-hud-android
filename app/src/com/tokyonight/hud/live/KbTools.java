@@ -34,7 +34,11 @@ final class KbTools {
         u(LEN, 0.001, "mm", "millimetre", "millimetres", "millimeter", "millimeters"); u(LEN, 0.01, "cm", "centimetre", "centimetres", "centimeter", "centimeters");
         u(LEN, 1, "m", "metre", "metres", "meter", "meters"); u(LEN, 1000, "km", "kilometre", "kilometres", "kilometer", "kilometers");
         u(LEN, 0.0254, "in", "inch", "inches"); u(LEN, 0.3048, "ft", "foot", "feet"); u(LEN, 0.9144, "yd", "yard", "yards"); u(LEN, 1609.344, "mi", "mile", "miles");
-        u(MASS, 0.001, "mg"); u(MASS, 1, "g", "gram", "grams", "gramm"); u(MASS, 1000, "kg", "kilo", "kilos", "kilogram", "kilograms"); u(MASS, 28.349523, "oz", "ounce", "ounces"); u(MASS, 453.59237, "lb", "lbs", "pound", "pounds");
+        u(MASS, 0.001, "mg");
+        u(MASS, 1, "g", "gram", "grams", "gramm");
+        u(MASS, 1000, "kg", "kilo", "kilos", "kilogram", "kilograms");
+        u(MASS, 28.349523, "oz", "ounce", "ounces");
+        u(MASS, 453.59237, "lb", "lbs", "pound", "pounds");
         u(VOL, 1, "ml", "millilitre", "millilitres", "milliliter", "milliliters"); u(VOL, 10, "cl"); u(VOL, 100, "dl"); u(VOL, 1000, "l", "litre", "litres", "liter", "liters");
         u(VOL, 5, "tsp", "teaspoon", "teaspoons", "tl"); u(VOL, 15, "tbsp", "tablespoon", "tablespoons", "el"); u(VOL, 240, "cup", "cups");
         u(VOL, 29.5735, "floz"); u(VOL, 473.176, "pt", "pint", "pints"); u(VOL, 946.353, "qt", "quart", "quarts"); u(VOL, 3785.41, "gal", "gallon", "gallons");
@@ -151,7 +155,10 @@ final class KbTools {
                 } catch (NumberFormatException ignored) { }
             }
             if (ex.length() >= 1 && ex.matches(".*\\d.*") && (Calc.looksLike(ex) || ex.matches("[\\d.,]+"))) {
-                try { double v = Calc.eval(ex); if (!Double.isNaN(v) && !Double.isInfinite(v)) return new Hit(m.group().length(), Calc.format(v) + (each ? " each" : "")); } catch (Throwable ignored) { }
+                try {
+                    double v = Calc.eval(ex);
+                    if (!Double.isNaN(v) && !Double.isInfinite(v)) return new Hit(m.group().length(), Calc.format(v) + (each ? " each" : ""));
+                } catch (Throwable ignored) { }
             }
         }
         Hit dm = dateMath(line, now);

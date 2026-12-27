@@ -49,7 +49,14 @@ final class MetroFx {
     }
 
     /** the sounds' own thread: making and starting one never holds up a frame */
-    private static final class H { static final android.os.Handler S; static { android.os.HandlerThread t = new android.os.HandlerThread("tnhud-sound", android.os.Process.THREAD_PRIORITY_AUDIO); t.start(); S = new android.os.Handler(t.getLooper()); } }
+    private static final class H {
+        static final android.os.Handler S;
+        static {
+            android.os.HandlerThread t = new android.os.HandlerThread("tnhud-sound", android.os.Process.THREAD_PRIORITY_AUDIO);
+            t.start();
+            S = new android.os.Handler(t.getLooper());
+        }
+    }
     private static int turn;                                      // each strike a little unlike the last (Sfx.again)
 
     // ---- the motion cues: sounds made for the one home's animations and keys, each as long as what it goes with.

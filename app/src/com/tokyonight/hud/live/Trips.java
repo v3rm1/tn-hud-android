@@ -379,7 +379,10 @@ final class Trips {
                         String s = lines.optString(i, "").trim();
                         if (s.isEmpty()) continue;
                         if (s.toLowerCase(Locale.ROOT).startsWith("pack:")) {
-                            for (String it : s.substring(5).split(",")) { String x = Bonds.clean(it).replaceAll("\\.$", ""); if (x.length() > 1 && x.length() < 40) extra.append(x.toLowerCase(Locale.getDefault())).append('\n'); }
+                            for (String it : s.substring(5).split(",")) {
+                                String x = Bonds.clean(it).replaceAll("\\.$", "");
+                                if (x.length() > 1 && x.length() < 40) extra.append(x.toLowerCase(Locale.getDefault())).append('\n');
+                            }
                             continue;
                         }
                         b.append(s).append('\n');

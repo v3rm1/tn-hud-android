@@ -75,12 +75,20 @@ final class Rofi {
         android.widget.FrameLayout all = new android.widget.FrameLayout(l); all.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
         res = new LinearLayout(l); res.setOrientation(LinearLayout.VERTICAL);
         final android.widget.ScrollView sv = new android.widget.ScrollView(l); sv.setVerticalScrollBarEnabled(false); sv.addView(res);
-        res.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { public void onLayoutChange(View v, int a, int b, int c, int e, int a0, int b0, int c0, int e0) { if (e != e0) sv.post(new Runnable() { public void run() { sv.scrollTo(0, res.getHeight()); } }); } });   // the best in sight
+        // the best in sight
+        res.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            public void onLayoutChange(View v, int a, int b, int c, int e, int a0, int b0, int c0, int e0) {
+                if (e != e0) sv.post(new Runnable() { public void run() { sv.scrollTo(0, res.getHeight()); } });
+            }
+        });
         final Threaded box = new Threaded(l); box.setBackgroundColor(0xFF000000); box.setClickable(true); box.setPadding(px(LEFT), px(10), px(20), px(10));
         box.beside = new Threaded.Beside() { public void read(DayThread.Marks m) {   // a leaf to each thing found
             if (termOut != null || rows.isEmpty()) return;
             DayThread.Tree t = new DayThread.Tree(0, 30 * dp, (LEFT - 8) * dp, Metro.SUB); t.top = sv.getTop(); t.foot = sv.getBottom();
-            for (int i = 0; i < res.getChildCount(); i++) { View v = res.getChildAt(i); if (v.getHeight() > 0 && "leaf".equals(v.getTag())) t.at.add(sv.getTop() + (v.getTop() + v.getBottom()) / 2f - sv.getScrollY()); }
+            for (int i = 0; i < res.getChildCount(); i++) {
+                View v = res.getChildAt(i);
+                if (v.getHeight() > 0 && "leaf".equals(v.getTag())) t.at.add(sv.getTop() + (v.getTop() + v.getBottom()) / 2f - sv.getScrollY());
+            }
             if (t.at.isEmpty()) return; t.from = t.at.get(0) - 20 * dp; m.trees.add(t);
         } };
         box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));   // (it gives way to the bar when there is little room)
@@ -101,7 +109,10 @@ final class Rofi {
         if (android.os.Build.VERSION.SDK_INT >= 30) {              // the bar's black goes down behind the gesture bar, the bar itself stands on the keyboard
             w.setDecorFitsSystemWindows(false);
             all.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets i) {
-                android.graphics.Insets b = i.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime()); v.setPadding(0, b.top, 0, 0); box.setPadding(px(LEFT), px(10), px(20), px(10) + b.bottom); return i;
+                android.graphics.Insets b = i.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
+                v.setPadding(0, b.top, 0, 0);
+                box.setPadding(px(LEFT), px(10), px(20), px(10) + b.bottom);
+                return i;
             } });
         }
         d.setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -162,7 +173,11 @@ final class Rofi {
             if (x.kind != Row.CALC) rows.add(x);                     // the calculator row is already there
         }
         if (!q.isEmpty()) more(q);
-        ArrayList<Row> fl = new ArrayList<Row>(); boolean only = raw.toLowerCase(java.util.Locale.ROOT).startsWith("file "); Files.rows(l, raw, again, fl); if (only) rows.clear(); for (Row x : fl) if (rows.size() < MAX) rows.add(x);
+        ArrayList<Row> fl = new ArrayList<Row>();
+        boolean only = raw.toLowerCase(java.util.Locale.ROOT).startsWith("file ");
+        Files.rows(l, raw, again, fl);
+        if (only) rows.clear();
+        for (Row x : fl) if (rows.size() < MAX) rows.add(x);
         if (!raw.isEmpty() && rows.size() < MAX) rows.add(new Row(Row.WEB, "search the web", raw, raw, null));
         render();
     }
@@ -248,15 +263,35 @@ final class Rofi {
     }
     /** what can be done with one, in a line of words under it that can be slid along */
     private void waysLine(Object o) {
-        String k = o instanceof HudLauncher.App ? "a" + ((HudLauncher.App) o).key : o instanceof Row ? ((Row) o).kind + ((Row) o).label + ((Row) o).arg : ""; if (!k.equals(waysOf)) { waysOf = k; ways = Ways.of(l, o); }
-        if (ways.size() == 0) return; LinearLayout L = new LinearLayout(l); android.widget.HorizontalScrollView s = new android.widget.HorizontalScrollView(l); s.setHorizontalScrollBarEnabled(false); s.addView(L);
+        String k = o instanceof HudLauncher.App ? "a" + ((HudLauncher.App) o).key : o instanceof Row ? ((Row) o).kind + ((Row) o).label + ((Row) o).arg : "";
+        if (!k.equals(waysOf)) { waysOf = k; ways = Ways.of(l, o); }
+        if (ways.size() == 0) return;
+        LinearLayout L = new LinearLayout(l);
+        android.widget.HorizontalScrollView s = new android.widget.HorizontalScrollView(l);
+        s.setHorizontalScrollBarEnabled(false);
+        s.addView(L);
         for (int i = 0; i < ways.size(); i++) {
-            final Runnable r = ways.does.get(i); TextView t = line(ways.word.get(i), 15, i == 0 ? HomeData.CYAN : Metro.SUB); t.setSingleLine(true); t.setMaxWidth(px(240)); t.setEllipsize(TextUtils.TruncateAt.END); t.setMinHeight(px(44)); t.setMinWidth(px(44)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(0, 0, px(24), 0);
+            final Runnable r = ways.does.get(i);
+            TextView t = line(ways.word.get(i), 15, i == 0 ? HomeData.CYAN : Metro.SUB);
+            t.setSingleLine(true);
+            t.setMaxWidth(px(240));
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setMinHeight(px(44));
+            t.setMinWidth(px(44));
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setPadding(0, 0, px(24), 0);
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); d.dismiss(); r.run(); } }); L.addView(t);
         }
         res.addView(s, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
-    private TextView line(CharSequence s, float sp, int col) { TextView t = new TextView(l); t.setText(s); t.setTextColor(col); t.setTypeface(MetroShade.regular); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); return t; }
+    private TextView line(CharSequence s, float sp, int col) {
+        TextView t = new TextView(l);
+        t.setText(s);
+        t.setTextColor(col);
+        t.setTypeface(MetroShade.regular);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        return t;
+    }
 
     /** its name, and smaller what it is */
     private static CharSequence words(Object o) {

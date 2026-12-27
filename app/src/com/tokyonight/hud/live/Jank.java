@@ -97,8 +97,6 @@ final class Jank {
         return b.toString();
     }
 
-    static synchronized void reset() { seen.clear(); }
-
     /** the home's frames ("start: <view>" screens together): {frames, slow, worst ms} */
     static synchronized long[] home() {
         long[] h = new long[3];

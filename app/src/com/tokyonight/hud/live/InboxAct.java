@@ -326,7 +326,13 @@ public class InboxAct extends Activity {
                 startActivity(i);
             } }));
             for (final ShareVerbs.Verb sv : ShareVerbs.of(it.preview)) acts.addView(actChip(sv.label.startsWith("NAVIGATE") ? "NAVIGATE" : sv.label.replace("ADD TO ", "").replace("ADD AS ", ""), HomeData.GREEN, new Runnable() { public void run() {
-                if ("navigate".equals(sv.id)) { try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(sv.arg)))); } catch (Throwable e) { Metro.toast(InboxAct.this, "No map app"); } }
+                if ("navigate".equals(sv.id)) {
+                    try {
+                        startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(sv.arg))));
+                    } catch (Throwable e) {
+                        Metro.toast(InboxAct.this, "No map app");
+                    }
+                }
                 else startActivity(AskAct.open(InboxAct.this, "sort", it.preview));
             } }));
             acts.addView(actChip("OPEN", HomeData.BLUE, new Runnable() { public void run() { Link.send(InboxAct.this, "open", it.key, 0); } }));

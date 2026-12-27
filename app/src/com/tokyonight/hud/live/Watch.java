@@ -157,33 +157,6 @@ final class Watch {
         return (s >= 0 ? "+" : "−") + String.format(Locale.US, "%." + dec + "f", Math.abs(s));
     }
 
-    /** the home clock tile's line: "watch +4.2 s/d · ±30 s sun", or null without a rate */
-    static String line(Context c) {
-        SharedPreferences sp = Prefs.of(c);
-        String key = sp.getString("wtLog", "") + "|" + sp.getLong("wtSet", 0);
-        long t = System.currentTimeMillis();
-        if (key.equals(lineKey) && t - lineAt < 60000) return lineVal;  // the tile redraws often; the log changes rarely
-        lineVal = line0(c); lineKey = key; lineAt = t;
-        return lineVal;
-    }
-    static String lineKey, lineVal; static long lineAt;
-
-    static String line0(Context c) {
-        ArrayList<Check> R = run(c);
-        double r = rate(R);
-        if (Double.isNaN(r)) return null;
-        String s = "watch " + signed(r, 1) + " s/d";
-        long due = dueAt(R, r);
-        if (due > 0) {
-            if (due <= System.currentTimeMillis()) return s + " · set it now";
-            if (due - System.currentTimeMillis() < 6 * DAY) {
-                Calendar k = Calendar.getInstance(); k.setTimeInMillis(due);
-                return s + " · set it " + new java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(k.getTime()).toLowerCase(Locale.getDefault());
-            }
-        }
-        return s;
-    }
-
     // ================================================================ time by touch
     /** hour 1–12 and quarters 0–3, to the nearest quarter hour */
     static int[] quarters(Calendar k) {

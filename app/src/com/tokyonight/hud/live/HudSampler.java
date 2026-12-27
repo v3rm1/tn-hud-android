@@ -74,17 +74,8 @@ final class HudSampler {
     interface Host {
         void drawPrefs(SharedPreferences sp, float[] textScales);
         void autoView();
-        boolean launcherMode();
     }
     Host host;
-
-    static final boolean[][] DEF_MODS = {
-        {true, true, true, true, true, false, false, false, false, false, false}, {true, true, true, false, false, false, true, false, false, true, false},
-        {true, true, false, true, true, false, false, false, false, false, false}, {true, true, false, false, false, true, false, false, true, false, false}};
-
-    Intent app(String pkg) {
-        try { return pkg == null ? null : ctx.getPackageManager().getLaunchIntentForPackage(pkg); } catch (Throwable t) { return null; }
-    }
 
     /** start sampling for tag (idempotent); the first user starts everything */
     void acquire(String tag) {
@@ -101,8 +92,6 @@ final class HudSampler {
         visible = false;
         stop();
     }
-
-    boolean has(String tag) { return users.contains(tag); }
 
     void listen(Runnable r, boolean on) { if (on) { if (!listeners.contains(r)) listeners.add(r); } else listeners.remove(r); }
 
@@ -156,7 +145,7 @@ final class HudSampler {
     void stop() {
         h.removeCallbacks(pulse);
         Link.listen(linkL, false);
-        setSensors(false); setPassive(false); setMediaRx(false);
+        setPassive(false); setMediaRx(false);
         if (stepOn && sm != null) { try { sm.unregisterListener(stepL); } catch (Throwable ignored) { } stepOn = false; }
         if (registered) { try { ctx.unregisterReceiver(rx); } catch (Exception ignored) { } registered = false; }
     }
@@ -170,65 +159,16 @@ final class HudSampler {
     };
 
     final HudRenderer.Data d = new HudRenderer.Data();
-    long lastSample, lastRx, lastTx, lastMotion, lastWxTry;
-    boolean sensorsOn, wxBusy;
+    long lastSample, lastRx, lastTx, lastWxTry;
+    boolean wxBusy;
     String wxFor;
     SensorManager sm;
-    final float[] lastA = new float[3], lastG = new float[3];
-    final SensorEventListener sel = new SensorEventListener() {
-        public void onSensorChanged(SensorEvent e) {
-            float[] t = e.sensor.getType() == Sensor.TYPE_GYROSCOPE ? lastG : lastA;
-            t[0] = e.values[0]; t[1] = e.values[1]; t[2] = e.values[2];
-            if (t == lastA) tilt(e.values[0], e.values[1]);
-        }
-        public void onAccuracyChanged(Sensor sn, int a) { }
-    };
-
-    // ---- lock-screen depth: gravity, smoothed, against a baseline that slowly follows how the phone is held;
-    //      a clear change asks the lock screen for a frame (at most 25 a second)
-    float gx = Float.NaN, gy, bx, by; long tiltKick;
-
-    void tilt(float ax, float ay) {
-        if (Float.isNaN(gx)) { gx = ax; gy = ay; bx = ax; by = ay; }
-        gx += (ax - gx) * 0.2f; gy += (ay - gy) * 0.2f;
-        bx += (gx - bx) * 0.01f; by += (gy - by) * 0.01f;
-        float tx = Math.max(-1, Math.min(1, -(gx - bx) / 3f)), ty = Math.max(-1, Math.min(1, (gy - by) / 3f));
-        if (Math.abs(tx - d.tiltX) + Math.abs(ty - d.tiltY) < 0.02f) return;
-        d.tiltX = tx; d.tiltY = ty;
-        long up = android.os.SystemClock.uptimeMillis();
-        if (up - tiltKick > 40 && up - MetroLock.lastDraw < 2000) { tiltKick = up; MetroLock.kickNow(); }   // only while the lock screen is up
-    }
-
-    void setSensors(boolean want) { setSensors(want, true); }
-
-    boolean gyroOn;
-
-    /** the accelerometer, and the gyroscope only when gyro (the home screen's motion graph): the lock screen's tilt and
-     *  its motion alert need gravity alone, and the gyroscope costs more power than the accelerometer */
-    void setSensors(boolean want, boolean gyro) {
-        if (sm == null) sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
-        if (sm == null) return;
-        if (want && sensorsOn && (gyro && sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null) != gyroOn) { sm.unregisterListener(sel); sensorsOn = false; }   // switching with or without
-        if (want && !sensorsOn) {
-            Sensor a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER), g = gyro ? sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) : null;
-            if (a != null) sm.registerListener(sel, a, SensorManager.SENSOR_DELAY_UI);
-            if (g != null) sm.registerListener(sel, g, SensorManager.SENSOR_DELAY_UI);
-            gyroOn = g != null;
-            sensorsOn = a != null || g != null;
-            java.util.Arrays.fill(lastA, 0f); java.util.Arrays.fill(lastG, 0f); stillSince = 0;
-            d.clearMotion();
-        } else if (!want && sensorsOn) {
-            sm.unregisterListener(sel); sensorsOn = false;
-        }
-    }
 
     // ---- now playing
-    long mPosBase, mPosAt;
-    float mSpeed = 1f;
 
     // Track info from players' public "now playing" broadcasts (no notification access needed).
-    String bTitle, bArtist, bApp;
-    long bDur, bPos, bPosAt, bSeen;
+    String bTitle, bArtist;
+    long bSeen;
     boolean bPlaying, mediaRxOn;
 
     final BroadcastReceiver mediaRx = new BroadcastReceiver() {
@@ -236,21 +176,14 @@ final class HudSampler {
             String a = i.getAction();
             if (a == null) return;
             long now = SystemClock.elapsedRealtime();
-            boolean spotify = a.startsWith("com.spotify.music.");
             if (a.endsWith("metadatachanged") || a.endsWith("metachanged")) {
                 String t = i.getStringExtra("track");
                 if (t == null) t = i.getStringExtra("title");
                 if (t != null) {
                     bTitle = t; bArtist = i.getStringExtra("artist");
-                    Object len = i.getExtras() == null ? null : i.getExtras().get(spotify ? "length" : "duration");
-                    bDur = len instanceof Number ? ((Number) len).longValue() : 0;
-                    bApp = spotify ? "SPOTIFY" : a.startsWith("com.sec.") || a.startsWith("com.samsung.") ? "SAMSUNG MUSIC" : null;
-                    bPos = 0; bPosAt = now;
                 }
             }
             if (i.hasExtra("playing")) bPlaying = i.getBooleanExtra("playing", bPlaying);
-            Object pos = i.getExtras() == null ? null : i.getExtras().get(spotify ? "playbackPosition" : "position");
-            if (pos instanceof Number) { bPos = ((Number) pos).longValue(); bPosAt = now; }
             bSeen = now;
             if (visible && mode == HudRenderer.STATIC) { updateMedia(); changed(); }
         }
@@ -277,16 +210,15 @@ final class HudSampler {
 
     void updateMedia() {
         if (Link.mediaActive()) {                          // companion: real metadata from any player's media session
-            d.mAccess = true; d.mActive = true; d.mPlaying = Link.mState == 3;
-            d.mTitle = Link.mTitle; d.mArtist = Link.mArtist; d.mApp = Link.mApp == null ? null : Link.mApp.toUpperCase(Locale.US);
-            d.mDur = Link.mDur; mPosBase = Link.mPos; mPosAt = Link.mPosAt; mSpeed = Link.mState == 3 ? Link.mSpeed : 0f;
+            d.mActive = true; d.mPlaying = Link.mState == 3;
+            d.mTitle = Link.mTitle; d.mArtist = Link.mArtist; 
             return;
         }
         boolean musicActive = false;
         try { musicActive = ((AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE)).isMusicActive(); } catch (Throwable ignored) { }
         long now = SystemClock.elapsedRealtime();
         boolean recent = bTitle != null && now - bSeen < 15 * 60000L;
-        d.mAccess = bTitle != null;                       // false -> renderer shows the broadcast hint
+        // false -> renderer shows the broadcast hint
         if (musicActive || (recent && bPlaying)) {
             d.mActive = true; d.mPlaying = musicActive;
         } else if (recent) {
@@ -295,16 +227,14 @@ final class HudSampler {
             d.mActive = false; d.mPlaying = false;
         }
         if (recent) {
-            d.mTitle = bTitle; d.mArtist = bArtist; d.mApp = bApp; d.mDur = bDur;
-            mPosBase = bPos; mPosAt = bPosAt; mSpeed = 1f;
+            d.mTitle = bTitle; d.mArtist = bArtist; 
         } else {
-            d.mTitle = null; d.mArtist = null; d.mApp = null; d.mDur = 0; mPosBase = 0; mPosAt = 0;
+            d.mTitle = null; d.mArtist = null; 
         }
     }
 
     // ---- lock screen data
-    boolean lockMotion = true, stepOn;
-    long alertUntil, stillSince;
+    boolean stepOn;
     long[] pT, sunR, sunS;
     float[] pV;
     Sensor stepS;
@@ -331,15 +261,15 @@ final class HudSampler {
 
     void ensureSteps() {
         if (Build.VERSION.SDK_INT >= 29 && ctx.checkSelfPermission("android.permission.ACTIVITY_RECOGNITION") != PackageManager.PERMISSION_GRANTED) {
-            d.steps = -1; d.stepsState = "GRANT IN APP"; return;
+            d.steps = -1; return;
         }
         if (!stepOn) {
             if (sm == null) sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
             stepS = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
-            if (stepS == null) { d.steps = -1; d.stepsState = "NO STEP SENSOR"; return; }
+            if (stepS == null) { d.steps = -1; return; }
             // hardware counter, batched up to 60 s: no wakeups of its own
             stepOn = sm.registerListener(stepL, stepS, SensorManager.SENSOR_DELAY_NORMAL, 60000000);
-            if (!stepOn) { d.steps = -1; d.stepsState = "STEP SENSOR BUSY"; return; }
+            if (!stepOn) { d.steps = -1; return; }
         }
         SharedPreferences sp = Prefs.of(ctx);
         if (sp.getInt("stepDay", 0) != dayKey(System.currentTimeMillis())) d.steps = 0;
@@ -394,7 +324,10 @@ final class HudSampler {
             for (int i = 0; i < tt.length; i++) { tt[i] = iso(t.getString(i), off); vv[i] = (float) Math.max(lo.optDouble(i, Double.NaN), mi.optDouble(i, Double.NaN)); }
             cT = tt; cV = vv; d.cloudT = tt; d.cloudV = vv;
             org.json.JSONArray fz = hr.optJSONArray("freezing_level_height");   // the snow line for the map, at this hour
-            if (fz != null) { long nw = System.currentTimeMillis(); for (int i = 0; i < tt.length && i < fz.length(); i++) if (Math.abs(tt[i] - nw) <= 1800000L) d.freezeM = (float) fz.optDouble(i, Double.NaN); }
+            if (fz != null) {
+                long nw = System.currentTimeMillis();
+                for (int i = 0; i < tt.length && i < fz.length(); i++) if (Math.abs(tt[i] - nw) <= 1800000L) d.freezeM = (float) fz.optDouble(i, Double.NaN);
+            }
             StringBuilder a = new StringBuilder(), b = new StringBuilder();
             for (int i = 0; i < tt.length; i++) { if (i > 0) { a.append(','); b.append(','); } a.append(tt[i] / 1000); b.append(Float.isNaN(vv[i]) ? "NaN" : String.valueOf(Math.round(vv[i]))); }
             Prefs.of(ctx).edit().putString("cloudT", a.toString()).putString("cloudV", b.toString()).apply();
@@ -634,7 +567,7 @@ final class HudSampler {
             h.post(new Runnable() { public void run() {
                 astroBusy = false;
                 d.tw0 = tw0; d.tw1 = tw1; d.phT = phT; d.phK = phK; d.phDist = phDist;
-                d.apT = (long) aps[0]; d.apPeri = peri; d.apDist = aps[1];
+                d.apT = (long) aps[0]; d.apPeri = peri; 
                 d.met = met;
                 for (int i = 0; i < 3; i++) { d.pass[i] = P[i]; d.passSat[i] = PS[i]; }
                 if (visible) changed();
@@ -681,7 +614,7 @@ final class HudSampler {
             }
             d.lkRain = r;
             // a dry spell: raining now, so when does it stop, and for how long (15-minute steps, up to 6 h ahead)
-            d.dryAt = 0; d.dryMin = 0;
+            d.dryAt = 0; 
             int at = -1;
             for (int i = 0; i < pT.length; i++) if (pT[i] <= now && pT[i] + 15 * 60000L > now) { at = i; break; }
             if (at >= 0 && pV[at] >= 0.1f) {
@@ -689,7 +622,7 @@ final class HudSampler {
                 for (int i = at + 1; i < pT.length && pT[i] <= now + 6 * 3600000L; i++) {
                     if (pV[i] >= 0.1f) continue;
                     int j = i; while (j < pT.length && pV[j] < 0.1f && j - i < 12) j++;
-                    d.dryAt = pT[i]; d.dryMin = (j - i) * 15;
+                    d.dryAt = pT[i]; 
                     break;
                 }
             }
@@ -700,26 +633,6 @@ final class HudSampler {
             else if (sunS[0] > 0 && now < sunS[0]) { d.lkSunLabel = "SUNSET " + hhmm(sunS[0]); d.lkSun = dur(sunS[0] - now) + " OF DAYLIGHT"; }
             else if (sunR.length > 1 && sunR[1] > now) { d.lkSunLabel = "SUNRISE " + hhmm(sunR[1]); d.lkSun = "IN " + dur(sunR[1] - now); }
         }
-    }
-
-    String appName(String pkg) {
-        if (pkg == null) return null;
-        switch (pkg) {
-            case "com.spotify.music": return "SPOTIFY";
-            case "com.google.android.apps.youtube.music": return "YT MUSIC";
-            case "com.google.android.youtube": return "YOUTUBE";
-            case "com.sec.android.app.music": return "SAMSUNG MUSIC";
-            case "deezer.android.app": return "DEEZER";
-            case "com.aspiro.tidal": return "TIDAL";
-            case "com.apple.android.music": return "APPLE MUSIC";
-            case "com.soundcloud.android": return "SOUNDCLOUD";
-            case "au.com.shiftyjelly.pocketcasts": return "POCKET CASTS";
-            case "no.nrk.mobil.radio": return "NRK RADIO";
-            case "com.audible.application": return "AUDIBLE";
-            case "grit.storytel.app": return "STORYTEL";
-        }
-        int i = pkg.lastIndexOf('.');
-        return (i >= 0 ? pkg.substring(i + 1) : pkg).toUpperCase(Locale.US);
     }
 
     // ---- location for weather: passive-first, cached, rare low-power one-shot
@@ -820,16 +733,6 @@ final class HudSampler {
 
     void prefs() {
         SharedPreferences sp = Prefs.of(ctx);
-        d.motionOn = sp.getBoolean("motion", true);
-        d.lkSpec = sp.getBoolean("lockSpec", true);
-        lockMotion = sp.getBoolean("lockMotion", true);
-        d.noDock = (host != null && host.launcherMode()) || sp.getBoolean("noDock", false);
-        d.widgetLabel = sp.getInt("wgId", -1) >= 0 ? sp.getString("wgLabel", "WIDGET") : null;
-        loadShortcuts(sp);
-        d.splitPages = sp.getBoolean("splitPages", true);
-        for (int col = 0; col < 4; col++)                         // the old HUD home's modules and order: their settings are gone (402), the defaults stay
-            for (int m = 0; m < HudRenderer.NMOD; m++) d.mods[col][m] = DEF_MODS[col][m];
-        for (int v = 0; v < 4; v++) d.order[v] = HudRenderer.DEF_ORDER.clone();
         float[] tsc = HudRenderer.textScales(0, -1, sp.getInt("textScaleDream", -1),
                 ctx.getResources().getConfiguration().fontScale);
         if (host != null) host.drawPrefs(sp, tsc);
@@ -877,10 +780,8 @@ final class HudSampler {
         }
     }
 
-    String[] scPkg = new String[HudRenderer.Data.SCMAX];
-
     // ---------------------------------------------------------------- v31 helpers
-    long frameNs, frames, dgAt, avAt; boolean avOverride; int avLast = -1;
+    long frameNs, frames, dgAt, avAt;
     String errText(Throwable t) {
         String m = t.getMessage();
         return t.getClass().getSimpleName() + (m == null ? "" : ": " + (m.length() > 80 ? m.substring(0, 80) : m));
@@ -904,45 +805,10 @@ final class HudSampler {
         dgAt = now; frameNs = 0; frames = 0;
     }
 
-    boolean headphones() {
-        try {
-            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-            for (android.media.AudioDeviceInfo i : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-                int t = i.getType();
-                if (t == 8 /* A2DP */ || t == 3 /* WIRED_HEADSET */ || t == 4 /* WIRED_HEADPHONES */ || t == 22 /* USB_HEADSET */
-                        || t == 26 /* BLE_HEADSET */ || t == 27 /* BLE_SPEAKER */) return true;
-            }
-        } catch (Throwable ignored) { }
-        return false;
-    }
-
     final Link.Listener linkL = new Link.Listener() { public void onLink() {
-        updateMedia(); scBadges();
+        updateMedia();
         if (visible) changed();
     } };
-
-    void scBadges() {
-        for (int i = 0; i < HudRenderer.Data.SCMAX; i++) {
-            String p = scPkg[i];
-            if (Shortcuts.DIAL.equals(p)) {
-                try { p = ((android.telecom.TelecomManager) ctx.getSystemService(Context.TELECOM_SERVICE)).getDefaultDialerPackage(); } catch (Throwable t) { p = null; }
-            }
-            d.scBadge[i] = Link.badge(p);
-        }
-    }
-
-    void loadShortcuts(SharedPreferences sp) {
-        String[][] e = Shortcuts.load(sp);
-        d.scOn = sp.getBoolean("scOn", true);
-        d.scN = e.length;
-        for (int i = 0; i < HudRenderer.Data.SCMAX; i++) {
-            scPkg[i] = i < e.length ? e[i][0] : null;
-            d.scLabel[i] = i < e.length ? e[i][1] : null;
-            d.scOk[i] = i < e.length && (Shortcuts.DIAL.equals(e[i][0]) || app(e[i][0]) != null);
-        }
-        scBadges();
-    }
-
 
     void fetchWeather(final double lat, final double lon, final String city) {
         wxBusy = true; lastWxTry = System.currentTimeMillis();
@@ -1038,7 +904,7 @@ final class HudSampler {
             for (int i = 0; i < n; i++) {
                 Object[] o = timed.get(i);
                 d.calT[i] = (String) o[0]; d.calB[i] = (Long) o[1]; d.calE[i] = (Long) o[2]; d.calAll[i] = (Boolean) o[3];
-                d.calLoc[i] = (String) o[4]; d.calLink[i] = (String) o[5];
+                d.calLoc[i] = (String) o[4]; 
             }
             d.calN = n; d.calState = st;
         } });
@@ -1056,14 +922,13 @@ final class HudSampler {
         long ge = m1.getTimeInMillis();
         final int M = HudRenderer.Data.EVMAX;
         final String[] t = new String[M]; final long[] bb = new long[M], ee = new long[M]; final boolean[] all = new boolean[M];
-        final int[] col = new int[M]; final long[] id = new long[M];
         int n = 0;
         android.database.Cursor cur = null;
         try {
             android.net.Uri.Builder b = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon();
             android.content.ContentUris.appendId(b, gs - 86400000L);
             android.content.ContentUris.appendId(b, ge + 86400000L);
-            cur = ctx.getContentResolver().query(b.build(), new String[]{"title", "begin", "end", "allDay", "displayColor", "event_id"},
+            cur = ctx.getContentResolver().query(b.build(), new String[]{"title", "begin", "end", "allDay"},
                     "visible=1 AND selfAttendeeStatus!=2", null, "begin ASC");
             java.util.TimeZone tz = java.util.TimeZone.getDefault();
             while (cur != null && cur.moveToNext() && n < M) {
@@ -1072,8 +937,6 @@ final class HudSampler {
                 if (ad) { bg -= tz.getOffset(bg); en -= tz.getOffset(en); }       // all-day instances are UTC midnights
                 if (en <= gs || bg >= ge) continue;
                 t[n] = cur.getString(0); bb[n] = bg; ee[n] = en; all[n] = ad;
-                col[n] = cur.isNull(4) ? 0 : cur.getInt(4);
-                id[n] = cur.getLong(5);
                 n++;
             }
         } catch (Throwable ignored) { n = 0; }
@@ -1081,7 +944,7 @@ final class HudSampler {
         final int fn = n;
         onMain(new Runnable() { public void run() {
             System.arraycopy(t, 0, d.evT, 0, fn); System.arraycopy(bb, 0, d.evB, 0, fn); System.arraycopy(ee, 0, d.evE, 0, fn);
-            System.arraycopy(all, 0, d.evAll, 0, fn); System.arraycopy(col, 0, d.evCol, 0, fn); System.arraycopy(id, 0, d.evId, 0, fn);
+            System.arraycopy(all, 0, d.evAll, 0, fn);
             d.evN = fn;
         } });
     }
@@ -1149,14 +1012,6 @@ final class HudSampler {
         int t = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
         d.tempC = t == Integer.MIN_VALUE ? Float.NaN : t / 10f;
         d.voltMv = i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
-        switch (i.getIntExtra(BatteryManager.EXTRA_HEALTH, -1)) {
-            case BatteryManager.BATTERY_HEALTH_GOOD: d.health = "GOOD"; break;
-            case BatteryManager.BATTERY_HEALTH_OVERHEAT: d.health = "OVERHEAT"; break;
-            case BatteryManager.BATTERY_HEALTH_DEAD: d.health = "DEAD"; break;
-            case BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE: d.health = "OVERVOLT"; break;
-            case BatteryManager.BATTERY_HEALTH_COLD: d.health = "COLD"; break;
-            default: d.health = null;
-        }
         int pl = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
         d.plug = pl == BatteryManager.BATTERY_PLUGGED_AC ? "AC" : pl == BatteryManager.BATTERY_PLUGGED_USB ? "USB"
                 : pl == BatteryManager.BATTERY_PLUGGED_WIRELESS ? "WIRELESS" : null;
@@ -1183,15 +1038,9 @@ final class HudSampler {
             ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
             Network n = cm.getActiveNetwork();
             NetworkCapabilities nc = n == null ? null : cm.getNetworkCapabilities(n);
-            if (nc == null) { d.net = "OFFLINE"; d.vpn = false; d.wifiRssi = Integer.MIN_VALUE; d.linkMbps = -1; }
+            if (nc == null) { d.net = "OFFLINE"; d.vpn = false; }
             else {
                 d.vpn = nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
-                d.linkMbps = nc.getLinkDownstreamBandwidthKbps() / 1000;
-                d.wifiRssi = Integer.MIN_VALUE;
-                if (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && Build.VERSION.SDK_INT >= 29) {
-                    try { int r = nc.getSignalStrength();
-                          if (r != Integer.MIN_VALUE && r < 0) d.wifiRssi = r; } catch (Throwable ignored) { }
-                }
                 d.net = nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "WIFI"
                         : nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "CELL"
                         : nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ? "ETH" : d.vpn ? "VPN" : "LINK";
@@ -1212,17 +1061,8 @@ final class HudSampler {
             TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
             if (tm != null && tm.getSimState() == TelephonyManager.SIM_STATE_READY) {
                 d.carrier = tm.getNetworkOperatorName();
-                d.cellLvl = -1;
-                if (Build.VERSION.SDK_INT >= 28) {
-                    android.telephony.SignalStrength ss = tm.getSignalStrength();
-                    if (ss != null) d.cellLvl = ss.getLevel();
-                }
-            } else { d.carrier = null; d.cellLvl = -1; }
+            } else { d.carrier = null; }
         } catch (Throwable ignored) { }
-        long trx = TrafficStats.getTotalRxBytes(), ttx = TrafficStats.getTotalTxBytes();
-        d.totRx = trx == TrafficStats.UNSUPPORTED ? -1 : trx; d.totTx = ttx;
-        long mrx = TrafficStats.getMobileRxBytes(), mtx = TrafficStats.getMobileTxBytes();
-        d.mobRx = mrx == TrafficStats.UNSUPPORTED ? -1 : mrx; d.mobTx = mtx;
         btScan();
         ensureSteps();
         calScan();
@@ -1231,13 +1071,7 @@ final class HudSampler {
             String os = "ANDROID " + Build.VERSION.RELEASE;
             String oneui = oneUi();
             d.os = oneui != null ? os + " \u00B7 ONE UI " + oneui : os + " \u00B7 SDK " + Build.VERSION.SDK_INT;
-            d.patch = Build.VERSION.SECURITY_PATCH;
-            String soc = null;
-            try { if (Build.VERSION.SDK_INT >= 31) soc = (String) Build.class.getField("SOC_MODEL").get(null); } catch (Throwable ignored) { }
-            if (soc == null || soc.length() == 0 || "unknown".equalsIgnoreCase(soc)) soc = Build.HARDWARE;
-            d.cpu = Runtime.getRuntime().availableProcessors() + " CORES \u00B7 " + (soc == null ? "?" : soc.toUpperCase(Locale.US));
         }
-        d.model = Build.MODEL == null ? "UNKNOWN" : Build.MODEL.toUpperCase(Locale.US);
         try {
             StatFs fs = new StatFs(Environment.getDataDirectory().getPath());
             d.free = fs.getAvailableBytes(); d.total = fs.getTotalBytes();
@@ -1245,11 +1079,10 @@ final class HudSampler {
         try {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             AlarmManager.AlarmClockInfo ai = am == null ? null : am.getNextAlarmClock();
-            if (ai == null) { d.alarm = null; d.alarmAt = 0; }
+            if (ai == null) { d.alarmAt = 0; }
             else {
                 d.alarmAt = ai.getTriggerTime();
                 Calendar c = Calendar.getInstance(); c.setTimeInMillis(ai.getTriggerTime());
-                d.alarm = String.format(Locale.US, "ALARM %ta %<tH:%<tM", c).toUpperCase(Locale.US);
             }
         } catch (Exception ignored) { }
     }
@@ -1292,14 +1125,7 @@ final class HudSampler {
             d.ramAvail = mi.availMem; d.ramTotal = mi.totalMem;
             d.ramPct = mi.totalMem > 0 ? 100f * (1f - mi.availMem / (float) mi.totalMem) : 0f;
         } catch (Exception ignored) { }
-        if (Build.VERSION.SDK_INT >= 30) {
-            try {
-                PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
-                float hr = pm.getThermalHeadroom(0);
-                if (!Float.isNaN(hr)) d.headroom = hr;      // NaN when polled too often -> keep last
-            } catch (Throwable ignored) { }
-        }
-        d.push(Float.isNaN(d.pwrW) ? 0f : d.pwrW, d.rxBps, d.txBps, d.ramPct, Float.isNaN(d.tempC) ? 20f : d.tempC);
+        d.push(Float.isNaN(d.pwrW) ? 0f : d.pwrW, d.rxBps, d.ramPct);
         updateMedia();
         computeLock();
         v20Tick();

@@ -63,4 +63,5 @@ final class ZoomData {
 
     /** the month's day count */
     static int daysIn(long t) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(t); return k.getActualMaximum(Calendar.DAY_OF_MONTH); }
+
 }

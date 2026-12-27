@@ -68,7 +68,7 @@ final class Habits {
     // ================================================================ transport mode
     static final int M_STILL = 0, M_WALK = 1, M_BIKE = 2, M_CAR = 3, M_TRANSIT = 4;
     static final String[] M_NAME = {"STILL", "WALKING", "CYCLING", "DRIVING", "ON A BUS OR TRAIN"};
-    static volatile int mode = M_STILL, cand = -1; static volatile long modeAt;
+    static volatile int mode = M_STILL, cand = -1; 
 
     static void observe(float kmh) {
         int cad = Situ.cadence();
@@ -77,7 +77,7 @@ final class Habits {
         int o = kmh < 2.5f && cad < 40 ? M_STILL : cad >= 60 && kmh < 9 ? M_WALK : kmh >= 8 && kmh < 30 && cad < 40 && !car ? M_BIKE
                 : kmh >= 25 ? (car ? M_CAR : M_TRANSIT) : car ? M_CAR : cad >= 40 ? M_WALK : M_STILL;
         if (o == mode) { cand = -1; return; }
-        if (o == cand) { mode = o; cand = -1; modeAt = System.currentTimeMillis(); } else cand = o;   // two in a row
+        if (o == cand) { mode = o; cand = -1; } else cand = o;   // two in a row
     }
 
     /** the transport mode now; still after ten minutes without a moving reading */
@@ -96,7 +96,9 @@ final class Habits {
         SharedPreferences p = sp(c);
         HashMap<String, Integer> cells = Places.counts(p.getString("plVisits", ""));
         ArrayList<Map.Entry<String, Integer>> L = new ArrayList<Map.Entry<String, Integer>>(cells.entrySet());
-        java.util.Collections.sort(L, new java.util.Comparator<Map.Entry<String, Integer>>() { public int compare(Map.Entry<String, Integer> a, Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); } });
+        java.util.Collections.sort(L, new java.util.Comparator<Map.Entry<String, Integer>>() {
+            public int compare(Map.Entry<String, Integer> a, Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); }
+        });
         final ArrayList<Place> out = new ArrayList<Place>();
         HashMap<String, String> names = new HashMap<String, String>();
         for (String ln : p.getString("lnPlaceNames", "").split("\n")) { int i = ln.indexOf('|'); if (i > 0) names.put(ln.substring(0, i), ln.substring(i + 1)); }
@@ -195,7 +197,11 @@ final class Habits {
         }
     }
 
-    static int routines(Context c) { int n = 0; for (Map.Entry<String, ?> e : sp(c).getAll().entrySet()) if (e.getKey().startsWith("lnRq_") && e.getValue() instanceof Integer && (Integer) e.getValue() >= 3) n++; return n; }
+    static int routines(Context c) {
+        int n = 0;
+        for (Map.Entry<String, ?> e : sp(c).getAll().entrySet()) if (e.getKey().startsWith("lnRq_") && e.getValue() instanceof Integer && (Integer) e.getValue() >= 3) n++;
+        return n;
+    }
 
     // ================================================================ junk filter: naive Bayes over notification words
     static HashMap<String, float[]> words;                       // word -> {opened, dismissed}
@@ -214,7 +220,11 @@ final class Habits {
     static synchronized void saveWords(SharedPreferences p) {
         ArrayList<Map.Entry<String, float[]>> L = new ArrayList<Map.Entry<String, float[]>>(words.entrySet());
         if (L.size() > 1500) {                                     // keep the most seen words
-            java.util.Collections.sort(L, new java.util.Comparator<Map.Entry<String, float[]>>() { public int compare(Map.Entry<String, float[]> a, Map.Entry<String, float[]> b) { return Float.compare(b.getValue()[0] + b.getValue()[1], a.getValue()[0] + a.getValue()[1]); } });
+            java.util.Collections.sort(L, new java.util.Comparator<Map.Entry<String, float[]>>() {
+                public int compare(Map.Entry<String, float[]> a, Map.Entry<String, float[]> b) {
+                    return Float.compare(b.getValue()[0] + b.getValue()[1], a.getValue()[0] + a.getValue()[1]);
+                }
+            });
             L = new ArrayList<Map.Entry<String, float[]>>(L.subList(0, 1500));
             words.clear(); for (Map.Entry<String, float[]> e : L) words.put(e.getKey(), e.getValue());
         }
@@ -344,8 +354,6 @@ final class Habits {
     }
 
     // ================================================================ language: Android's text classifier
-    static final Map<Integer, String> lang = new java.util.concurrent.ConcurrentHashMap<Integer, String>();
-
 
     // ================================================================ Adaptive Battery's app buckets (through Shizuku)
     static volatile HashMap<String, Integer> buckets = new HashMap<String, Integer>(); static volatile long bucketsAt;

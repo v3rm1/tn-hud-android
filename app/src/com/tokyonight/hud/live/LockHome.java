@@ -1,12 +1,6 @@
 package com.tokyonight.hud.live;
 
-import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RectF;
 
-import java.util.ArrayList;
 import java.util.Locale;
 
 /**

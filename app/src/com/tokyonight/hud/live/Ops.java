@@ -86,7 +86,11 @@ final class Ops {
         long scan = Prefs.of(c).getLong("gdScanAt", 0), tx = Prefs.of(c).getLong("gdTxAt", 0);
         pw.println("last app scan " + (scan == 0 ? "never" : f.format(new java.util.Date(scan))) + ", last Termux checks " + (tx == 0 ? "never" : f.format(new java.util.Date(tx))));
         pw.println("sensing in the background:");
-        try { for (Privacy.Access a : Privacy.snooping(c)) pw.println("  " + a.pkg + " " + a.op + " " + a.state + " " + f.format(new java.util.Date(a.at))); } catch (Throwable t) { pw.println("  (unreadable: " + t + ")"); }
+        try {
+            for (Privacy.Access a : Privacy.snooping(c)) pw.println("  " + a.pkg + " " + a.op + " " + a.state + " " + f.format(new java.util.Date(a.at)));
+        } catch (Throwable t) {
+            pw.println("  (unreadable: " + t + ")");
+        }
     }
 
     private static void dumpLine(java.io.PrintWriter pw, java.text.SimpleDateFormat f, String ln) {
@@ -112,7 +116,9 @@ final class Ops {
         StringBuilder b = new StringBuilder();
         for (String ln : Prefs.of(c).getString("secAck", "").split("\n")) {
             int i = ln.indexOf('|');
-            try { if (i > 0 && now - Long.parseLong(ln.substring(0, i)) < ACK_DAYS * 86400000L && !ln.substring(i + 1).equals(issue)) b.append(ln).append('\n'); } catch (NumberFormatException ignored) { }
+            try {
+                if (i > 0 && now - Long.parseLong(ln.substring(0, i)) < ACK_DAYS * 86400000L && !ln.substring(i + 1).equals(issue)) b.append(ln).append('\n');
+            } catch (NumberFormatException ignored) { }
         }
         b.append(now).append('|').append(issue).append('\n');
         Prefs.of(c).edit().putString("secAck", b.toString()).apply();
@@ -126,9 +132,15 @@ final class Ops {
             String best = "phone speaker"; int rank = 0;
             for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
                 int t = d.getType(), r; String n;
-                if (t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET || t == android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER) { r = 4; n = String.valueOf(d.getProductName()).toLowerCase(Locale.ROOT); }
+                if (t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET || t == android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER) {
+                    r = 4;
+                    n = String.valueOf(d.getProductName()).toLowerCase(Locale.ROOT);
+                }
                 else if (t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET) { r = 3; n = "wired headphones"; }
-                else if (t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET || t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE || t == android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY) { r = 3; n = "usb audio"; }
+                else if (t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET || t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE || t == android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY) {
+                    r = 3;
+                    n = "usb audio";
+                }
                 else if (t == android.media.AudioDeviceInfo.TYPE_HDMI || t == android.media.AudioDeviceInfo.TYPE_HDMI_ARC) { r = 2; n = "hdmi"; }
                 else if (t == android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) continue;
                 else continue;
@@ -160,7 +172,9 @@ final class Ops {
     /** a swipe on an issue: marked known, and the dock says so for a few seconds with an undo */
     static void ackWithUndo(final MetroStart ms, final Context c, final String issue) {
         ack(c, issue);
-        if (ms != null) Undo.offer(ms, "known for " + ACK_DAYS + " days: " + issue.toLowerCase(Locale.ROOT), new Runnable() { public void run() { unack(c, issue); if (ms.homeView != null) ms.homeView.refresh(true); } });
+        if (ms != null) Undo.offer(ms, "known for " + ACK_DAYS + " days: " + issue.toLowerCase(Locale.ROOT), new Runnable() {
+            public void run() { unack(c, issue); if (ms.homeView != null) ms.homeView.refresh(true); }
+        });
     }
 
     /** a tap on an issue: with Shizuku, an issue it can repair offers the repair (with an undo); else, or on a second choice, it opens where it is
@@ -181,7 +195,14 @@ final class Ops {
                         sec = null; secAt = 0;
                         ms.l.runOnUiThread(new Runnable() { public void run() {
                             Undo.offer(ms, "fixed: " + p.what, new Runnable() { public void run() {
-                                Bg.thread(new Runnable() { public void run() { for (String cmd : p.undo) Priv.run(cmd + " 2>&1"); if (!p.lim.isEmpty()) limit(c, p.lim, false); sec = null; secAt = 0; } }).start();
+                                Bg.thread(new Runnable() {
+                                    public void run() {
+                                        for (String cmd : p.undo) Priv.run(cmd + " 2>&1");
+                                        if (!p.lim.isEmpty()) limit(c, p.lim, false);
+                                        sec = null;
+                                        secAt = 0;
+                                    }
+                                }).start();
                                 if (ms.homeView != null) ms.homeView.refresh(true);
                             } });
                             if (ms.homeView != null) ms.homeView.refresh(true);
@@ -193,7 +214,10 @@ final class Ops {
     }
 
     /** what a repair does, the shell commands for it and the ones that take it back */
-    static final class Plan { String what; final java.util.ArrayList<String> run = new java.util.ArrayList<String>(), undo = new java.util.ArrayList<String>(), lim = new java.util.ArrayList<String>(); }
+    static final class Plan {
+        String what;
+        final java.util.ArrayList<String> run = new java.util.ArrayList<String>(), undo = new java.util.ArrayList<String>(), lim = new java.util.ArrayList<String>();
+    }
 
     /** app and op pairs limited to the foreground (pref opsLim, "pkg|op|time" lines): their earlier background accesses no longer count as sensing */
     static long limitedAt(Context c, String pkg, String op) {
@@ -239,7 +263,10 @@ final class Ops {
             if (f[1].equals("listener")) {
                 String cur = Priv.run("settings get secure enabled_notification_listeners");
                 if (cur == null) return null;
-                for (String comp : cur.trim().split(":")) if (comp.startsWith(f[0] + "/")) { p.run.add("cmd notification disallow_listener " + q(comp)); p.undo.add("cmd notification allow_listener " + q(comp)); }
+                for (String comp : cur.trim().split(":")) if (comp.startsWith(f[0] + "/")) {
+                    p.run.add("cmd notification disallow_listener " + q(comp));
+                    p.undo.add("cmd notification allow_listener " + q(comp));
+                }
                 if (p.run.isEmpty()) return null;
                 p.what = "take notification access from " + f[2];
                 return p;
@@ -249,7 +276,11 @@ final class Ops {
                 if (cur == null) return null;
                 cur = cur.trim();
                 StringBuilder keep = new StringBuilder(); boolean had = false;
-                for (String comp : cur.split(":")) { if (comp.isEmpty() || comp.equals("null")) continue; if (comp.startsWith(f[0] + "/")) had = true; else keep.append(keep.length() > 0 ? ":" : "").append(comp); }
+                for (String comp : cur.split(":")) {
+                    if (comp.isEmpty() || comp.equals("null")) continue;
+                    if (comp.startsWith(f[0] + "/")) had = true;
+                    else keep.append(keep.length() > 0 ? ":" : "").append(comp);
+                }
                 if (!had) return null;
                 p.run.add(keep.length() == 0 ? "settings delete secure enabled_accessibility_services" : "settings put secure enabled_accessibility_services " + q(keep.toString()));
                 p.undo.add("settings put secure enabled_accessibility_services " + q(cur));
@@ -319,8 +350,14 @@ final class Ops {
                     Days.midnight(k);
                     long from = k.getTimeInMillis(), to = System.currentTimeMillis();
                     long w = 0, m = 0;
-                    try { android.app.usage.NetworkStats.Bucket b = nm.querySummaryForDevice(android.net.ConnectivityManager.TYPE_WIFI, null, from, to); w = b.getRxBytes() + b.getTxBytes(); } catch (Throwable ignored) { }
-                    try { android.app.usage.NetworkStats.Bucket b = nm.querySummaryForDevice(android.net.ConnectivityManager.TYPE_MOBILE, null, from, to); m = b.getRxBytes() + b.getTxBytes(); } catch (Throwable ignored) { }
+                    try {
+                        android.app.usage.NetworkStats.Bucket b = nm.querySummaryForDevice(android.net.ConnectivityManager.TYPE_WIFI, null, from, to);
+                        w = b.getRxBytes() + b.getTxBytes();
+                    } catch (Throwable ignored) { }
+                    try {
+                        android.app.usage.NetworkStats.Bucket b = nm.querySummaryForDevice(android.net.ConnectivityManager.TYPE_MOBILE, null, from, to);
+                        m = b.getRxBytes() + b.getTxBytes();
+                    } catch (Throwable ignored) { }
                     netToday = new long[]{w, m};
                 } catch (Throwable ignored) { } finally { netBusy = false; }
             } }, "tnhud-netuse").start();

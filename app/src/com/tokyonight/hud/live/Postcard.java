@@ -119,7 +119,10 @@ final class Postcard {
                     f.append("Trip: ").append(t.dest).append(", ").append(dates(t)).append(" (").append(Trips.nights(t)).append(" nights)").append(t.work ? ", for work" : "").append(".\n");
                     String w = Trips.wxLine(c); if (w != null) f.append("Weather there: ").append(w).append(".\n");
                     String b = Prefs.of(c).getString("trBrief", "");
-                    if (b.startsWith(t.id + "\n")) { b = b.substring(t.id.length() + 1).replace('\n', ' '); f.append("About the place: ").append(b.length() > 400 ? b.substring(0, 400) : b).append("\n"); }
+                    if (b.startsWith(t.id + "\n")) {
+                        b = b.substring(t.id.length() + 1).replace('\n', ' ');
+                        f.append("About the place: ").append(b.length() > 400 ? b.substring(0, 400) : b).append("\n");
+                    }
                 } else f.append("Not on a known trip; an everyday photo.\n");
                 if (taken > 0) f.append("Photo taken: ").append(new java.text.SimpleDateFormat("EEEE, HH:mm", Locale.UK).format(new java.util.Date(taken))).append(".\n");
                 org.json.JSONArray m = new org.json.JSONArray()
@@ -269,7 +272,9 @@ final class Postcard {
         i.setPackage(app);
         if (WHATSAPP.equals(app) && number != null) {
             String e164 = null;
-            try { e164 = android.telephony.PhoneNumberUtils.formatNumberToE164(number, ((android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE)).getNetworkCountryIso().toUpperCase(Locale.ROOT)); }
+            try {
+                e164 = android.telephony.PhoneNumberUtils.formatNumberToE164(number, ((android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE)).getNetworkCountryIso().toUpperCase(Locale.ROOT));
+            }
             catch (Throwable ignored) { }
             String digits = (e164 != null ? e164 : number).replaceAll("[^0-9]", "");
             if (digits.length() >= 8) i.putExtra("jid", digits + "@s.whatsapp.net");

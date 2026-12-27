@@ -1,6 +1,5 @@
 package com.tokyonight.hud.live;
 
-import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -89,7 +88,14 @@ final class HeldRow extends View {
             }
             case LANDING: {
                 vx += ((toX - x) * 210 - vx * 19) * dt; x += vx * dt; vy -= vy * 5 * dt; y += vy * dt; y = Math.max(60 * dp, Math.min(getHeight() - 120 * dp, y)); bend.to(0, now); in.to(0, now);
-                if (!bumped && (Math.abs(x - toX) < 4 * dp || !on)) { bumped = true; if (!on) x = toX; squash.s = 7; performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK); MetroFx.knock(l); tell(); }
+                if (!bumped && (Math.abs(x - toX) < 4 * dp || !on)) {
+                    bumped = true;
+                    if (!on) x = toX;
+                    squash.s = 7;
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
+                    MetroFx.knock(l);
+                    tell();
+                }
                 squash.to(0, now); fade = 1 - clamp((t - 1300) / 300f);                 // on the home it says goodbye: the chip itself waits for an app
                 if (t > 1600) finish();
                 break;
@@ -108,7 +114,8 @@ final class HeldRow extends View {
         float lx = x - ww / 2 + 14 * dp, lw = tp.measureText(row.label() + "  ");
         tp.setColor(HomeTimeline.withA(Metro.DIM, a)); c.drawText(Calm.say(row.label()), lx, Metro.mid(tp, bowed(lx + lw / 2, ww, b)), tp);
         String s = asks != null && state == HELD ? asks : q > 0.5f ? row.value : Carry.words(row.value, row.right);
-        tp.setColor(HomeTimeline.withA(asks != null && state == HELD ? HomeData.ORANGE : Metro.role(row.col), a)); c.drawText(Calm.say(Metro.shrink(tp, s, ww - lw - 24 * dp)), lx + lw, Metro.mid(tp, bowed(lx + lw + tp.measureText(s) / 2, ww, b)), tp);
+        tp.setColor(HomeTimeline.withA(asks != null && state == HELD ? HomeData.ORANGE : Metro.role(row.col), a));
+        c.drawText(Calm.say(Metro.shrink(tp, s, ww - lw - 24 * dp)), lx + lw, Metro.mid(tp, bowed(lx + lw + tp.measureText(s) / 2, ww, b)), tp);
         if (state != HELD || !bend.still(0) || Math.abs(y - (fy - 26 * dp)) > 1 || Math.abs(vx) + Math.abs(vy) > 8 * dp) postInvalidateOnAnimation();
     }
 

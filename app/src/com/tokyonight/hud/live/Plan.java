@@ -137,7 +137,9 @@ final class Plan {
         for (java.util.Map.Entry<String, People.Seen> e : by.entrySet()) if (e.getValue().days.size() > most) { most = e.getValue().days.size(); best = e.getKey(); }
         if (best != null && best.toLowerCase(Locale.ROOT).contains("whatsapp") && number != null) {
             String e164 = null;
-            try { e164 = android.telephony.PhoneNumberUtils.formatNumberToE164(number, ((android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE)).getNetworkCountryIso().toUpperCase(Locale.ROOT)); } catch (Throwable ignored) { }
+            try {
+                e164 = android.telephony.PhoneNumberUtils.formatNumberToE164(number, ((android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE)).getNetworkCountryIso().toUpperCase(Locale.ROOT));
+            } catch (Throwable ignored) { }
             String digits = (e164 != null ? e164 : number).replaceAll("[^0-9]", "");
             if (digits.length() >= 8) return new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + digits + "?text=" + Uri.encode(text))).setPackage("com.whatsapp");
         }

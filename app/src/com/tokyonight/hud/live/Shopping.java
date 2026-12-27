@@ -33,7 +33,12 @@ final class Shopping {
 
     static void save(Context c, ArrayList<String[]> L) {
         StringBuilder b = new StringBuilder();
-        for (int i = Math.max(0, L.size() - 60); i < L.size(); i++) { String[] f = L.get(i); b.append(f[0]).append('\t').append(f[1]).append('\t').append(f[2]); if (f.length > 3 && !f[3].isEmpty()) b.append('\t').append(f[3]); b.append('\n'); }
+        for (int i = Math.max(0, L.size() - 60); i < L.size(); i++) {
+            String[] f = L.get(i);
+            b.append(f[0]).append('\t').append(f[1]).append('\t').append(f[2]);
+            if (f.length > 3 && !f[3].isEmpty()) b.append('\t').append(f[3]);
+            b.append('\n');
+        }
         sp(c).edit().putString("shopList", b.toString()).apply();
     }
 
@@ -243,7 +248,10 @@ final class Shopping {
         if (L.isEmpty()) return;
         String[] w = where(c);
         String cc = w == null ? null : w[0], region = w == null || w[1].isEmpty() ? null : w[1];
-        if (cc != null) { Holidays.fetch(c, cc, now.get(java.util.Calendar.YEAR)); if (now.get(java.util.Calendar.MONTH) == java.util.Calendar.DECEMBER) Holidays.fetch(c, cc, now.get(java.util.Calendar.YEAR) + 1); }
+        if (cc != null) {
+            Holidays.fetch(c, cc, now.get(java.util.Calendar.YEAR));
+            if (now.get(java.util.Calendar.MONTH) == java.util.Calendar.DECEMBER) Holidays.fetch(c, cc, now.get(java.util.Calendar.YEAR) + 1);
+        }
         java.util.Calendar k = (java.util.Calendar) now.clone(); k.add(java.util.Calendar.DAY_OF_YEAR, 1);
         String why = shut(c, cc, region, k);
         if (why == null) return;

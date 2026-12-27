@@ -2,7 +2,6 @@ package com.tokyonight.hud.live;
 
 import android.app.Activity;
 import android.app.Application;
-import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Insets;
 import android.os.Build;

@@ -244,7 +244,12 @@ final class Integrations {
     /** WhatsApp with a message ready for a number or a full name; you send it there */
     static String write(Context c, String who, String text) {
         String num = Options.digits(who) ? who : findPhone(c, who.trim()); if (num == null) return "No phone number found for " + who;
-        try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + cleanPhone(num) + (text.isEmpty() ? "" : "?text=" + Uri.encode(text)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return "Opening WhatsApp for " + who; } catch (Throwable t) { return "Could not open the chat."; }
+        try {
+            c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + cleanPhone(num) + (text.isEmpty() ? "" : "?text=" + Uri.encode(text)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return "Opening WhatsApp for " + who;
+        } catch (Throwable t) {
+            return "Could not open the chat.";
+        }
     }
 
     private static String findPhone(Context c, String needle) {

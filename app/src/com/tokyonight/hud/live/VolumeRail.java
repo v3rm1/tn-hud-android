@@ -42,7 +42,14 @@ final class VolumeRail extends View {
     private final Runnable again = new Runnable() { public void run() { if (held == 0) return; nudge(held); h.postDelayed(this, 105L); } };
 
     VolumeRail(Context c, WindowManager wm) {
-        super(c); this.wm = wm; am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE); dp = c.getResources().getDisplayMetrics().density; sd = c.getResources().getDisplayMetrics().scaledDensity; MetroShade.fonts(c); round = new android.graphics.CornerPathEffect(6 * dp); p.setFontFeatureSettings("tnum");
+        super(c);
+        this.wm = wm;
+        am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        dp = c.getResources().getDisplayMetrics().density;
+        sd = c.getResources().getDisplayMetrics().scaledDensity;
+        MetroShade.fonts(c);
+        round = new android.graphics.CornerPathEffect(6 * dp);
+        p.setFontFeatureSettings("tnum");
     }
 
     // ---- the keys
@@ -72,7 +79,11 @@ final class VolumeRail extends View {
         try { am.setStreamVolume(stream, v, 0); } catch (SecurityException no) { Metro.toast(getContext(), "Do Not Disturb keeps that volume"); }   // ringing to or from silence needs its access
         invalidate();
     }
-    private void mute(int i) { int v = am.getStreamVolume(STREAMS[i]), mx = Math.max(1, am.getStreamMaxVolume(STREAMS[i])); if (v > 0) was[i] = v; set(STREAMS[i], v > 0 ? 0 : was[i] > 0 ? was[i] : Math.max(1, mx / 3)); }
+    private void mute(int i) {
+        int v = am.getStreamVolume(STREAMS[i]), mx = Math.max(1, am.getStreamMaxVolume(STREAMS[i]));
+        if (v > 0) was[i] = v;
+        set(STREAMS[i], v > 0 ? 0 : was[i] > 0 ? was[i] : Math.max(1, mx / 3));
+    }
 
     // ---- there and gone
 
@@ -82,7 +93,12 @@ final class VolumeRail extends View {
 
     private void show() {
         stay(); animate().cancel(); setTranslationX(0); setAlpha(1);
-        if (shown) { WindowManager.LayoutParams lp = (WindowManager.LayoutParams) getLayoutParams(); if (lp.width != wide()) { lp.width = wide(); lp.height = tall(); wm.updateViewLayout(this, lp); } invalidate(); return; }
+        if (shown) {
+            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) getLayoutParams();
+            if (lp.width != wide()) { lp.width = wide(); lp.height = tall(); wm.updateViewLayout(this, lp); }
+            invalidate();
+            return;
+        }
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(wide(), tall(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
         try { wm.addView(this, lp); shown = true; } catch (RuntimeException t) { Incidents.fail(getContext(), "the volume", t); return; }
@@ -101,16 +117,44 @@ final class VolumeRail extends View {
     private float part(int stream) { return Math.max(0, Math.min(1, am.getStreamVolume(stream) / (float) Math.max(1, am.getStreamMaxVolume(stream)))); }
     private String says(int stream) { int v = am.getStreamVolume(stream); return v == 0 ? "off" : String.valueOf(displayPct5(v, am.getStreamMaxVolume(stream))); }
 
-    private void line(Canvas c, float xa, float ya, float xb, float yb, int col, float w) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(w * dp); p.setColor(col); c.drawLine(xa, ya, xb, yb, p); p.setStyle(Paint.Style.FILL); }
-    private void word(Canvas c, String s, float x, float y, float size, int col, android.graphics.Typeface f, Paint.Align a) { p.setTypeface(f); p.setTextSize(size * sd); p.setColor(col); p.setTextAlign(a); c.drawText(s, x, Metro.mid(p, y), p); }
+    private void line(Canvas c, float xa, float ya, float xb, float yb, int col, float w) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(w * dp);
+        p.setColor(col);
+        c.drawLine(xa, ya, xb, yb, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+    private void word(Canvas c, String s, float x, float y, float size, int col, android.graphics.Typeface f, Paint.Align a) {
+        p.setTypeface(f);
+        p.setTextSize(size * sd);
+        p.setColor(col);
+        p.setTextAlign(a);
+        c.drawText(s, x, Metro.mid(p, y), p);
+    }
 
     @Override protected void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight(), X = W - EDGE * dp;
-        p.setStyle(Paint.Style.FILL); p.setShader(new LinearGradient(0, 0, all ? 34 * dp : W * 0.5f, 0, 0, 0xFF000000, Shader.TileMode.CLAMP)); c.drawRect(0, 0, W, H, p); p.setShader(null);      // black that fades into the app
+        // black that fades into the app
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new LinearGradient(0, 0, all ? 34 * dp : W * 0.5f, 0, 0, 0xFF000000, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, W, H, p);
+        p.setShader(null);
         if (all) { every(c, X); return; }
         int i = at(now), col = colour(i); float top = TOP * dp, y = foot() - (foot() - top) * part(now), end = X - 30 * dp;
         line(c, X, top, X, foot(), 0xFF2A2E42, 1.5f); if (y < foot()) line(c, X, y, X, foot(), col, 3);
-        float ly = Math.max(top + 14 * dp, Math.min(foot() - 34 * sd, y)); way.reset(); way.moveTo(X, y); way.lineTo(X - 15 * dp, y); way.lineTo(X - 15 * dp, ly); way.lineTo(end, ly); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f * dp); p.setColor(col); p.setPathEffect(round); c.drawPath(way, p); p.setPathEffect(null); p.setStyle(Paint.Style.FILL);
+        float ly = Math.max(top + 14 * dp, Math.min(foot() - 34 * sd, y));
+        way.reset();
+        way.moveTo(X, y);
+        way.lineTo(X - 15 * dp, y);
+        way.lineTo(X - 15 * dp, ly);
+        way.lineTo(end, ly);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.5f * dp);
+        p.setColor(col);
+        p.setPathEffect(round);
+        c.drawPath(way, p);
+        p.setPathEffect(null);
+        p.setStyle(Paint.Style.FILL);
         word(c, says(now), end - 10 * dp, ly, 30, col, MetroShade.light, Paint.Align.RIGHT); word(c, NAMES[i], end - 10 * dp, ly + 24 * sd, 13, Metro.SUB, MetroShade.regular, Paint.Align.RIGHT);
         String b = where(); if (!b.isEmpty()) { p.setTextSize(13 * sd); word(c, Metro.shrink(p, b, end - 14 * dp), end - 10 * dp, ly + 42 * sd, 13, Metro.DIM, MetroShade.regular, Paint.Align.RIGHT); }
     }
@@ -119,7 +163,9 @@ final class VolumeRail extends View {
         float step = (getHeight() - 24 * dp) / STREAMS.length, a = 40 * dp, b = X - 30 * dp; line(c, X, 8 * dp, X, getHeight() - 8 * dp, 0xFF565F89, 1.5f);
         for (int i = 0; i < STREAMS.length; i++) {
             float y = 12 * dp + i * step, ny = y + step * 0.36f, ly = y + step * 0.76f; boolean off = am.getStreamVolume(STREAMS[i]) == 0; int col = colour(i);
-            line(c, X, ny, b + 8 * dp, ny, col, 1.5f); word(c, NAMES[i], b, ny, 16, off ? Metro.DIM : Metro.TEXT, MetroShade.regular, Paint.Align.RIGHT); word(c, says(STREAMS[i]), a, ny, 16, off ? Metro.DIM : col, MetroShade.light, Paint.Align.LEFT);
+            line(c, X, ny, b + 8 * dp, ny, col, 1.5f);
+            word(c, NAMES[i], b, ny, 16, off ? Metro.DIM : Metro.TEXT, MetroShade.regular, Paint.Align.RIGHT);
+            word(c, says(STREAMS[i]), a, ny, 16, off ? Metro.DIM : col, MetroShade.light, Paint.Align.LEFT);
             line(c, a, ly, b, ly, 0xFF2A2E42, 1.5f); if (!off) line(c, a, ly, a + (b - a) * part(STREAMS[i]), ly, col, 3);
         }
     }
@@ -130,13 +176,21 @@ final class VolumeRail extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         stay(); float x = e.getX(), y = e.getY();
         switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN: x0 = x; y0 = y; moved = false; on = all ? Math.max(0, Math.min(STREAMS.length - 1, (int) ((y - 12 * dp) / ((getHeight() - 24 * dp) / STREAMS.length)))) : -1; return true;
+            case MotionEvent.ACTION_DOWN: x0 = x;
+            y0 = y;
+            moved = false;
+            on = all ? Math.max(0, Math.min(STREAMS.length - 1, (int) ((y - 12 * dp) / ((getHeight() - 24 * dp) / STREAMS.length)))) : -1;
+            return true;
             case MotionEvent.ACTION_MOVE:
                 if (!moved && Math.hypot(x - x0, y - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) moved = true;
                 if (moved) slide(x, y); return true;
             case MotionEvent.ACTION_UP:
                 if (moved) return true;
-                if (all) { float a = 40 * dp, b = getWidth() - (EDGE + 30) * dp, step = (getHeight() - 24 * dp) / STREAMS.length; if (y - 12 * dp - on * step > step * 0.58f && x > a - 8 * dp && x < b + 8 * dp) slide(x, y); else mute(on); }
+                if (all) {
+                    float a = 40 * dp, b = getWidth() - (EDGE + 30) * dp, step = (getHeight() - 24 * dp) / STREAMS.length;
+                    if (y - 12 * dp - on * step > step * 0.58f && x > a - 8 * dp && x < b + 8 * dp) slide(x, y);
+                    else mute(on);
+                }
                 else if (x > getWidth() - 40 * dp) slide(x, y); else { all = true; show(); }
                 return true;
             default: return true;

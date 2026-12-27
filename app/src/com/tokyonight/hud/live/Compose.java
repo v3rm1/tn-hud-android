@@ -43,8 +43,6 @@ final class Compose {
         if (sa != Metro.situAcc || sky) { Metro.situAcc = sa; Metro.loadAccent(Prefs.of(c)); }   // the accent follows the situation
     }
 
-    static String day(int dow) { return new String[]{"", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}[dow]; }
-
     /** minutes to rain from "RAIN IN 23 MIN" / "RAIN NOW", or -1 */
     static int rainIn(HudRenderer.Data d) {
         String r = d == null ? null : d.lkRain;

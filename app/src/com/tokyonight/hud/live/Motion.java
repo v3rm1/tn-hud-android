@@ -1,7 +1,5 @@
 package com.tokyonight.hud.live;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
@@ -16,8 +14,6 @@ import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AccelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
 
 /**
  * Motion: everything comes out of the day's thread and goes back to it. The thread runs down first, then what hangs on it slides out
@@ -101,36 +97,6 @@ final class Motion {
     /** a page's parts arrive as it opens */
     static void stagger(ViewGroup box) { frameIn(box, 0); }
 
-    /**
-     * An odometer: the text centred on x at baseline y, each digit that differs from the one in `was` (aligned from the
-     * right, as counters change) rolling up into place as q goes 0 to 1. Other characters just change.
-     */
-    static void odometer(android.graphics.Canvas c, android.graphics.Paint tp, String now, String was, float q, float x, float y) {
-        android.graphics.Paint.Align al = tp.getTextAlign();
-        tp.setTextAlign(android.graphics.Paint.Align.LEFT);
-        float w = tp.measureText(now), lx = x - (al == android.graphics.Paint.Align.CENTER ? w / 2 : al == android.graphics.Paint.Align.RIGHT ? w : 0);
-        float lh = tp.getTextSize() * 1.05f;
-        android.graphics.Paint.FontMetrics fm = tp.getFontMetrics();
-        int off = was == null ? 0 : now.length() - was.length();
-        q = out(q);
-        for (int i = 0; i < now.length(); i++) {
-            String ch = now.substring(i, i + 1);
-            float cw = tp.measureText(ch);
-            int pi = i - off;
-            String pc = was != null && pi >= 0 && pi < was.length() ? was.substring(pi, pi + 1) : null;
-            if (q >= 1 || pc == null || pc.equals(ch) || !Character.isDigit(ch.charAt(0))) c.drawText(ch, lx, y, tp);
-            else {
-                int sc = c.save();
-                c.clipRect(lx - 1, y + fm.ascent, lx + cw + 1, y + fm.descent);
-                c.drawText(pc, lx, y - q * lh, tp);                  // the old digit rolls up and out
-                c.drawText(ch, lx, y + (1 - q) * lh, tp);            // the new one rolls up into place
-                c.restoreToCount(sc);
-            }
-            lx += cw;
-        }
-        tp.setTextAlign(al);
-    }
-
     // ================================================================ changes
 
     /** when each key's value last changed (for a decode and a flash); first sight isn't a change */
@@ -169,18 +135,6 @@ final class Motion {
 
     // ================================================================ easing a value
 
-    static final class Ease {
-        float from, to = Float.NaN; long at; final long dur;
-        Ease(long dur) { this.dur = dur; }
-        float get(float target) {
-            if (Float.isNaN(to)) { to = from = target; return target; }
-            if (target != to) { from = value(); to = target; at = now(); }
-            return value();
-        }
-        float value() { return from + (to - from) * out((now() - at) / (float) dur); }
-        boolean moving() { return !Float.isNaN(to) && now() - at < dur; }
-    }
-
     // ================================================================ panels
 
     /** the way everything settles: past its place by a few percent, then on it */
@@ -195,12 +149,6 @@ final class Motion {
             v.animate().cancel(); v.setAlpha(0f); v.setTranslationX(-20 * dp);
             v.animate().alpha(1f).translationX(0).setStartDelay(after + Math.min(10, k++) * 28L).setDuration(420).setInterpolator(SETTLE).start();
         }
-    }
-
-    /** v draws back into the thread, then end runs (and v is put back) */
-    static void collapse(final View v, final Runnable end) {
-        v.animate().cancel(); float dp = v.getResources().getDisplayMetrics().density;
-        v.animate().translationX(-26 * dp).alpha(0f).setDuration(150).setInterpolator(new AccelerateInterpolator(1.4f)).withEndAction(new Runnable() { public void run() { if (end != null) end.run(); v.setTranslationX(0); v.setAlpha(1f); } }).start();
     }
 
     // ================================================================ an app's launch
@@ -218,7 +166,12 @@ final class Motion {
             final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
            
             @Override public void draw(Canvas c) {                       // a line runs along under it, from the thread
-                float q = out(getLevel() / 10000f); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(2.2f * dp); p.setColor(Metro.ACCENT); c.drawLine(r.left, r.bottom, r.left + r.width() * q, r.bottom, p);
+                float q = out(getLevel() / 10000f);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeWidth(2.2f * dp);
+                p.setColor(Metro.ACCENT);
+                c.drawLine(r.left, r.bottom, r.left + r.width() * q, r.bottom, p);
             }
             @Override protected boolean onLevelChange(int level) { return true; }
             @Override public void setAlpha(int al) { p.setAlpha(al); }

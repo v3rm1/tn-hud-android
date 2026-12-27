@@ -106,7 +106,10 @@ final class AskSetup {
             finally { try { out.close(); } catch (Throwable ignored) { } try { in.close(); } catch (Throwable ignored) { } h.disconnect(); }
         }
         if (part.length() != size) throw new java.io.IOException(part.getName() + ": the download didn't finish");
-        if (want != null && want.matches("[0-9a-f]{64}") && !want.equals(sha256(part))) { part.delete(); throw new java.io.IOException(part.getName() + ": the checksum doesn't match (deleted; try again)"); }
+        if (want != null && want.matches("[0-9a-f]{64}") && !want.equals(sha256(part))) {
+            part.delete();
+            throw new java.io.IOException(part.getName() + ": the checksum doesn't match (deleted; try again)");
+        }
         return part;
     }
 

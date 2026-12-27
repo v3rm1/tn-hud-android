@@ -8,7 +8,12 @@ import android.content.Intent;
 public class LinkRx extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         if (i.getIntExtra("v", 0) < 1) return;
-        if ("com.tokyonight.hud.LINK_CALL".equals(i.getAction())) { HoloCall.fromNote(c, i.getStringExtra("name"), i.getStringExtra("number")); People.call(c, i.getStringExtra("name"), i.getStringExtra("number")); return; }   // who is calling
+        // who is calling
+        if ("com.tokyonight.hud.LINK_CALL".equals(i.getAction())) {
+            HoloCall.fromNote(c, i.getStringExtra("name"), i.getStringExtra("number"));
+            People.call(c, i.getStringExtra("name"), i.getStringExtra("number"));
+            return;
+        }
         if ("com.tokyonight.hud.LINK_RING".equals(i.getAction())) { ShadeService s = ShadeService.instance; if (s != null) Ring.on(s, i); return; }   // a call or an alarm: its own screen
         if ("com.tokyonight.hud.LINK_POP".equals(i.getAction())) { ShadeService s = ShadeService.instance; if (s != null) s.pop(i); return; }   // a pop-up, as a shard
         if ("com.tokyonight.hud.LINK_GONE".equals(i.getAction())) { Learn.noteGone(c, i.getStringExtra("pkg"), i.getIntExtra("why", 0), i.getLongExtra("when", 0)); return; }

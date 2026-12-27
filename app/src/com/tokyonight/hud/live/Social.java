@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Locale;
 
 /**
  * Social battery: time with people over the last 7 days against your usual week (the 4 weeks before). Time with
@@ -136,14 +135,4 @@ final class Social {
                 .putExtra(android.provider.CalendarContract.Events.AVAILABILITY, android.provider.CalendarContract.Events.AVAILABILITY_BUSY);
     }
 
-    static String hours(long min) { return min < 60 ? min + " MIN" : min < 600 ? String.format(Locale.UK, "%.1f H", min / 60.0) : min / 60 + " H"; }
-
-    static String evening(long t) {
-        Calendar a = Calendar.getInstance(); a.setTimeInMillis(t);
-        Calendar n = Calendar.getInstance();
-        if (a.get(Calendar.DAY_OF_YEAR) == n.get(Calendar.DAY_OF_YEAR)) return "TONIGHT";
-        n.add(Calendar.DAY_OF_YEAR, 1);
-        if (a.get(Calendar.DAY_OF_YEAR) == n.get(Calendar.DAY_OF_YEAR)) return "TOMORROW EVENING";
-        return new java.text.SimpleDateFormat("EEE", Locale.UK).format(new java.util.Date(t)).toUpperCase(Locale.UK) + " EVENING";
-    }
 }

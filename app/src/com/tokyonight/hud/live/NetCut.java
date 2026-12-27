@@ -87,7 +87,10 @@ final class NetCut {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(unblock|allow|restore) (?:the )?(?:network (?:for |of )?|internet (?:for |of )?)?(.{2,30}?)(?:'s)?(?: network| internet| data)?$").matcher(l);
         if (m.find() && !m.group(2).equals("all")) return new Object[]{"intent", "netcut", "how", "unblock", "app", m.group(2).replaceFirst("^(?:the )", "")};
         m = java.util.regex.Pattern.compile("^(?:block|cut off|cut) (?:the )?(?:network (?:for |of )|internet (?:for |of ))(.{2,30})$|^(?:block|cut off|cut) (?:the )?(.{2,30}?)(?:'s)? (?:network|internet|data)$|^cut off (?:the )?(.{2,30})$|^block (.{2,30}?) from the (?:network|internet)$").matcher(l);
-        if (m.find()) { String a = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3) != null ? m.group(3) : m.group(4); return new Object[]{"intent", "netcut", "how", "block", "app", a}; }
+        if (m.find()) {
+            String a = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3) != null ? m.group(3) : m.group(4);
+            return new Object[]{"intent", "netcut", "how", "block", "app", a};
+        }
         return null;
     }
 }

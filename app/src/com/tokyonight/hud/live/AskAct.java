@@ -326,7 +326,10 @@ public class AskAct extends Activity {
             else if (rec != null) { liveVoice = false; refreshCtxBar(); stopListening(); }
             else listen();
         } });
-        mic.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View x) { if (rec == null && !busy) startDump(); return true; } });   // hold: brain dump
+        // hold: brain dump
+        mic.setOnLongClickListener(new android.view.View.OnLongClickListener() {
+            public boolean onLongClick(android.view.View x) { if (rec == null && !busy) startDump(); return true; }
+        });
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ml.leftMargin = g.px(6);
         bar.addView(mic, ml);
@@ -693,7 +696,16 @@ public class AskAct extends Activity {
 
     @Override protected void onDestroy() { endVoice(); Voice.hush(); super.onDestroy(); }
 
-    void redraw() { v.post(new Runnable() { public void run() { refreshTelemetry(); v.requestLayout(); v.invalidate(); sv.post(new Runnable() { public void run() { sv.fullScroll(ScrollView.FOCUS_DOWN); } }); } }); }
+    void redraw() {
+        v.post(new Runnable() {
+            public void run() {
+                refreshTelemetry();
+                v.requestLayout();
+                v.invalidate();
+                sv.post(new Runnable() { public void run() { sv.fullScroll(ScrollView.FOCUS_DOWN); } });
+            }
+        });
+    }
 
     // ---------------------------------------------------------------- voice
 
@@ -810,7 +822,12 @@ public class AskAct extends Activity {
         rec = Voice.listen(this, new Voice.Heard() {
             public void partial(String s) { field.setText(dumpBuf + s); field.setSelection(field.getText().length()); }
             public void done(String s) { rec = null; if (isDestroyed()) return; dumpBuf.append(s.trim()).append(". "); field.setText(dumpBuf); if (dumping) dumpListen(); else finishDump(); }
-            public void failed(String why) { rec = null; if (isDestroyed()) return; if (dumpBuf.length() > 0 || !dumping) finishDump(); else { dumping = false; mic.setText(Calm.say("MIC")); state = why; redraw(); } }
+            public void failed(String why) {
+                rec = null;
+                if (isDestroyed()) return;
+                if (dumpBuf.length() > 0 || !dumping) finishDump();
+                else { dumping = false; mic.setText(Calm.say("MIC")); state = why; redraw(); }
+            }
         }, true);
         if (rec == null) { dumping = false; mic.setText(Calm.say("MIC")); }
     }
@@ -871,7 +888,11 @@ public class AskAct extends Activity {
         if (k.equals("shop")) return new Object[]{k, "BUY \u00b7 " + text, new Runnable() { public void run() { Shopping.add(c, text, ""); } }, true};
         if (k.equals("task")) {
             if (Vault.on(c)) return new Object[]{k, "TO-DO \u00b7 " + text + " (phone/Todos.md)", new Runnable() { public void run() { Vault.todo(c, text, null); } }, true};
-            return new Object[]{k, "TO-DO \u00b7 " + text + (Assist.installed(c, Assist.TASKS) ? " (Google Tasks)" : ""), new Runnable() { public void run() { handoff(Assist.task(c, text)); } }, true};
+            return new Object[]{
+                k, "TO-DO \u00b7 " + text + (Assist.installed(c, Assist.TASKS) ? " (Google Tasks)" : ""), new Runnable() {
+                    public void run() { handoff(Assist.task(c, text)); }
+                }, true
+            };
         }
         if (k.equals("event")) {
             final long st = iso(o.optString("start", ""));
@@ -882,7 +903,11 @@ public class AskAct extends Activity {
         }
         if (k.equals("tell")) {
             final String[] p = People.person(c, who);
-            if (p == null) return new Object[]{"note", "NOTE \u00b7 " + (who.isEmpty() ? "" : who + ": ") + text, new Runnable() { public void run() { keep(c, (who.isEmpty() ? "" : who + ": ") + text); } }, true};
+            if (p == null) return new Object[]{
+                "note", "NOTE \u00b7 " + (who.isEmpty() ? "" : who + ": ") + text, new Runnable() {
+                    public void run() { keep(c, (who.isEmpty() ? "" : who + ": ") + text); }
+                }, true
+            };
             return new Object[]{k, "TELL " + p[1].toUpperCase(Locale.getDefault()) + " \u00b7 " + text, new Runnable() { public void run() { Bonds.remind(c, p[0], p[1], text); } }, true};
         }
         if (k.equals("bill")) {
@@ -1008,7 +1033,11 @@ public class AskAct extends Activity {
             ms.view.postDelayed(new Runnable() { public void run() { HomeOne.command(ms, q); } }, 400); return true;
         }
         final Turn t = new Turn(); t.q = q;
-        if (!Typed.run(this, q, new Typed.Out() { public void say(final String s, final boolean done) { runOnUiThread(new Runnable() { public void run() { t.a = s; t.done = done; redraw(); if (done) save(); } }); } })) return false;
+        if (!Typed.run(this, q, new Typed.Out() {
+            public void say(final String s, final boolean done) {
+                runOnUiThread(new Runnable() { public void run() { t.a = s; t.done = done; redraw(); if (done) save(); } });
+            }
+        })) return false;
         turns.add(t); redraw(); return true;
     }
 
@@ -1343,7 +1372,13 @@ public class AskAct extends Activity {
             public void on(int w0) {
                 if (w0 < base) {
                     ShareVerbs.Verb x = vb.get(w0);
-                    if ("navigate".equals(x.id)) { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(x.arg)))); } catch (Throwable e) { Metro.toast(AskAct.this, "No map app"); } }
+                    if ("navigate".equals(x.id)) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(x.arg))));
+                        } catch (Throwable e) {
+                            Metro.toast(AskAct.this, "No map app");
+                        }
+                    }
                     else dump(text, false);                                      // the model splits it into event, bill, to-do and the rest, with a tick to untick
                     return;
                 }
@@ -1602,7 +1637,11 @@ public class AskAct extends Activity {
         final Context c = this;
         final int m = r.optInt("minutes", 25) > 0 ? Math.min(240, r.optInt("minutes", 25)) : 25;
         t.a = "Focus for " + m + " min"; t.label = "START FOCUS";
-        t.act = new Runnable() { public void run() { Metro.toast(c, FocusTimer.start(c, m) ? "Focus until " + Days.hm(System.currentTimeMillis() + m * 60000L) : "Focus needs do-not-disturb access"); } };
+        t.act = new Runnable() {
+            public void run() {
+                Metro.toast(c, FocusTimer.start(c, m) ? "Focus until " + Days.hm(System.currentTimeMillis() + m * 60000L) : "Focus needs do-not-disturb access");
+            }
+        };
         return true;
     }
 
@@ -1611,7 +1650,12 @@ public class AskAct extends Activity {
         final int m = Math.max(0, r.optInt("minutes", 5));
         final String who = r.optString("person", "").trim().isEmpty() ? Prefs.of(c).getString("escName", "Home") : r.optString("person", "").trim();
         t.a = "A made-up call from " + who + " in " + m + " min"; t.label = "SCHEDULE IT";
-        t.act = new Runnable() { public void run() { EscapeAct.schedule(c, Math.max(10, m * 60), who); Metro.toast(c, "Escape call at " + Days.hm(System.currentTimeMillis() + Math.max(10, m * 60) * 1000L)); } };
+        t.act = new Runnable() {
+            public void run() {
+                EscapeAct.schedule(c, Math.max(10, m * 60), who);
+                Metro.toast(c, "Escape call at " + Days.hm(System.currentTimeMillis() + Math.max(10, m * 60) * 1000L));
+            }
+        };
         return true;
     }
 
@@ -1763,7 +1807,15 @@ public class AskAct extends Activity {
         final Object[] a = Assist.app(c, r.optString("app", text));
         if (a == null) { t.a = "No app called \u201c" + r.optString("app", text) + "\u201d"; return true; }
         t.a = "Opening " + a[0];
-        runOnUiThread(new Runnable() { public void run() { try { startActivity(((Intent) a[1]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { Metro.toast(c, "It wouldn't open"); } } });
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    startActivity(((Intent) a[1]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Throwable e) {
+                    Metro.toast(c, "It wouldn't open");
+                }
+            }
+        });
         return true;
     }
 
@@ -1788,7 +1840,11 @@ public class AskAct extends Activity {
         t.a = "To " + who[1] + ": " + text; t.label = "OPEN THE MESSAGE";
         t.act = new Runnable() { public void run() {
             Intent i = Plan.compose(c, who[1], Plan.number(c, who[0]), text);
-            try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e) { if (i.getPackage() != null) try { startActivity(i.setPackage(null)); } catch (Throwable ignored) { } }
+            try {
+                startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable e) {
+                if (i.getPackage() != null) try { startActivity(i.setPackage(null)); } catch (Throwable ignored) { }
+            }
         } };
         return true;
     }
@@ -1800,7 +1856,13 @@ public class AskAct extends Activity {
         t.a = "Directions to " + to;
         runOnUiThread(new Runnable() { public void run() {
             try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(to))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-            catch (Throwable e) { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(to))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable e2) { Metro.toast(c, "No maps app"); } }
+            catch (Throwable e) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(to))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Throwable e2) {
+                    Metro.toast(c, "No maps app");
+                }
+            }
         } });
         return true;
     }
@@ -2724,7 +2786,11 @@ public class AskAct extends Activity {
                         RectF r = new RectF(m, y, m + iw, y + 44 * dp);
                         drawDeckTile(c, r, ("WHEN " + rp[3]).toUpperCase(Locale.getDefault()), ("THEN " + rp[4] + " \u00b7 " + rp[2] + " DAYS").toUpperCase(Locale.getDefault()), orange, 18 * dp);
                         text(c, "\u00d7", r.right - 16 * dp, r.top + 18 * dp, 12f, Metro.DIM, Paint.Align.CENTER, 0);
-                        hits.add(new Object[]{new RectF(r.right - 30 * dp, r.top, r.right, r.top + 30 * dp), new Runnable() { public void run() { Trigger.hide(AskAct.this, rp[0], rp[1]); loadSugs(); v.invalidate(); } }});
+                        hits.add(new Object[]{
+                            new RectF(r.right - 30 * dp, r.top, r.right, r.top + 30 * dp), new Runnable() {
+                                public void run() { Trigger.hide(AskAct.this, rp[0], rp[1]); loadSugs(); v.invalidate(); }
+                            }
+                        });
                         hits.add(new Object[]{r, new Runnable() { public void run() { Metro.toast(AskAct.this, Trigger.accept(AskAct.this, rp[0], rp[1])); loadSugs(); v.invalidate(); } }});
                         y += 52 * dp;
                     }
@@ -2902,10 +2968,26 @@ public class AskAct extends Activity {
                             float rx = m + 12 * dp;
                             RectF okR = new RectF(rx, cy, rx + 76 * dp, cy + 24 * dp);
                             drawMiniChip(c, okR, "HELPED", green);
-                            hits.add(new Object[]{okR, new Runnable() { public void run() { Rag.feedback(AskAct.this, t.rag, true); Metro.toast(AskAct.this, "Noted: those sources help"); invalidate(); } }});
+                            hits.add(new Object[]{
+                                okR, new Runnable() {
+                                    public void run() {
+                                        Rag.feedback(AskAct.this, t.rag, true);
+                                        Metro.toast(AskAct.this, "Noted: those sources help");
+                                        invalidate();
+                                    }
+                                }
+                            });
                             RectF noR = new RectF(okR.right + 8 * dp, cy, okR.right + 8 * dp + 88 * dp, cy + 24 * dp);
                             drawMiniChip(c, noR, "NOT THIS", orange);
-                            hits.add(new Object[]{noR, new Runnable() { public void run() { Rag.feedback(AskAct.this, t.rag, false); Metro.toast(AskAct.this, "Noted: less of those"); invalidate(); } }});
+                            hits.add(new Object[]{
+                                noR, new Runnable() {
+                                    public void run() {
+                                        Rag.feedback(AskAct.this, t.rag, false);
+                                        Metro.toast(AskAct.this, "Noted: less of those");
+                                        invalidate();
+                                    }
+                                }
+                            });
                             cy += 30 * dp;
                         }
                     }

@@ -89,7 +89,10 @@ final class Life {
                     int d = k.get(Calendar.DAY_OF_WEEK), h = k.get(Calendar.HOUR_OF_DAY);
                     if (t == 12) intr[d][h] += 1;                                       // NOTIFICATION_INTERRUPTION
                     else if (t == 1) {
-                        if (fg != null && e.getTimeStamp() - since >= 20 * 60000L) { k.setTimeInMillis(since); deep[k.get(Calendar.DAY_OF_WEEK)][k.get(Calendar.HOUR_OF_DAY)] += (e.getTimeStamp() - since) / 60000f; }
+                        if (fg != null && e.getTimeStamp() - since >= 20 * 60000L) {
+                            k.setTimeInMillis(since);
+                            deep[k.get(Calendar.DAY_OF_WEEK)][k.get(Calendar.HOUR_OF_DAY)] += (e.getTimeStamp() - since) / 60000f;
+                        }
                         fg = e.getPackageName(); since = e.getTimeStamp();
                     } else if (t == 16) fg = null;
                 }
@@ -227,7 +230,10 @@ final class Life {
         if (alln >= 4) {
             java.util.Collections.sort(deps); out.usualDep = deps.get(deps.size() / 2);
             float mean = all / alln, best = mean;
-            for (java.util.Map.Entry<Integer, float[]> e : slot.entrySet()) if (e.getValue()[1] >= 2 && e.getValue()[0] / e.getValue()[1] < best) { best = e.getValue()[0] / e.getValue()[1]; out.bestDep = e.getKey() * 10 + 5; }
+            for (java.util.Map.Entry<Integer, float[]> e : slot.entrySet()) if (e.getValue()[1] >= 2 && e.getValue()[0] / e.getValue()[1] < best) {
+                best = e.getValue()[0] / e.getValue()[1];
+                out.bestDep = e.getKey() * 10 + 5;
+            }
             out.saves = Math.round(mean - best);
         }
         return out;
@@ -293,7 +299,9 @@ final class Life {
     /** the car you last left: {lat, lon, when, metres from here}, while it is within 3 km and under 24 h; null otherwise */
     static double[] parked() {
         Devices.D car = null;
-        try { for (Devices.D d : Devices.list()) if (d.kind == Devices.K_CAR && !d.connected && d.lastSeen > 0 && !Double.isNaN(d.lat) && (car == null || d.lastSeen > car.lastSeen)) car = d; } catch (Throwable ignored) { }
+        try {
+            for (Devices.D d : Devices.list()) if (d.kind == Devices.K_CAR && !d.connected && d.lastSeen > 0 && !Double.isNaN(d.lat) && (car == null || d.lastSeen > car.lastSeen)) car = d;
+        } catch (Throwable ignored) { }
         android.location.Location f = Places.fix;
         if (car == null || f == null || System.currentTimeMillis() - car.lastSeen > 86400000L) return null;
         double m = Places.metres(car.lat, car.lon, f.getLatitude(), f.getLongitude());

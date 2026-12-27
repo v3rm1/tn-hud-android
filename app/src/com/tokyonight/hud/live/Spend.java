@@ -67,7 +67,6 @@ final class Spend {
         StringBuilder b = new StringBuilder();
         for (String[] f : L) b.append(f[0]).append('\t').append(f[1]).append('\t').append(f[2]).append('\t').append(f[3]).append('\n');
         sp(c).edit().putString("spendLog", b.toString()).apply();
-        tileAt = 0;
         return true;
     }
 
@@ -105,21 +104,6 @@ final class Spend {
         String sym = cur.equals("EUR") ? "€" : cur.equals("GBP") ? "£" : cur.equals("USD") ? "$" : null;
         String v = cents % 100 == 0 || cents >= 10000 ? String.valueOf(Math.round(cents / 100.0)) : String.format(Locale.US, "%.2f", cents / 100.0);
         return sym != null ? sym + v : v + " " + cur.toLowerCase(Locale.ROOT);
-    }
-
-    static String tileVal; static long tileAt;
-
-    /** the home clock tile: "spent today €23 · week €140", or null with nothing this week; cached for a minute */
-    static String line(Context c) {
-        long t = System.currentTimeMillis();
-        if (t - tileAt < 60000) return tileVal;
-        tileAt = t; tileVal = null;
-        if (!sp(c).getBoolean("mindSpend", true)) return null;
-        ArrayList<String[]> L = log(c);
-        long wk = weekStart(t);
-        String cur = usual(L, wk);
-        if (cur != null) tileVal = "spent today " + money(sum(L, cur, dayStart(t)), cur) + " · week " + money(sum(L, cur, wk), cur);
-        return tileVal;
     }
 
     /** the dial's spend box: {this week, today} as money and the week's spending per day from Monday (any unit), or

@@ -69,7 +69,11 @@ final class Knock {
         Moments.Leave lv = Moments.leave(c, d, false);
         if (lv != null) for (int i = 0; i < n; i++) if (at[i] == lv.start) {
             if (now > lv.by + 2 * M) { first = i; late = now + lv.min * M - lv.start; w = "not left for " + lv.title + " yet"; }
-            else if (lv.trip != null && lv.trip.delay > 0) { first = i; late = lv.trip.arrive - lv.start; w = (lv.trip.line == null ? "the way" : lv.trip.line) + " is " + lv.trip.delay + " min late"; }
+            else if (lv.trip != null && lv.trip.delay > 0) {
+                first = i;
+                late = lv.trip.arrive - lv.start;
+                w = (lv.trip.line == null ? "the way" : lv.trip.line) + " is " + lv.trip.delay + " min late";
+            }
         }
         if (first < 0 && now - movedAt < SHOWN) for (int i = 0; i < n; i++) if (ev.get(i).id == movedId && i + 1 < n) {
             first = i; late = i > 0 ? end[i - 1] + travel[i] * M - at[i] : -24 * 60 * M; w = ev.get(i).title + " moved to " + Tomorrow.hm(at[i]);
