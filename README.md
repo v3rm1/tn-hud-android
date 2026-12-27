@@ -134,12 +134,12 @@ app/                     TN-HUD itself
     MetroShade, ShardView, OverThread, VolumeRail, Region    panel, pop-up, thread over apps, volume, picked region
     HudWallpaper, HudRenderer, MetroLock    the lock screen; HudDream, DreamFace the screen saver
     CallAct, CallView, DialerAct   calls
-    Ask, AskAct, Brain, Extra, Rag the model, the conversation, what a sentence means, the memory
+    Ask, AskAct, AskDo, Brain, Rag the model, the conversation, what it does, what a sentence means, the memory
     TnKeyboard, Kb*      the keyboard
     HudSampler, HudBus   sensors, weather, space weather and orbits, and where they are read from
     Learn, Habits, Life  what is learnt
     Priv                 Shizuku; Termux, TermuxKit, Vault the shell and the Obsidian vault; Ctl, CtlDo scripts
-    SetWallpaper, SettingsTree     the settings
+    SetWallpaper, Settings*        the settings: the screen, the cards, the groups
     PageBar, SubAppChrome, *Act    the pages
   assets/                fonts, word lists, star catalogue, debloat list, what's new, tnhud.sh
   test/                  the checks

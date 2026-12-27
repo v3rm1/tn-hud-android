@@ -1998,3 +1998,6 @@ The lock screen no longer listens to the motion sensor. It redrew for a tilt and
 Fixed: "Learn what you open" switched off now really stops the counting. Before, the switch did nothing.
 Removed settings that no longer did anything: Tile palette, Compact, Countdown ring, Digest in words.
 Under the hood: about 2,000 lines of code that nothing used are gone, and no longer sampled: signal strength, traffic totals, battery health, thermal headroom.
+
+675
+Nothing new to see: the code of Ask and of the settings, the two largest files, is split into parts that each do one thing.

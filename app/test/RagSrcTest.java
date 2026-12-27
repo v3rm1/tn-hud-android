@@ -19,14 +19,15 @@ public class RagSrcTest {
         is("not rephrased", Rag.rephrased(RagIndex.tokens("when is the dentist appointment"), RagIndex.tokens("what is on my shopping list")), false);
         is("age today", Rag.age(1000, 1000), ", today");
         is("age past", Rag.age(1000, 1000 + 3 * 86400000L), ", 3 d ago");
-        String ask = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/com/tokyonight/hud/live/AskAct.java")), "UTF-8");
+        String ask = src("AskAct"), all = ask + src("AskView") + src("AskDo");
         is("Ask puts snippets in the answer path", ask.contains("Rag.context(AskAct.this, q, false)"), true);
         is("Ask puts snippets in the data path", ask.contains("Rag.context(AskAct.this, q, true)"), true);
-        is("Ask learns from copy, web and the chips", ask.split("Rag\\.feedback\\(AskAct\\.this").length - 1 >= 6, true);
+        is("Ask learns from copy, web and the chips", all.split("Rag\\.feedback\\((?:AskAct\\.this|talk)").length - 1 >= 6, true);
         is("every source has a label and a unique id", uniq(), true);
         if (fail > 0) { System.out.println(fail + " failed"); System.exit(1); }
         System.out.println("RagSrcTest ok");
     }
+    static String src(String f) throws Exception { return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/com/tokyonight/hud/live/" + f + ".java")), "UTF-8"); }
     static boolean uniq() {
         java.util.HashSet<String> s = new java.util.HashSet<String>();
         for (Rag.Source x : Rag.SOURCES) if (!s.add(x.id()) || x.label().isEmpty()) return false;

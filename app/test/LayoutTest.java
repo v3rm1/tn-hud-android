@@ -21,7 +21,7 @@ public class LayoutTest {
     public static void main(String[] a) throws Exception {
         // ---- the settings tree
         java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();   // java.nio.file is not in the android-23 jar
-        for (String fn : new String[]{"SetWallpaper", "SettingsTree"}) {                // the cards, and the groups' TREE
+        for (String fn : new String[]{"SettingsHome", "SettingsWhere", "SettingsPhone", "SetWallpaper", "SettingsTree"}) {                // the cards, and the groups' TREE
             java.io.FileInputStream in = new java.io.FileInputStream("app/src/com/tokyonight/hud/live/" + fn + ".java");
             byte[] buf = new byte[65536]; for (int r; (r = in.read(buf)) > 0; ) bo.write(buf, 0, r);
             in.close();
