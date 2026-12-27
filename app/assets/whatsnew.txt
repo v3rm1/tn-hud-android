@@ -2025,3 +2025,6 @@ New: what pulled you in. "What pulled me in" traces the week's long scrolls back
 New: what could have waited. "What should I hold" tries it on your last days; "hold Teams until 12:00" does it. On Sunday evening the best one is a row.
 New: the moment of a photo. Share a photo to "TN-HUD moment" and the home turns to that hour.
 New: "Keep two months" in the settings (off) lets these look further back.
+
+679
+Fixed: "ntfy setup" in Ask failed with CalledFromWrongThreadException instead of giving the two topics. The same could happen wherever Ask copies something for you.

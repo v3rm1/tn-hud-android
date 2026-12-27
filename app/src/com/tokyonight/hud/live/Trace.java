@@ -241,15 +241,18 @@ final class Trace {
 
     interface Work { String run() throws Exception; }
 
-    /** works something out on a thread of its own; the answer is said on the main one */
+    /** works something out and says it; asked on the main thread it does so on one of its own */
     static void later(final Context c, final Extra.Out o, final Work w) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) { o.text(work(c, w)); return; }
         o.text("Looking\u2026");
         final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
         Bg.thread(new Runnable() { public void run() {
-            String s;
-            try { s = w.run(); } catch (Exception e) { Incidents.fail(c, "trace answer", e); s = "That failed: " + e.getClass().getSimpleName(); }
-            final String said = s;
+            final String said = work(c, w);
             h.post(new Runnable() { public void run() { o.text(said); } });
         } }, "tnhud-trace").start();
+    }
+
+    private static String work(Context c, Work w) {
+        try { return w.run(); } catch (Exception e) { Incidents.fail(c, "trace answer", e); return "That failed: " + e.getClass().getSimpleName(); }
     }
 }

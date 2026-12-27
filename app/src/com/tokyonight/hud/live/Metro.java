@@ -170,8 +170,12 @@ final class Metro {
      *  and leaves after 2 s; outside an activity (the panel over apps) it falls back to Android's toast */
     static final int BRIGHT = 0xFFE2E8FF;
 
-    static void toast(android.content.Context c, String msg) {
+    static void toast(final android.content.Context c, final String msg) {
         if (msg != null && msg.isEmpty()) return;
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {        // Ask works on a thread of its own; only the main one may draw
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { toast(c, msg); } });
+            return;
+        }
         if (!(c instanceof android.app.Activity)) {
             if (ShadeService.instance != null) { ShadeService.instance.showHudToast(msg); return; }
             android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_SHORT).show();
