@@ -177,7 +177,7 @@ final class Spots {
         StringBuilder b = new StringBuilder();
         for (String x : p.getString("plLog", "").split("\n")) {
             if (x.isEmpty()) continue;
-            try { if (now / 60000 - Long.parseLong(x.substring(0, x.indexOf('|'))) > 14 * 1440) continue; } catch (Throwable t) { continue; }
+            try { if (now / 60000 - Long.parseLong(x.substring(0, x.indexOf('|'))) > (NoteLog.longer(c) ? 60 : 14) * 1440) continue; } catch (Throwable t) { continue; }
             b.append(x).append('\n');
         }
         b.append(e);

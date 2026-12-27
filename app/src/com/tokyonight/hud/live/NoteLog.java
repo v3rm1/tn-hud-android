@@ -17,6 +17,8 @@ final class NoteLog {
     private NoteLog() { }
 
     static final long KEEP = 7 * 86400000L; static final int MAX = 3000;
+    /** two months instead of a week, when you want it (pref histLong) */
+    static boolean longer(Context c) { return Prefs.of(c).getBoolean("histLong", false); }
     static final HashSet<String> seen = new HashSet<String>(); static boolean loaded; static int unsaved;
     static final ArrayList<String[]> L = new ArrayList<String[]>();           // {time, app, title, text}, oldest first
 
@@ -66,13 +68,14 @@ final class NoteLog {
             L.add(new String[]{String.valueOf(at), app, ti, tx});
             unsaved++;
         }
-        if (unsaved >= 15 || (unsaved > 0 && L.size() > MAX)) save(c, now);
+        if (unsaved >= 15 || (unsaved > 0 && L.size() > (longer(c) ? 4 * MAX : MAX))) save(c, now);
     }
 
     static synchronized void save(Context c, long now) {
         unsaved = 0;
-        while (L.size() > MAX) L.remove(0);
-        while (!L.isEmpty()) { try { if (now - Long.parseLong(L.get(0)[0]) > KEEP) { L.remove(0); continue; } } catch (NumberFormatException e) { L.remove(0); continue; } break; }
+        boolean more = longer(c); long keep = more ? 60 * 86400000L : KEEP;
+        while (L.size() > (more ? 4 * MAX : MAX)) L.remove(0);
+        while (!L.isEmpty()) { try { if (now - Long.parseLong(L.get(0)[0]) > keep) { L.remove(0); continue; } } catch (NumberFormatException e) { L.remove(0); continue; } break; }
         try {
             StringBuilder b = new StringBuilder();
             for (String[] p : L) b.append(p[0]).append('\t').append(p[1]).append('\t').append(p[2]).append('\t').append(p[3]).append('\n');

@@ -19,6 +19,11 @@ public class ShareAct extends Activity {
             finish();
             return;
         }
+        if (in != null && in.getComponent() != null && in.getComponent().getShortClassName().endsWith("ShareMoment")) {      // a photo
+            Metro.toast(this, Around.open(this, (android.net.Uri) in.getParcelableExtra(Intent.EXTRA_STREAM)));
+            finish();
+            return;
+        }
         String text = in == null ? null : str(in.getCharSequenceExtra(Intent.EXTRA_TEXT));   // styled text arrives as a CharSequence, not a String
         String subject = in == null ? null : str(in.getCharSequenceExtra(Intent.EXTRA_SUBJECT));
         String how = in != null && in.getComponent() != null ? in.getComponent().getShortClassName() : "";

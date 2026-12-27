@@ -22,6 +22,7 @@ final class Ways {
             final Files.Found f = (Files.Found) r.ref;
             w.add("share", new Runnable() { public void run() { Files.share(l, f); } });
             if (FileDrop.installed(l)) w.add("to the PC", new Runnable() { public void run() { FileDrop.send(l, java.util.Collections.singletonList(f)); } });
+            if (f.mime != null && f.mime.startsWith("image/")) w.add("the moment", new Runnable() { public void run() { Metro.toast(l, Around.open(l, f.uri)); } });
             w.add("copy its name", Options.copy(l, f.name));
         }
         return w;

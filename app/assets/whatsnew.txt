@@ -2016,3 +2016,12 @@ New: files to the PC with LocalSend. "Send the last photo to my pc", "send the l
 New: rules can use other apps' plug-ins. "Add plug-in", choose Loop Habit Tracker and a habit, then "when I walk 5 km, tick read".
 New: rules on what you did. "When I walk 5 km", "when I run 10 km", "when I am in bed before 23:00".
 New: "tell me" and "tell my pc ..." as what a rule does.
+
+678
+New: questions across everything. "Who was I with when I was at the dentist", "what was playing on the walk after the concert", "how do I sleep after climbing".
+New: what a yes costs. "What would dinner on Friday cost me", or open an evening event and look at all about it: when it is usually over, when you are home, the money, the sleep.
+New: days like this one. "Days like this", or drag the ring into the hours to come: a faint line for each of the three closest days shows when you were out.
+New: what pulled you in. "What pulled me in" traces the week's long scrolls back to what started them.
+New: what could have waited. "What should I hold" tries it on your last days; "hold Teams until 12:00" does it. On Sunday evening the best one is a row.
+New: the moment of a photo. Share a photo to "TN-HUD moment" and the home turns to that hour.
+New: "Keep two months" in the settings (off) lets these look further back.

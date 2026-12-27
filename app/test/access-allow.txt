@@ -8,6 +8,7 @@ Scenes$Write   NFC tag alias
 AppInspectAct  needs a package: opened from an app's own page
 GeotagAct      share target for photos
 ShareAct       share target
+ShareMoment      a target for sharing a photo
 ShareShop      share target
 ShareTask      share target
 ShareNote      share target

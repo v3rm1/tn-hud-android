@@ -91,9 +91,10 @@ final class Gather {
         final ArrayList<HomeData.Item> day = new ArrayList<HomeData.Item>(tl.items);
         final HudRenderer.Data d = HudBus.data;
         final Context c = ms.l;
-        a.rows = near(ms, e, day, d);
+        final boolean photo = Around.IS.equals(e.script);
+        a.rows = photo ? new ArrayList<HomeData.Item>(Collections.singletonList(e)) : near(ms, e, day, d);
         Bg.thread(new Runnable() { public void run() {
-            ArrayList<HomeData.Item> more = new ArrayList<HomeData.Item>(); try { more = far(ms, e, d, a.rows); } catch (Throwable t) { Incidents.fail(c, "gather", t); }
+            ArrayList<HomeData.Item> more = new ArrayList<HomeData.Item>(); try { more = photo ? Around.rows(c, e) : far(ms, e, d, a.rows); } catch (Throwable t) { Incidents.fail(c, "gather", t); }
             final ArrayList<HomeData.Item> R = more; tl.post(new Runnable() { public void run() { a.rows = R; a.looking = false; done.run(); } });
         } }, "tnhud-gather").start();
         return a;
@@ -123,6 +124,8 @@ final class Gather {
     /** blocking: people, messages, everything that names it, the apps of last time, the way home */
     private static ArrayList<HomeData.Item> far(final MetroStart ms, final HomeData.Item e, HudRenderer.Data d, ArrayList<HomeData.Item> R0) {
         final Context c = ms.l; final long now = System.currentTimeMillis(); ArrayList<HomeData.Item> R = new ArrayList<HomeData.Item>(R0);
+        String[] cost = e.kind == HomeData.EVENT && !e.allDay && e.at > now ? Toll.of(c, e.title, e.loc, e.at, e.end) : null;
+        if (cost != null) { HomeData.Item i = row("", e.at + 2, cost[0], cost[1], 0); i.own = null; R.add(i); }
         ArrayList<String> known = new ArrayList<String>();
         synchronized (People.class) { for (String k : People.msgs(c).keySet()) known.add(k.substring(0, Math.max(0, k.indexOf('\u0001')))); }
         for (String t : Link.nTitle) if (t != null) known.add(People.sender(t));

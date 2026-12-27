@@ -218,6 +218,10 @@ final class HomeDial extends HomeView {
             if (e.likely > e.end && e.likely > now && e != moving) stretch(c, 1.4f, 0xC0, col == 0 ? Metro.TEXT : col, end, lag + e.likely, sweep);      // as long as it usually takes
             if (g > 0.02f) stretch(c, 1 + 1.4f * g, Math.round(200 * g), 0xFFFFFFFF, e.at + lag, end, sweep);
         }
+        if (scrubAt >= 0 && scrubDay == 0 && !zoom && day() && HomeData.dayStart() + scrubAt > now) {      // into the hours to come: when you were out on the days most like this one
+            java.util.ArrayList<java.util.ArrayList<long[]>> G = Alike.ghosts(ms.l, new Runnable() { public void run() { postInvalidate(); } });
+            for (int i = 0; i < G.size(); i++) for (long[] s : G.get(i)) arcT(c, 63.5f - 2.5f * i, 1, HomeTimeline.withA(Metro.SUB, 0xB0 - 0x28 * i), a + s[0], a + s[1], 360);
+        }
         if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 61, 75, Metro.TEXT, 1.4f, 360);
         else if (moving == null) tickT(c, zoom ? zoomFrom : now, 62.5f, 73.5f, Metro.TEXT, 1.4f, sweep);
     }

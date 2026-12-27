@@ -197,6 +197,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **It learns from you.** Apps you open first stand first; what you always swipe away stops popping up; likely noise folds at the bottom. *Switch:* Settings › Notifications › Cards & pop-ups.
 - **VIP.** Someone's messages stand at the top and come through. *Way in:* unified inbox.
 - **Held back while busy.** In a meeting, walking or driving, what isn't a message, a call or urgent waits and comes as one card. *Switch:* Settings › Notifications › Busy & quiet.
+- **Held until an hour.** One app's pop-ups, or one person's, wait each day until an hour you name and then come as one card. They stay in the panel and keep their sound; calls and alarms still come. *Say:* `hold teams until 12:00`, `holds`, `release teams`. Needs TN-HUD's own pop-ups.
 - **Contracts.** `on the train, only VIPs and delays get through`, `for 2 hours, only calls get through`. *Way in:* Ask; `contract off` ends it.
 - **Only urgent while you focus.** The model reads messages and lets urgent ones through with three long buzzes. *Needs:* Ask.
 - **Plans, English, promises.** A message with a time gets a chip for the calendar; one in another language gets an English line; a promise you make is kept as a reminder. *Needs:* Ask; switches in Settings › Ask & learning.
@@ -271,6 +272,12 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Watches a page.** *Say:* `watch https://… price under 900`; `watches`; `stop watching 2`.
 - **Finds a time.** *Say:* `find 45 minutes for the dentist this week`, then `book the second`.
 - **Day replay.** Where you were and what you used, 14 days. *Say:* `what was I doing tuesday around 3`, `where did I see the invoice`.
+- **Questions across sources.** One part names a moment, the other asks what was around it. *Say:* `who was I with when I was at the dentist`, `what was playing on the walk after the concert`, `how much did I spend on the day I met Mia`, `when was the last time I was climbing`; and over all days `how do I sleep after climbing`, `how much do I spend on days with Mia`. The answer names the moment it took and where from. A payment only knows the shop, not what you bought.
+- **What a yes costs.** For an evening to come: when evenings like it ended, when you were home, what you paid, how much less you slept, and how many evenings that rests on (three at least, sixty days back). *Say:* `what would dinner on friday cost me`; or open the event and tap it again for *all about it*.
+- **Days like this one.** The three days most like today by calendar, sleep and weather, and how they went. *Say:* `days like this`. Or drag the ring into the hours to come: a faint line inside it for each of the three shows when you were out. Needs 14 days.
+- **What pulled you in.** The long scrolls of the last week (ten minutes or more in the feeds), each traced back to the notification that started it, or to you. *Say:* `what pulled me in`. *Needs:* usage access.
+- **What could have waited.** Holding an app's pop-ups until 9:00, 12:00 or 18:00, tried on the notifications of your last days: how many fewer, and how many you went to at once. *Say:* `what should I hold`. The best one also comes as a row on Sunday from 18:00. *Switch:* Settings › Notifications › Cards & pop-ups › A look back on Sunday.
+- **The moment of a photo.** The home turns to the hour a photo was taken: where you were, the event, who called and wrote, what played, what you paid. *Way in:* share a photo › TN-HUD moment; hold a picture in the search bar › the moment; or say `the moment of my last photo`. Back closes it.
 - **Shows a day on the ring.** *Say:* `show yesterday`, `show the day I walked most`.
 - **Why.** *Say:* `why is my battery draining`, `why is my phone hot`, `why didn't I get anything from Anna`.
 - **Fix it.** Checks what TN-HUD depends on and repairs or names it. *Say:* `fix it`, `doctor`, `self test`.
@@ -491,6 +498,10 @@ Each of these opens or runs in the same ways: its name in the search bar, Ask (`
 | Phone | keypad, recent calls, contacts | `dialler` |
 | Routines | Privacy Sensor Matrix (CAM/MIC/LOC), place profiles, per-app rules, triggers and automatic modes | `routines` |
 | Add plug-in | something another app does for a rule, such as a habit ticked in Loop Habit Tracker | `add plug-in` |
+| Days like this | the three days most like today, and how they went | `days like this` |
+| What pulled me in | long scrolls traced back to what started them | `what pulled me in` |
+| What should I hold | holding pop-ups until an hour, tried on your last days | `what should I hold` |
+| Moment of the last photo | the home at the hour your last photo was taken | `moment` |
 | Notification history | searchable 7-day log of past notifications | `notehistory` |
 | Unified inbox | WhatsApp, Telegram, Gmail, Signal and calls in one stream with inline reply | `inbox` |
 | Dossier | what you know about a person: last talked, notes, birthday, shared plans; opens on the last one shown, or search a name, number, email or company | `dossier` |
@@ -673,6 +684,7 @@ Every switch and choice in the settings with its default, group by group, in the
 | Cards & pop-ups | Waiting for an answer | on | A question you asked in a chat of two that has no answer after two days comes back once. For what you write with the keyboard, the name at the top of the chat is read off the screen when you begin. |
 | Cards & pop-ups | Messages begun | on | A message begun with TN-HUD's keyboard and not sent stands on the thread after ten minutes, until the next day. |
 | Cards & pop-ups | ntfy messages | on | What a script or your PC sends to a topic you follow in the ntfy app stands on the thread and can start a rule. Does nothing without the ntfy app. |
+| Cards & pop-ups | A look back on Sunday | on | On Sunday from 18:00 one row: what started most of your long scrolls that week, or an app whose pop-ups could have waited, with "hold until". |
 | Cards & pop-ups | Notifications learn from you | on | The panel lists the apps whose notifications you open first; apps you nearly always swipe away stop popping up. |
 | Cards & pop-ups | Conversations across apps | on | In the panel, one person writing in two apps (WhatsApp and SMS, say) shows as one thread. |
 | Cards & pop-ups | Notification cards | on | New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears. |
@@ -694,6 +706,7 @@ Every switch and choice in the settings with its default, group by group, in the
 | Feel and history | A vibration for each kind of app | on | On a TN-HUD pop-up card: a chat, mail, the calendar, money, a delivery and a social app each have their own, so the phone in a pocket says which it was. |
 | Feel and history | A short tone with it | off | Only with the ringer on. |
 | Feel and history | Keep a week of notifications | on | On the phone only, to search with Ask ("search notifications for dentist"). Not kept: secret ones, sign-in codes and the phone's own status. "forget notification history" empties it. |
+| Feel and history | Keep two months | off | Notifications, the day replay and the places you were at are kept for 60 days instead of 7 and 14, so questions about your days reach further back. On the phone only. |
 | Feel and history | Stealth night accents | on | Softly attenuates neon accent brightness ~30% in NIGHTSTAND mode or after midnight while keeping pure #000000 black. |
 
 ### Ask & learning

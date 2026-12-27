@@ -14,7 +14,7 @@ final class Extra {
 
     interface Out { void text(String s); void plate(String label, Runnable act); }
 
-    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG }
+    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG, JOINED, TOLL, ALIKE, PULLED, HOLDS, HINDSIGHT, MOMENT }
 
     /** the module a line is for, or null when it is none of these requests; the order matters: the first match wins */
     static Route route(String line) {
@@ -27,6 +27,13 @@ final class Extra {
         if (Ntfy.parse(line) != null) return Route.NTFY;
         if (PlugIn.parse(line) != null) return Route.PLUG;
         if (FileDrop.parse(line) != null) return Route.FILES;
+        if (Joined.parse(line) != null) return Route.JOINED;
+        if (Toll.parse(line) != null) return Route.TOLL;
+        if (Alike.asked(line)) return Route.ALIKE;
+        if (Pulled.asked(line)) return Route.PULLED;
+        if (Holds.parse(line) != null) return Route.HOLDS;
+        if (Hindsight.asked(line)) return Route.HINDSIGHT;
+        if (Around.asked(line)) return Route.MOMENT;
         if (Why.topic(l) != null) return Route.WHY;
         if (Repair.is(l)) return Route.REPAIR;
         if (Demo.handles(line)) return Route.DEMO;
@@ -57,6 +64,13 @@ final class Extra {
                 case NTFY: Ntfy.run(c, q, o); return;
                 case PLUG: PlugIn.ask(c, q, o); return;
                 case FILES: FileDrop.run(c, q, o); return;
+                case JOINED: Joined.run(c, q, o); return;
+                case TOLL: Toll.run(c, q, o); return;
+                case ALIKE: Alike.run(c, o); return;
+                case PULLED: Pulled.run(c, o); return;
+                case HOLDS: Holds.run(c, q, o); return;
+                case HINDSIGHT: Hindsight.run(c, o); return;
+                case MOMENT: o.text(Around.open(c, Around.last(c))); return;
                 case WHY: o.text(Why.answer(c, low(q))); return;
                 case REPAIR: Repair.run(c, o); return;
                 case DEMO: Demo.run(c, q, o); return;

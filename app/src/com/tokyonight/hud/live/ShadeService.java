@@ -183,6 +183,12 @@ public class ShadeService extends AccessibilityService {
                     if (hl != null) pop(new Intent().putExtra("key", "tnhud:held").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
                             .putExtra("title", hl[0]).putExtra("text", hl[1]).putExtra("when", System.currentTimeMillis()).putExtra("clear", true).putExtra("reply", false));
                 }
+                android.os.PowerManager on = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (popsActive(ShadeService.this) && win == null && !panelUp && on.isInteractive() && (km0 == null || !km0.isKeyguardLocked())) {
+                    String[] w = Holds.due(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY));
+                    if (w != null) pop(new Intent().putExtra("key", "tnhud:holds").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
+                            .putExtra("title", w[0]).putExtra("text", w[1]).putExtra("when", System.currentTimeMillis()).putExtra("clear", true).putExtra("reply", false));
+                }
                 String[] sc = Habits.scroll(ShadeService.this);
                 if (sc != null) {                                    // a nudge as a card over the app
                     Intent pi = new Intent().putExtra("key", "tnhud:scroll").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
@@ -324,6 +330,7 @@ OverThread.open(this);
         if (fullscreen && !sp.getBoolean("popFull", true)) return;
         boolean own = key.startsWith("tnhud:"), must = cat != null && MUST.contains(cat) || i.getBooleanExtra("stays", false) || getPackageName().equals(pkg);
         if (!must && !own && AppRules.now.has(AppRules.HUSH) && !fgPkg.equals(pkg)) return;   // the app in front wants no pop-ups over it: they are in the panel
+        if (!must && !own && Holds.hold(this, i)) return;          // it waits for its hour of the day
         Long q = popQuiet.get(pkg); if (q != null && q > System.currentTimeMillis() && !must) return;
         if (Learn.muted(this, pkg) || sp.getBoolean("lnNq_" + pkg, false) || !must && Learn.quietSender(this, pkg)) return;          // you nearly always swipe these away: no pop-up
         if (!must && Flow.hold(this, i)) return;                    // busy: it waits for the next break

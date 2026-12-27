@@ -37,9 +37,10 @@ final class Replay {
     }
 
     /** the log with the new line added and anything older than 14 days dropped */
-    static String append(String log, String line, long now) {
+    static String append(String log, String line, long now) { return append(log, line, now, KEEP); }
+    static String append(String log, String line, long now, long keep) {
         StringBuilder b = new StringBuilder();
-        for (Ent e : parse(log)) if (now - e.at <= KEEP) b.append(line(e.at, e.place, e.app, e.track)).append('\n');
+        for (Ent e : parse(log)) if (now - e.at <= keep) b.append(line(e.at, e.place, e.app, e.track)).append('\n');
         return b.append(line).toString();
     }
 
@@ -150,7 +151,7 @@ final class Replay {
             if (place.isEmpty() && app.isEmpty() && track.isEmpty()) return;
             String old = read(c);
             java.io.FileOutputStream o = c.openFileOutput(file(c), Context.MODE_PRIVATE);
-            try { o.write(append(old, line(now, place, app, track), now).getBytes("UTF-8")); } finally { o.close(); }
+            try { o.write(append(old, line(now, place, app, track), now, NoteLog.longer(c) ? 60 * 86400000L : KEEP).getBytes("UTF-8")); } finally { o.close(); }
         } catch (Throwable e) { Incidents.fail(c, "replay", e); }
     }
 
