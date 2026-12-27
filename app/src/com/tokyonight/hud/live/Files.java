@@ -38,7 +38,10 @@ final class Files {
     /** the last folder of a path */
     static String where(String path) { if (path == null) return ""; String p = path.replaceAll("/+$", ""); return p.substring(p.lastIndexOf('/') + 1); }
 
-    static boolean all() { return Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager(); }
+    static boolean all() {
+        try { return Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager(); }
+        catch (ArrayIndexOutOfBoundsException none) { return false; }                      // Android looks at the first storage there is, and just after a start there may be none
+    }
 
     /** rows for what is typed; later runs when they have been read */
     static void rows(final Context c0, String raw, final Runnable later, ArrayList<Rofi.Row> out) {

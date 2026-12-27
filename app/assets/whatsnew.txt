@@ -1986,3 +1986,6 @@ It also finds files by name. Type "file" and a name for files only. For document
 671
 A question someone asked you that is still open after a day comes back on the thread, once, with reply. Only from chats with one person.
 TN-HUD sees your answer when you send it from TN-HUD or write it with its keyboard. Answered elsewhere? Tap "answered". Off under Settings, Notifications.
+
+672
+Two events at the same time: the row now says with which one, and offers a way out. Your own event moves to the next time that fits. For someone else's, a mail is ready that asks for that time or says you can't come.

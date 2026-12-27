@@ -320,6 +320,7 @@ final class HomeData {
         L.addAll(calls(c, a));
         try { Knock.apply(c, d, L); } catch (Throwable e) { Incidents.fail(c, "knock-on", e); }
         try { DayPlan.apply(c, d, L); } catch (Throwable ignored) { }   // can't-make-it gaps, leave by, the tasks fitted into free time
+        Twice.mark(L);
         if (Prefs.of(c).getBoolean("hmMoments", true)) try { L.addAll(moments(c, ms, d)); } catch (Throwable ignored) { }
         Collections.sort(L, new Comparator<Item>() { public int compare(Item x, Item y) { return Long.compare(x.at, y.at); } });
         return L;
