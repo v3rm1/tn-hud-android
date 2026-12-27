@@ -24,7 +24,7 @@ import java.util.Locale;
  * Messages, Slack/Discord, and missed calls into one pure-#000000 per-person stream with
  * inline quick-reply via Link, VIP toggle, AT HOME snooze, CLAUDE summarise, and DAILY log.
  */
-public class InboxAct extends Activity implements App.FullBleed {
+public class InboxAct extends Activity {
     private float dp;
     private Typeface mono;
     private LinearLayout list, tabSlot;

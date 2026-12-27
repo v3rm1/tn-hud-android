@@ -47,9 +47,14 @@ final class SubAppChrome {
         v.requestApplyInsets();
     }
 
-    /** the head of every page: its name, large and light (a tap goes to another of TN-HUD's screens), the active mode, the page's own action, and back */
+    /** the head of every page: its name, the active mode, the page's own action. They go into the line over the page (PageBar); a page without one
+     *  gets them here, the name large and light (a tap goes to another of TN-HUD's screens), and back */
     static LinearLayout header(final Activity a, String title, final int accentCol, View rightAction) {
         final float dp = a.getResources().getDisplayMetrics().density; MetroShade.fonts(a);
+        if (PageBar.has(a)) {                                    // the line over the page has the name, once, and the actions
+            LinearLayout none = new LinearLayout(a); TextView n = new TextView(a); n.setText(Calm.say(title)); n.setTextColor(Metro.TEXT); none.setTag(n);
+            String on = ModeEngine.active(a); PageBar.head(a, n, on == null || on.isEmpty() ? null : word(a, on, nightTint(a, ModeEngine.colorOf(on)), new Runnable() { public void run() { ModeEngine.showSheet(a); } }), rightAction); return none;
+        }
         LinearLayout wrap = new LinearLayout(a), row = new LinearLayout(a); wrap.setOrientation(LinearLayout.VERTICAL); row.setGravity(Gravity.CENTER_VERTICAL);
         TextView ttl = new TextView(a);
         ttl.setText(Calm.say(title)); ttl.setTextColor(Metro.TEXT); ttl.setTypeface(MetroShade.light); ttl.setTextSize(28);

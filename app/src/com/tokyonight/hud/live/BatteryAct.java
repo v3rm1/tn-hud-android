@@ -23,7 +23,7 @@ import java.util.Locale;
  * battery temperature (°C) with >40°C thermal alert, charging ETA, and Shizuku 80% Charge Guard
  * (Samsung protect_battery global setting toggle).
  */
-public class BatteryAct extends Activity implements App.FullBleed {
+public class BatteryAct extends Activity {
     private float dp;
     private Typeface mono;
     private TextView pctTv, powerTv, tempTv, stateTv, guardTv;

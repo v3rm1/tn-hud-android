@@ -20,7 +20,7 @@ final class ThreadLine extends Drawable {
     private static final java.util.Set<Activity> on = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<Activity, Boolean>());
 
     static void over(final Activity a) {
-        if (a instanceof HudLauncher || a instanceof UnlockAct || a instanceof SwitcherAct || App.translucent(a) || !on.add(a)) return;
+        if (a instanceof HudLauncher || a instanceof UnlockAct || a instanceof SwitcherAct || a instanceof CallAct || a instanceof EscapeAct || App.translucent(a) || !on.add(a)) return;
         final android.view.View v = a.getWindow().getDecorView();
         v.post(new Runnable() { public void run() {
             android.view.WindowInsets in = v.getRootWindowInsets(); int t = in == null ? 0 : in.getSystemWindowInsetTop(); ThreadLine l = new ThreadLine(v.getResources().getDisplayMetrics().density, t, Motion.on(a)); l.setBounds(0, 0, l.wide(), v.getHeight()); v.getOverlay().add(l);

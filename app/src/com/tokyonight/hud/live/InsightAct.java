@@ -19,7 +19,7 @@ import java.util.Locale;
  * from the phone; the two things that change something (revoking an unused permission, deleting files) ask first.
  */
 public class InsightAct extends Activity {
-    LinearLayout col, tabs;
+    LinearLayout col;
     int page;
     float dp;
     static final String[] PAGES = {"SETUP", "PRIVACY", "PLACES", "PHONE", "HABITS", "WEEK"};
@@ -39,13 +39,6 @@ public class InsightAct extends Activity {
         TextView batBtn = button("BATTERY \u203a", new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(InsightAct.this, BatteryAct.class)); } });
         ((LinearLayout.LayoutParams) batBtn.getLayoutParams()).topMargin = 0;
         root.addView(SubAppChrome.header(this, "INSIGHTS", HomeData.VIOLET, batBtn));
-        tabs = new LinearLayout(this);                               // one title: the page you're on (swipe or tap bottom bar)
-        tabs.setGravity(Gravity.CENTER_VERTICAL);
-        tabs.setPadding(0, px(4), 0, px(8));
-        title = t("", Metro.TITLE, Metro.TEXT, MetroShade.light); title.setSingleLine(true); Metro.shrinkable(title);
-        title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % PAGES.length, 1); } });
-        tabs.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        root.addView(tabs);
         rootView = root;
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -92,7 +85,7 @@ public class InsightAct extends Activity {
         return b;
     }
 
-    TextView title; View rootView; PageSwipe sw;
+    View rootView; PageSwipe sw;
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
         if (sw == null) sw = new PageSwipe(this, new PageSwipe.Pages() {
@@ -110,8 +103,6 @@ public class InsightAct extends Activity {
                 public void on(int idx) { go(idx, idx > page ? 1 : -1); }
             }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        String nm = PAGES[k].toLowerCase(java.util.Locale.ROOT);
-        if (title != null && !nm.contentEquals(title.getText())) { if (title.getText().length() == 0) title.setText(nm); else title.setText(nm); }
         col.removeAllViews();
         final TextView wait = t("reading…", 13, Metro.SUB, MetroShade.light); col.addView(wait);
         Bg.thread(new Runnable() { public void run() {

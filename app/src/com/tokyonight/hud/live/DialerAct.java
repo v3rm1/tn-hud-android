@@ -105,11 +105,8 @@ public class DialerAct extends Activity {
         root.setBackgroundColor(0xFF000000);
         SubAppChrome.pad(root, 16, 8, 16, 8);
         root.addView(SubAppChrome.header(this, "DIALLER", HomeData.GREEN, null));
-        head = new LinearLayout(this);                               // one title: the page you're on (swipe or tap tabs)
+        head = new LinearLayout(this);                               // the tabs say which page this is
         head.setOrientation(LinearLayout.VERTICAL);
-        title = tv("", Metro.TITLE, Metro.TEXT, MetroShade.light); title.setSingleLine(true); Metro.shrinkable(title);
-        title.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { go((page + 1) % 3, 1); } });
-        head.addView(title);
         tabSlot = new LinearLayout(this);
         tabSlot.setOrientation(LinearLayout.HORIZONTAL);
         tabSlot.setPadding(0, px(6), 0, px(6));
@@ -223,9 +220,8 @@ public class DialerAct extends Activity {
         return t;
     }
 
-    static final String[] NAMES = {"keypad", "recent", "contacts"};
     static final String[] TAB_LABELS = {"KEYPAD", "RECENT", "CONTACTS"};
-    TextView title; View rootView; LinearLayout tabSlot;
+    View rootView; LinearLayout tabSlot;
 
     PageSwipe sw;
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
@@ -234,12 +230,11 @@ public class DialerAct extends Activity {
         return sw.onTouch(e, rootView) || super.dispatchTouchEvent(e);
     }
 
-    void go(int pg, int dir) { if (pg != page) { show(pg); PageSwipe.change(title, NAMES[pg], body, dir, dp); } }
+    void go(int pg, int dir) { if (pg != page) { show(pg); PageSwipe.change(null, null, body, dir, dp); } }
 
     void show(int pg) {
         page = pg;
         openedAt = android.os.SystemClock.uptimeMillis(); decN = 0;
-        if (title != null && !NAMES[pg].contentEquals(title.getText())) title.setText(NAMES[pg]);
         if (tabSlot != null) {
             tabSlot.removeAllViews();
             tabSlot.addView(SubAppChrome.tabStrip(this, TAB_LABELS, pg, HomeData.GREEN, new SubAppChrome.TabPick() {

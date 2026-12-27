@@ -22,7 +22,7 @@ import java.util.Locale;
  * combining today's timeline + 0m GAP alerts, weather/light, Obsidian open tasks, VIP unreads,
  * focus/doomscroll telemetry, and 1-tap EXPORT › OBSIDIAN DAILY.
  */
-public class BriefAct extends Activity implements App.FullBleed {
+public class BriefAct extends Activity {
     private float dp;
     private Typeface mono;
     private StringBuilder mdExport = new StringBuilder();

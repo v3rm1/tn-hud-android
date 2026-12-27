@@ -23,7 +23,7 @@ import java.util.Locale;
  * Obsidian, below it), the calculators, the week's assignment, tonight's stars and the camera's firmware. The other camera
  * screens (frame, light, sky, card) are tabs beside it.
  */
-public class FujiAct extends Activity implements App.FullBleed {
+public class FujiAct extends Activity {
     private float dp;
     private Typeface mono;
     private LinearLayout recipeBox, pickBox, fwBox;
