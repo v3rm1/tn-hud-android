@@ -62,6 +62,7 @@ final class Actions {
             new A(PAGE, "ask", "Ask", "GHOST AI: live web search, OSM nearby open places, Obsidian RAG, macros, voice, brain dump & phone daemons", "ghost assistant model web search nearby rag macros voice dump vocab spar"),
             new A(PAGE, "dialler", "Phone", "keypad, recent calls, contacts", "dialer dialler call contacts"),
             new A(PAGE, "routines", "Routines", "Privacy Sensor Matrix (CAM/MIC/LOC), place profiles, per-app rules, triggers and automatic modes", "routines privacy matrix sensors automation rules modes"),
+            new A(PAGE, "plugin", "Add plug-in", "something another app does for a rule, such as a habit ticked in Loop Habit Tracker", "plugin tasker locale habit tick loop"),
             new A(PAGE, "notehistory", "Notification history", "searchable 7-day log of past notifications", "notifications history log archive"),
             new A(PAGE, "inbox", "Unified inbox", "WhatsApp, Telegram, Gmail, Signal and calls in one stream with inline reply", "inbox messages whatsapp telegram mail unread"),
             new A(PAGE, "dossier", "Dossier", "what you know about a person: last talked, notes, birthday, shared plans; opens on the last one shown, or search a name, number, email or company", "contact contacts person people who dossier profile last talked address book"),
@@ -200,7 +201,7 @@ final class Actions {
             case "groceries": return new Intent(c, KitchenAct.class).putExtra("page", "groceries");
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;
             case "scan": k = ScanAct.class; break; case "dialler": k = DialerAct.class; break;
-            case "routines": k = RoutinesAct.class; break; case "notehistory": k = NoteHistoryAct.class; break;
+            case "routines": k = RoutinesAct.class; break; case "plugin": k = PlugAct.class; break; case "notehistory": k = NoteHistoryAct.class; break;
             case "dossier": k = DossierAct.class;
             break;
             case "exifframe": k = ExifFrameAct.class;

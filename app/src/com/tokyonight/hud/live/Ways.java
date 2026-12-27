@@ -21,6 +21,7 @@ final class Ways {
         else if (r.kind == Rofi.Row.FILE) {
             final Files.Found f = (Files.Found) r.ref;
             w.add("share", new Runnable() { public void run() { Files.share(l, f); } });
+            if (FileDrop.installed(l)) w.add("to the PC", new Runnable() { public void run() { FileDrop.send(l, java.util.Collections.singletonList(f)); } });
             w.add("copy its name", Options.copy(l, f.name));
         }
         return w;

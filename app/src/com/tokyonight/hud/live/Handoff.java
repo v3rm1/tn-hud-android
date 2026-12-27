@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 /**
  * Send to the PC: "send this to my pc" (what is on the clipboard), "send https://... to my pc", "note to pc: buy cable". One line in the
  * vault's phone/ToPC.md; the vault is synced by git through Termux, so the PC sees it after its next pull. Kept in the vault queue when
- * Termux is not there, so nothing is lost. pure: parse.
+ * Termux is not there, so nothing is lost. With an ntfy topic for the PC (Ntfy) it goes there instead, at once. pure: parse.
  */
 final class Handoff {
     private Handoff() { }
@@ -36,6 +36,14 @@ final class Handoff {
 
     static String line(String now, String text) { return "- " + now + " " + text.replace('\r', ' ').replace('\n', ' ').trim(); }
 
+    /** to the PC; true when by ntfy, false when through the vault */
+    static boolean send(Context c, String text) {
+        if (Ntfy.toPc(c)) return Ntfy.send(c, Ntfy.pc(c), text);
+        Vault.keep(c, "ToPC.md", line(Vault.now(), text));
+        Vault.flush(c);
+        return false;
+    }
+
     static String answer(Context c, String q) {
         String t = parse(q);
         if (t == null) return null;
@@ -49,8 +57,7 @@ final class Handoff {
             if (t.isEmpty()) return "The clipboard is empty.";
             if (ClipVault.looksSensitive(t)) return "That looks like a code or password: not sent.";
         }
-        Vault.keep(c, "ToPC.md", line(Vault.now(), t));
-        Vault.flush(c);
+        if (send(c, t)) return "Handed to ntfy, for the topic " + Ntfy.pc(c) + ".";
         return "Sent to phone/ToPC.md in the vault" + (Vault.on(c) ? "; the PC has it after its next pull." : ": Termux is not set up, so it waits in the queue.");
     }
 }

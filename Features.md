@@ -276,6 +276,8 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Fix it.** Checks what TN-HUD depends on and repairs or names it. *Say:* `fix it`, `doctor`, `self test`.
 - **Last until.** TN-HUD's own parts rest, the dearest first, so that the charge holds. *Say:* `the phone lasts until 22:00`.
 - **Rules.** *Say:* `when I plug in, wind down`, `when my earbuds connect, morning radio`; `triggers` lists them, `remove trigger 2` removes one. Each is first run on the last 14 days: Ask says how often it would have run, and asks before keeping one that would have run during an event, at night or many times a day. `test rule 2` does the same for one you have. Ask also proposes a rule when it sees you do the same thing three times.
+- **Rules on more than the phone.** *Say:* `when I walk 5 km, …`, `when I run 10 km, …`, `when I am in bed before 23:00, …` (told the next morning, when you pick the phone up), `when ntfy backup says failed, …`. What a rule can also do: `tell me` (a notification, with your own words after it if you like), `tell my pc good night`, `tick read` (a plug-in).
+- **Plug-ins of other apps.** What another app does for a rule, by the standard of Tasker and Locale: Loop Habit Tracker ticks a habit. *Way in:* Ask `add plug-in`, or search `add plug-in`; then `when I walk 5 km, tick read`. `plug-ins` lists them, `run plug-in 1` tries one, `remove plug-in 1` removes it. Needs that app.
 - **Macros by label.** *Say:* `learn this`, use the app, then `done, call it order coffee`; later `replay order coffee`. Never records password fields or banking apps.
 - **Macros by touch.** *Say:* `record macro bedtime`, `stop recording`, `run macro bedtime`. Needs Shizuku.
 - **Trial.** An experiment on yourself over 28 days, days dealt at random. *Say:* `does no phone after 22:00 help me sleep`.
@@ -417,7 +419,9 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Search and read notes.** *Say:* `what did I write about sourdough`, `obs read <note>`.
 - **The vault in the past.** *Say:* `what was on my todo list on 1 december`, `what changed in my todos since monday`.
 - **Papers.** A literature note from an arXiv number or DOI. *Way in:* Ask `paper 2301.00001`.
-- **To the PC.** *Say:* `send this to my pc`, `note to pc: buy cable`; or search `send clipboard to pc`.
+- **To the PC.** *Say:* `send this to my pc`, `note to pc: buy cable`; or search `send clipboard to pc`. Goes through the vault, or at once by ntfy when that is set up.
+- **Files to the PC.** *Say:* `send the last photo to my pc`, `send the last 3 screenshots to my pc`, `send the last download to my pc`, `send file budget to my pc`; or hold a file in the search bar › to the PC. LocalSend opens with them loaded; tap the PC there. Needs LocalSend on both.
+- **Messages from scripts and the PC (ntfy).** What is sent to a topic you follow in the ntfy app stands on the thread, one row to a topic, and can start a rule; one of low priority shows no row. *Way in:* Ask `ntfy setup` makes a topic for each way and copies the PC's two commands; `ntfy` shows the last messages, `ntfy off` stops it, `ntfy server https://…` for your own. Needs the ntfy app. *Switch:* Settings › Notifications › Cards & pop-ups › ntfy messages.
 - **A command on the PC.** *Say:* `run on my pc: git pull`; only commands on its own list run. Needs `tools/pcbus`.
 - **The home in a terminal.** *Way in:* Settings › Backup & about › Home on your PC (off by default) and `tools/tnhome`.
 - **Shares.** From any app: shopping list, task, Obsidian note, Obsidian daily, full note, read later, clean URL. *Way in:* that app's *Share*.
@@ -486,6 +490,7 @@ Each of these opens or runs in the same ways: its name in the search bar, Ask (`
 | Ask | GHOST AI: live web search, OSM nearby open places, Obsidian RAG, macros, voice, brain dump & phone daemons | `ask` |
 | Phone | keypad, recent calls, contacts | `dialler` |
 | Routines | Privacy Sensor Matrix (CAM/MIC/LOC), place profiles, per-app rules, triggers and automatic modes | `routines` |
+| Add plug-in | something another app does for a rule, such as a habit ticked in Loop Habit Tracker | `add plug-in` |
 | Notification history | searchable 7-day log of past notifications | `notehistory` |
 | Unified inbox | WhatsApp, Telegram, Gmail, Signal and calls in one stream with inline reply | `inbox` |
 | Dossier | what you know about a person: last talked, notes, birthday, shared plans; opens on the last one shown, or search a name, number, email or company | `dossier` |
@@ -667,6 +672,7 @@ Every switch and choice in the settings with its default, group by group, in the
 | Cards & pop-ups | Questions still open | on | A question someone asked you in a chat of two that is still open after a day comes back on the thread once, with reply. TN-HUD sees your answer when you send it from TN-HUD or write it with its keyboard, else tap answered. |
 | Cards & pop-ups | Waiting for an answer | on | A question you asked in a chat of two that has no answer after two days comes back once. For what you write with the keyboard, the name at the top of the chat is read off the screen when you begin. |
 | Cards & pop-ups | Messages begun | on | A message begun with TN-HUD's keyboard and not sent stands on the thread after ten minutes, until the next day. |
+| Cards & pop-ups | ntfy messages | on | What a script or your PC sends to a topic you follow in the ntfy app stands on the thread and can start a rule. Does nothing without the ntfy app. |
 | Cards & pop-ups | Notifications learn from you | on | The panel lists the apps whose notifications you open first; apps you nearly always swipe away stop popping up. |
 | Cards & pop-ups | Conversations across apps | on | In the panel, one person writing in two apps (WhatsApp and SMS, say) shows as one thread. |
 | Cards & pop-ups | Notification cards | on | New notifications drop in at the top of start as cards: tap opens, swipe up collects, swipe sideways clears. |

@@ -99,6 +99,7 @@ public class ShadeService extends AccessibilityService {
         android.content.IntentFilter pk = new android.content.IntentFilter(Intent.ACTION_PACKAGE_ADDED);   // the incident log: apps installed, updated and removed
         pk.addAction(Intent.ACTION_PACKAGE_REMOVED); pk.addAction(Intent.ACTION_PACKAGE_REPLACED); pk.addDataScheme("package");
         registerReceiver(packageRx, pk);
+        Ntfy.start(this);                                         // messages from scripts and the PC
         addFullDetector();
         addBar();
         Priv.app = getApplicationContext();
@@ -992,6 +993,7 @@ OverThread.open(this);
         try { unregisterReceiver(screenRx); } catch (Throwable ignored) { }
         try { unregisterReceiver(eventRx); } catch (Throwable ignored) { }
         try { unregisterReceiver(packageRx); } catch (Throwable ignored) { }
+        Ntfy.stop(this);
         if (win != null) try { wm.removeView(win); } catch (Throwable ignored) { }
         win = null; shade = null;
         if (fullDet != null) try { wm.removeView(fullDet); } catch (Throwable ignored) { }

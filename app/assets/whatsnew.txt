@@ -2009,3 +2009,10 @@ New: send later. "later" next to "send" (hold "send" in a pop-up), at a time or 
 New: how long things really take. After three times, an event that comes again says "usually 1 h 10", the ring shows it, and free time and the odds count with it.
 New: rules are tried on the past. Ask says how often a "when" rule would have run in the last 14 days, and asks before keeping one that would run in the middle of events or at night. "test rule 2" does it for one you have.
 Fixed: "reply" on a question that is still open opened WhatsApp's list instead of the chat.
+
+677
+New: ntfy. What a script or your PC sends to a topic in the ntfy app stands on the thread and can start a rule: "when ntfy backup says failed, tell me". "Send this to my pc" can go that way too, at once. Say "ntfy setup".
+New: files to the PC with LocalSend. "Send the last photo to my pc", "send the last 3 screenshots to my pc", or hold a file in the search bar.
+New: rules can use other apps' plug-ins. "Add plug-in", choose Loop Habit Tracker and a habit, then "when I walk 5 km, tick read".
+New: rules on what you did. "When I walk 5 km", "when I run 10 km", "when I am in bed before 23:00".
+New: "tell me" and "tell my pc ..." as what a rule does.

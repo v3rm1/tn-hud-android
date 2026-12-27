@@ -198,14 +198,14 @@ final class RulesFile {
                 return Trigger.happening(c, (String) p[5]) + "\t" + Trigger.action(c, (String) p[7]);
             }
             public String say(String event, String action) {
-                String e = event.startsWith("app:") ? "I open " + label(event.substring(4)) : event.startsWith("appoff:") ? "I close " + label(event.substring(7)) : RoutineLearn.words(event).replaceFirst("^you ", "I ");
+                String e = event.startsWith("app:") ? "I open " + label(event.substring(4)) : event.startsWith("appoff:") ? "I close " + label(event.substring(7)) : event.matches("(ntfy|walked|ran|bed):.+") ? Trigger.say(event) : RoutineLearn.words(event).replaceFirst("^you ", "I ");
                 return e + ", " + Trigger.title(c, action).toLowerCase(Locale.ROOT);
             }
             public String pkg(String app) {
                 if (app.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) try { pm.getApplicationInfo(app, 0); return app; } catch (PackageManager.NameNotFoundException gone) { return null; }
                 String[] a = NetCut.app(c, app); return a == null ? null : a[0];
             }
-            public boolean known(String action) { Actions.A a = Actions.get(action); return a != null && a.kind == Actions.DO || action.matches("(net-on|net-off|macro|mix|display):.+"); }
+            public boolean known(String action) { Actions.A a = Actions.get(action); return a != null && a.kind == Actions.DO || action.matches("(net-on|net-off|macro|mix|display|tell|pc):.+") || action.startsWith("plug:") && PlugIn.get(c, action.substring(5)) != null; }
             public String label(String pkg) { try { return String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))); } catch (PackageManager.NameNotFoundException gone) { return pkg; } }
         };
     }

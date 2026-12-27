@@ -13,7 +13,8 @@ import java.util.regex.Pattern;
  * Bedside scene". Each rule is an event and one entry of the action registry (Actions, the kind that does something rather than opens a
  * page, since a page can't open from the background). They are written in the dock's ask line or to Ask, listed with "triggers" and removed
  * with "remove trigger 2". Events: plugged, unplugged, bt:<name> and btoff:<name> (a Bluetooth device whose name contains it), arrive:<place>,
- * leave:<place>. Rules live in pref trRules ("event \t action id" lines); a rule fires at most once a minute, and the last runs are kept in
+ * leave:<place>, ntfy:<topic>|<words> (Ntfy), walked:<km> and ran:<km> (Tracker, when a path ends) and bed:<minute> (Learn, the morning
+ * after). An action can also be another app's (PlugIn), a pop-up ("tell me") or a line to the PC ("tell my pc ..."). Rules live in pref trRules ("event \t action id" lines); a rule fires at most once a minute, and the last runs are kept in
  * trLog for the list. Hooks: HudSampler.battery (power), Devices.rx (Bluetooth), Places.track (places).
  */
 final class Trigger {
@@ -64,6 +65,8 @@ final class Trigger {
         return ap;
     }
 
+    static final Pattern TELL = Pattern.compile("^(?:tell me|notify me|let me know|alert me)(?: that)?(?: (.{2,60}))?$"), TELL_PC = Pattern.compile("^(?:tell|send|notify) my (?:pc|computer|laptop|desktop|mac):? (.{1,60})$");
+
     /** the id of the action some words name: an app's network (NetCut), a recorded macro, a mix that fits something (KeyLib), text size
      *  and the like (Display), or an entry of the registry that does something */
     static String action(Context c, String words) throws No {
@@ -82,6 +85,14 @@ final class Trigger {
         }
         m = Pattern.compile("^(walk|walking|run|dinner|cooking) mix$").matcher(l);
         if (m.find()) return m.group(1).startsWith("din") || m.group(1).startsWith("cook") ? "mix:dinner" : "mix:walk";
+        m = TELL.matcher(l);
+        if (m.find()) return "tell:" + (m.group(1) == null ? "me" : m.group(1));
+        m = TELL_PC.matcher(l);
+        if (m.find()) return "pc:" + m.group(1);
+        String plug = PlugIn.name(l);
+        PlugIn.Plug p = PlugIn.find(PlugIn.all(c), plug != null ? plug : l);
+        if (plug != null && p == null) throw new No("No plug-in for \u201c" + plug + "\u201d yet. Say \u201cadd plug-in\u201d first.");
+        if (plug != null || p != null && p.words.equalsIgnoreCase(w)) return "plug:" + p.key;
         String dp = Display.profile(w);
         if (dp != null) return "display:" + dp;
         Actions.A a = Actions.match(w);
@@ -106,7 +117,7 @@ final class Trigger {
 
     // ---- rules Ask proposes (RoutineLearn): an event, then the same action by hand within ten minutes, on three days
     static synchronized void saw(Context c, String ev) {
-        if (ev.startsWith("app:") || ev.startsWith("appoff:")) return;
+        if (!ev.matches("(?:un)?plugged|(?:bt|btoff|arrive|leave):.*")) return;
         sp(c).edit().putString("rtRecent", RoutineLearn.event(sp(c).getString("rtRecent", ""), ev, System.currentTimeMillis())).apply();
     }
 
@@ -143,7 +154,7 @@ final class Trigger {
     static void hide(Context c, String event, String action) { sp(c).edit().putString("rtHide", sp(c).getString("rtHide", "") + event + "\t" + action + "\n").apply(); }
 
     /** an event happened: run the rules for it */
-    static void fire(final Context c0, String event) {
+    static void fire(final Context c0, final String event) {
         final Context c = c0.getApplicationContext() != null ? c0.getApplicationContext() : c0;
         final String ev = event.toLowerCase(Locale.ROOT);
         if (!ev.startsWith("app")) Ctl.event(ev);               // for a script that waits; the app in front comes from the service
@@ -160,7 +171,7 @@ final class Trigger {
             String did;
             firing = true;
             try {
-                did = f[1].startsWith("net-") ? NetCut.run(c, f[1]) : f[1].startsWith("mix:") ? KeyLib.run(c, f[1]) : f[1].startsWith("macro:") ? Macro.run(c, f[1].substring(6)) : f[1].startsWith("display:") ? Display.apply(c, f[1].substring(8)) : Actions.run(c, f[1]);
+                did = run(c, f[1], event);
             } catch (Throwable t) {
                 did = null;
             } finally {
@@ -170,11 +181,37 @@ final class Trigger {
         }
     }
 
-    /** a rule's event matches what happened: equal, or a device rule whose name is part of the one seen */
+    /** does what a rule says, after an event; the words for it, or null when it did not run */
+    private static String run(Context c, String id, String seen) {
+        String what = id.substring(id.indexOf(':') + 1);
+        if (id.startsWith("net-")) return NetCut.run(c, id);
+        if (id.startsWith("mix:")) return KeyLib.run(c, id);
+        if (id.startsWith("macro:")) return Macro.run(c, what);
+        if (id.startsWith("display:")) return Display.apply(c, what);
+        if (id.startsWith("plug:")) return PlugIn.run(c, what);
+        if (id.startsWith("pc:")) { Handoff.send(c, what); return "to the PC: " + what; }
+        if (!id.startsWith("tell:")) return Actions.run(c, id);
+        int bar = seen.startsWith("ntfy:") ? seen.indexOf('|') : -1;
+        String head = bar < 0 ? say(seen) : "ntfy " + seen.substring(5, bar), text = !what.equals("me") ? what : bar < 0 ? "Your rule for this ran." : seen.substring(bar + 1);
+        Alerts.notify(c, ("tell" + head).hashCode(), Character.toUpperCase(head.charAt(0)) + head.substring(1), text);
+        return "told you: " + text;
+    }
+
+    /** a rule's event matches what happened: equal, a device rule whose name is part of the one seen, a message on the topic with the
+     *  rule's words in it, a path at least as long, or a night begun no later */
     static boolean matches(String rule, String seen) {
         if (rule.equals(seen)) return true;
+        if (rule.startsWith("ntfy:") && seen.startsWith("ntfy:")) {
+            String r = rule.toLowerCase(Locale.ROOT), s = seen.toLowerCase(Locale.ROOT);
+            int i = r.indexOf('|'), j = s.indexOf('|');
+            return j > 0 && s.substring(0, j).equals(i < 0 ? r : r.substring(0, i)) && (i < 0 || s.indexOf(r.substring(i + 1), j) > 0);
+        }
+        if (rule.startsWith("walked:") && seen.matches("(?:walked|ran):.+") || rule.startsWith("ran:") && seen.startsWith("ran:")) return number(seen) >= number(rule);
+        if (rule.startsWith("bed:") && seen.startsWith("bed:")) return number(seen) <= number(rule);
         return (rule.startsWith("bt:") && seen.startsWith("bt:") || rule.startsWith("btoff:") && seen.startsWith("btoff:")) && seen.contains(rule.substring(rule.indexOf(':') + 1));
     }
+
+    private static double number(String event) { return Double.parseDouble(event.substring(event.indexOf(':') + 1)); }
 
     // ---- the app in front, for "when I open Kindle, big text": the newest foreground event of Android's usage log, looked at every three
     //      seconds while the screen is on and while a rule needs it (needs usage access)
@@ -240,6 +277,9 @@ final class Trigger {
         int i = ev.indexOf(':');
         if (i < 0) return ev;
         String k = ev.substring(0, i), v = ev.substring(i + 1);
+        if (k.equals("ntfy")) return "ntfy " + v.replaceFirst("\\|", " says ");
+        if (k.equals("walked") || k.equals("ran")) return "I " + (k.equals("ran") ? "run " : "walk ") + v + " km";
+        if (k.equals("bed")) { int t = (int) number(ev); return String.format(Locale.UK, "I am in bed before %d:%02d", t / 60 % 24, t % 60); }
         if (k.equals("app") || k.equals("appoff")) return (k.equals("app") ? "open " : "close ") + v;
         return k.equals("bt") ? v + " connects" : k.equals("btoff") ? v + " disconnects" : k.equals("arrive") ? "arrive at " + v : k.equals("leave") ? "leave " + v : ev;
     }
@@ -280,6 +320,9 @@ final class Trigger {
         }
         if (id.startsWith("display:")) return Display.title(id.substring(8));
         if (id.startsWith("macro:")) return "macro " + id.substring(6);
+        if (id.startsWith("tell:")) return id.equals("tell:me") ? "tell me" : "tell me " + id.substring(5);
+        if (id.startsWith("pc:")) return "tell my PC " + id.substring(3);
+        if (id.startsWith("plug:")) { PlugIn.Plug p = PlugIn.get(c, id.substring(5)); return p == null ? "a plug-in that is gone" : "plug-in " + p.words; }
         if (id.startsWith("mix:")) return id.equals("mix:dinner") ? "dinner mix" : "walk mix";
         Actions.A a = Actions.get(id);
         return a == null ? id : a.title;
@@ -287,15 +330,7 @@ final class Trigger {
 
     /** the title of the action a rule's words name, for the answer that it was added */
     static String titleOf(Context c, String words) {
-        if (words.trim().toLowerCase(Locale.ROOT).matches("^(?:run |play )?macro .{1,30}$")) return "macro " + Macro.clean(words.replaceFirst("(?i)^(?:run |play )?macro ", ""));
-        if (words.trim().toLowerCase(Locale.ROOT).matches("^(walk|walking|run|dinner|cooking) mix$")) return words.trim().toLowerCase(Locale.ROOT).matches("^(dinner|cooking) mix$") ? "dinner mix" : "walk mix";
-        String dp = Display.profile(words);
-        if (dp != null) return Display.title(dp);
-        Actions.A a = Actions.match(words);
-        if (a != null) return a.title;
-        java.util.regex.Matcher nm = Pattern.compile("^(block|cut off|cut|unblock|allow)(?: the)? (.{2,30}?)(?:'s)?(?: network| internet| data)?$").matcher(words.trim());
-        if (nm.find()) return (nm.group(1).startsWith("un") || nm.group(1).equals("allow") ? "unblock " : "block ") + nm.group(2) + "'s network";
-        return words;
+        try { return title(c, action(c, words)); } catch (No none) { return words; }
     }
 
     /** the action first: "silence the phone when I get home", "wind down every time I plug in" */
@@ -312,6 +347,12 @@ final class Trigger {
     /** an event from the words of a rule, or null: "i plug in", "my buds connect", "i arrive at home", "i leave work" */
     static String event(String w) {
         w = w.replaceAll("^(?:the |my )", "").trim();
+        Matcher own = Pattern.compile("^(?:a message on )?ntfy ([-_a-z0-9]{1,64})(?: (?:sends|gets a message|says|contains|mentions)(?: ([^|\\[\\]]{1,60}))?)?$").matcher(w);
+        if (own.find()) return "ntfy:" + own.group(1) + (own.group(2) == null || own.group(2).matches("something|anything") ? "" : "|" + own.group(2));
+        own = Pattern.compile("^(?:i |i've |i have )?(walk|walked|run|ran)(?: over| more than| at least)? (\\d{1,2}(?:[.,]\\d)?) ?(?:km|k|kilomet(?:er|re)s?)(?: or more)?$").matcher(w);
+        if (own.find()) return (own.group(1).startsWith("w") ? "walked:" : "ran:") + own.group(2).replace(',', '.');
+        own = Pattern.compile("^(?:i |i'm |i am |i was )?(?:go to bed|get to bed|in bed) (?:before|by) (\\d{1,2})(?:[:.](\\d\\d))? ?(am|pm)?$").matcher(w);
+        if (own.find()) return bed(Integer.parseInt(own.group(1)), own.group(2) == null ? 0 : Integer.parseInt(own.group(2)), own.group(3));
         if (w.matches("^(?:i )?(?:plug in|plug it in|plug the phone in|start charging|the charger is (?:connected|plugged in)|charging starts|charger connects)$")) return "plugged";
         if (w.matches("^(?:i )?(?:unplug|unplug it|stop charging|the charger is (?:disconnected|unplugged)|charging stops|charger disconnects)$")) return "unplugged";
         Matcher am = Pattern.compile("^(?:i )?(open|start|launch|use) (.{2,30})$|^(?:i )?(close|quit|exit|leave) (?:the )?(.{2,30}) app$|^(?:i )?(close|quit|exit) (.{2,30})$").matcher(w);
@@ -325,6 +366,14 @@ final class Trigger {
         m = Pattern.compile("^(.{2,28}?) (?:disconnects?|is disconnected|drops|gets disconnected)$").matcher(w);
         if (m.find()) return "btoff:" + m.group(1);
         return null;
+    }
+
+    /** "bed:minute", minutes after midnight running on past 24 hours, as Learn counts a night; null when no night begins then */
+    private static String bed(int h, int m, String half) {
+        if (h > 23 || m > 59) return null;
+        if (half != null || h >= 7 && h <= 12) h = h % 12 + ("am".equals(half) || half == null && h == 12 ? 0 : 12);     // "11" is 23:00, "12" midnight
+        if (h < 7) h += 24;
+        return h < 19 ? null : "bed:" + (h * 60 + m);
     }
 
     /** Brain.quickParse: {"intent","trigger","how","add","event",e,"act",name} / {"how","list"} / {"how","remove","n",n} / {"how","clear"}, or null */

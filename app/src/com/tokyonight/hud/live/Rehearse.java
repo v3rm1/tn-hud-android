@@ -19,7 +19,7 @@ final class Rehearse {
 
     /** something happened that a rule could wait for */
     static synchronized void note(Context c, String ev) {
-        if (ev.startsWith("app")) return;
+        if (ev.startsWith("app") || ev.startsWith("ntfy:")) return;              // Android and Ntfy keep those
         long now = System.currentTimeMillis(); String[] L = Prefs.str(c, "trPast", "").split("\n"); StringBuilder b = new StringBuilder();
         for (int i = Math.max(0, L.length - MOST); i < L.length; i++) { int t = L[i].indexOf('\t'); if (t > 0 && now - Long.parseLong(L[i].substring(0, t)) < KEEP) b.append(L[i]).append('\n'); }
         Prefs.of(c).edit().putString("trPast", b.append(now).append('\t').append(ev.replace('\n', ' ')).append('\n').toString()).apply();
@@ -67,6 +67,11 @@ final class Rehearse {
     static Past past(Context c, String event) {
         long now = System.currentTimeMillis(), first = now; ArrayList<Long> L = new ArrayList<Long>(); Past p = new Past();
         if (event.startsWith("app:") || event.startsWith("appoff:")) { first = now - 7 * 86400000L; L.addAll(opened(c, event, first, now)); }
+        else if (event.startsWith("ntfy:")) for (Ntfy.Msg m : Ntfy.log(Prefs.str(c, "nfLog", ""), now)) { first = Math.min(first, m.at); if (Trigger.matches(event, Ntfy.event(m))) L.add(m.at); }
+        else if (event.startsWith("walked:") || event.startsWith("ran:")) for (Tracker.Track t : Tracker.tracks(c)) {
+            first = Math.min(first, t.start);
+            if (now - t.end < KEEP && Trigger.matches(event, Tracker.event(t))) L.add(t.end);
+        }
         else {
             long logged = now;
             for (String l : Prefs.str(c, "trPast", "").split("\n")) {
@@ -78,7 +83,7 @@ final class Rehearse {
         }
         p.at = merge(L); p.days = (int) Math.min(14, (now - first + 43200000L) / 86400000L);
         int day = -1; ArrayList<HomeData.Item> ev = null; Calendar k = Calendar.getInstance();
-        for (long t : p.at) {
+        if (!event.startsWith("bed:")) for (long t : p.at) {                     // a night is told in the morning, at whatever hour that is
             if (Days.day(t) != day) { day = Days.day(t); ev = HomeData.eventsOn(c, Days.start(day)); }
             for (HomeData.Item e : ev) if (!e.allDay && t > e.at && t < e.end) { p.busy++; break; }
             k.setTimeInMillis(t); int h = k.get(Calendar.HOUR_OF_DAY); if (h >= 23 || h < 7) p.night++;

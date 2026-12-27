@@ -235,6 +235,7 @@ final class Learn {
         int wake = k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE);
         String w = weekendNight(off) ? "W" : "w";
         Body.night(c, bed, wake);                                   // the night, for the habit history
+        Trigger.fire(c, "bed:" + bed);                              // and for a rule on when you were in bed
         int n = p.getInt("lnSleepN" + w, 0);
         float b0 = p.getFloat("lnBed" + w, bed), w0 = p.getFloat("lnWake" + w, wake);
         float a = n < 4 ? 0.5f : 0.2f;

@@ -232,6 +232,9 @@ final class Tracker {
             final Context app = c.getApplicationContext();
             Bg.thread(new Runnable() { public void run() { if (PathClean.clean(app, saved) == PathClean.DONE) cache = null; } }, "tnhud-pathclean").start();
         }
+        Track t = new Track();
+        t.start = (long) r.get(0)[0]; t.end = t.start + dur; t.km = km; t.kind = kind(km, dur);
+        if (!t.kind.equals("RIDE")) Trigger.fire(c, event(t));                       // a rule on a walk or a run of so many kilometres
         File[] old = d.listFiles();
         if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 90 * 86400000L) f.delete();
         cache = null;
@@ -248,6 +251,11 @@ final class Tracker {
     }
 
     /** every kept path, newest first (cached a minute) */
+    private static String kind(float km, long ms) { float kmh = km / Math.max(0.01f, ms / 3600000f); return kmh >= 13 ? "RIDE" : kmh >= 7.5f ? "RUN" : "WALK"; }
+
+    /** a path as the event a rule waits for: "walked:5.24", "ran:8.10"; a ride is none */
+    static String event(Track t) { return String.format(Locale.US, "%s:%.2f", t.kind.equals("RUN") ? "ran" : t.kind.equals("WALK") ? "walked" : "rode", t.km); }
+
     static ArrayList<Track> tracks(Context c) {
         if (cache != null && System.currentTimeMillis() - cacheAt < 60000L) return cache;
         ArrayList<Track> out = new ArrayList<Track>();
@@ -277,8 +285,7 @@ final class Tracker {
             if (t.pts.size() < 2) continue;
             t.start = (long) t.pts.get(0)[0]; t.end = (long) t.pts.get(t.pts.size() - 1)[0];
             t.km = length(t.pts);
-            float kmh = t.km / Math.max(0.01f, (t.end - t.start) / 3600000f);
-            t.kind = kmh >= 13 ? "RIDE" : kmh >= 7.5f ? "RUN" : "WALK";
+            t.kind = kind(t.km, t.end - t.start);
             out.add(t);
         }
         java.util.Collections.sort(out, new java.util.Comparator<Track>() { public int compare(Track a, Track b) { return Long.compare(b.start, a.start); } });
