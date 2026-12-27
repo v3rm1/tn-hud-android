@@ -167,7 +167,7 @@ final class Cmd {
         if (o.length() > 0) R.add("Offered to Samsung: " + o);
         String[] made = Prefs.str(c, "rtMade", "").split("\n");
         for (String m : made) if (m.contains("\t")) R.add("Sent to Samsung " + at(Long.parseLong(m.substring(0, m.indexOf('\t')))) + ": " + m.substring(m.indexOf('\t') + 1));
-        return under("", R, "No rules yet: \"when I plug in, wind down\", or \"make a routine: at 22:30, wind down\".") + "\nSamsung lets no other app read its own list; it is in Modes and Routines.";
+        return under("", R, "No rules yet: \"when I plug in, wind down\", or \"make a routine: at 22:30, wind down\".") + (Offer.off(c) ? "\nSamsung's Modes and Routines is switched off; search \"routines\" to switch it on." : "\nSamsung lets no other app read its own list; it is in Modes and Routines.");
     }
 
     private static String top(Context c, int n) {

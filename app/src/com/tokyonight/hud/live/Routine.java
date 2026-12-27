@@ -220,6 +220,11 @@ final class Routine {
             for (int j = Math.max(0, made.length - 9); j < made.length; j++) if (!made[j].isEmpty()) k.append(made[j]).append('\n');
             Prefs.of(c).edit().putString("rtMade", k.append(System.currentTimeMillis()).append('\t').append(say(r)).append(": ").append(name).append('\n').toString()).apply();
             final Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(Gpx.uri(f), TYPE).setPackage(PKG).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (Offer.off(c)) {
+                o.text("If: " + say(r) + "\nThen: " + does + "\nSamsung's Modes and Routines is switched off on this phone; TN-HUD's debloat list did that. Switch it on and it opens with the routine.");
+                o.plate("SWITCH IT ON", new Runnable() { public void run() { Offer.on(c, new Runnable() { public void run() { Options.go(c, i); } }); } });
+                return;
+            }
             o.text("If: " + say(r) + "\nThen: " + does + "\nSamsung's Modes and Routines shows it now. Check it and tap Save there; until then nothing is made.");
             o.plate("SHOW IT AGAIN", new Runnable() { public void run() { Options.go(c, i); } });
             Options.go(c, i);

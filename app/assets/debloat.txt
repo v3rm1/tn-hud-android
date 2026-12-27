@@ -65,7 +65,6 @@ com.samsung.android.app.watchmanagerstub        # Galaxy Wearable stub
 com.samsung.android.smartswitchassistant        # Smart Switch assistant
 com.sec.android.easyMover.Agent                 # Smart Switch agent
 com.samsung.android.forest                      # Digital Wellbeing
-com.samsung.android.app.routines                # Modes & Routines (replaced by TN-HUD Modes & Routines)
 com.microsoft.skydrive                          # OneDrive preinstall
 com.linkedin.android                            # LinkedIn preinstall
 com.rsupport.rs.activity.rsupport.aas2          # Smart Tutor remote support

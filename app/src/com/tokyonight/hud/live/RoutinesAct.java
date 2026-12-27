@@ -377,7 +377,10 @@ public class RoutinesAct extends Activity {
         } });
         addRow("Offer an action", "one of TN-HUD's, a macro, a plug-in, or in your own words", Metro.TEXT, new Runnable() { public void run() { offer(); } });
         final android.content.Intent s = Offer.samsung(this);
-        if (s != null) addRow("Open Samsung's routines", "times, places and conditions are set there", Metro.TEXT, new Runnable() { public void run() { startActivity(s); } });
+        if (Offer.off(this)) addRow("Samsung's routines are switched off", "TN-HUD's debloat list did that; tap to switch them on (Shizuku)", HomeData.ORANGE, new Runnable() { public void run() {
+            Offer.on(RoutinesAct.this, new Runnable() { public void run() { Metro.toast(RoutinesAct.this, "Samsung's routines are on"); rebuild(); } });
+        } });
+        else if (s != null) addRow("Open Samsung's routines", "times, places and conditions are set there", Metro.TEXT, new Runnable() { public void run() { startActivity(s); } });
     }
 
     private void offer() {

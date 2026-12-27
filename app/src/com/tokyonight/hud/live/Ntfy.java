@@ -18,7 +18,8 @@ import java.util.regex.Pattern;
  * ntfy (ntfy.sh), the open push service: what a script or the PC sends to a topic you subscribed to in the ntfy app stands on the thread,
  * one row to a topic, and can start a rule ("when ntfy backup says failed, tell me"). The app hands every message on as a broadcast
  * (MESSAGE_RECEIVED). "Send this to my pc" is posted to the PC's topic by TN-HUD itself, and is there at once instead of with the vault's
- * next pull. (The app would send one when asked by a broadcast, but Android 17 gives it no network then: it is in the background.)
+ * next pull, and says whether the server took it; the app would send one when asked by a broadcast but doesn't tell what became of it.
+ * What comes in goes through Google's push and arrives also where the VPN's address is refused by ntfy.sh.
  *
  * Android does not say who sent a broadcast, so any app on the phone could make one up: a message can only show a row and run what a rule
  * of yours names, and a rule needs its topic's name. A message of low priority shows no row. Prefs nfOn, nfPc (the PC's topic), nfPhone (the phone's), nfBase
@@ -135,7 +136,7 @@ final class Ntfy {
         java.net.HttpURLConnection h = null;
         try {
             h = (java.net.HttpURLConnection) new java.net.URL(base(c) + "/" + topic).openConnection();
-            h.setConnectTimeout(10000);
+            h.setConnectTimeout(4000);                                  // tried for each address of the server
             h.setReadTimeout(10000);
             h.setRequestMethod("POST");
             h.setDoOutput(true);
@@ -144,7 +145,13 @@ final class Ntfy {
             try { o.write(text.getBytes("UTF-8")); } finally { o.close(); }
             int code = h.getResponseCode();
             return code / 100 == 2 ? "" : "the server answered " + code;
-        } catch (java.io.IOException e) { return "no connection to " + base(c).replaceFirst("^https?://", ""); } finally { if (h != null) h.disconnect(); }
+        } catch (java.io.IOException e) { return base(c).replaceFirst("^https?://", "") + " doesn't answer" + (vpn(c) ? " through your VPN (another VPN server may do)" : ""); } finally { if (h != null) h.disconnect(); }
+    }
+
+    private static boolean vpn(Context c) {
+        android.net.ConnectivityManager m = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+        android.net.NetworkCapabilities n = m == null ? null : m.getNetworkCapabilities(m.getActiveNetwork());
+        return n != null && n.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN);
     }
 
     /** "send this to my pc" goes this way */

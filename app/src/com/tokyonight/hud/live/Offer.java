@@ -71,8 +71,26 @@ final class Offer {
 
     static Intent intent(Context c, String id) { return new Intent(c, Run.class).setAction(Intent.ACTION_VIEW).putExtra("do", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION); }
 
-    /** Samsung's page, or null where there is none */
-    static Intent samsung(Context c) { return c.getPackageManager().getLaunchIntentForPackage(SAMSUNG); }
+    /** Samsung's page, or null while there is none */
+    static Intent samsung(Context c) {
+        Intent i = new Intent(SAMSUNG + ".action.LAUNCH_ROUTINE_TAB").setPackage(SAMSUNG);
+        return c.getPackageManager().resolveActivity(i, 0) == null ? null : i;
+    }
+
+    /** on the phone but switched off, as TN-HUD's debloat list had it until version 683 */
+    static boolean off(Context c) {
+        try { return !c.getPackageManager().getApplicationInfo(SAMSUNG, 0).enabled; } catch (android.content.pm.PackageManager.NameNotFoundException none) { return false; }
+    }
+
+    /** switches Samsung's app on again, then goes on on the main thread; needs Shizuku */
+    static void on(final Context c, final Runnable then) {
+        if (!Priv.ready()) { Metro.toast(c, "That needs Shizuku running"); return; }
+        Bg.thread(new Runnable() { public void run() {
+            Priv.run("pm enable --user 0 " + SAMSUNG);
+            final boolean still = off(c);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { if (still) Metro.toast(c, "It could not be switched on"); else then.run(); } });
+        } }, "tnhud-routines-on").start();
+    }
 
     /** a routine started it: done without a screen, also while the phone is locked. Only what is offered now */
     public static class Run extends Activity {
