@@ -216,6 +216,9 @@ final class Routine {
             String name = does.length() > 40 ? does.substring(0, 40) : does.toString();
             FileOutputStream w = new FileOutputStream(f);
             try { w.write(file(body(r, name, at, A, System.currentTimeMillis()))); } finally { w.close(); }
+            String[] made = Prefs.str(c, "rtMade", "").split("\n"); StringBuilder k = new StringBuilder();
+            for (int j = Math.max(0, made.length - 9); j < made.length; j++) if (!made[j].isEmpty()) k.append(made[j]).append('\n');
+            Prefs.of(c).edit().putString("rtMade", k.append(System.currentTimeMillis()).append('\t').append(say(r)).append(": ").append(name).append('\n').toString()).apply();
             final Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(Gpx.uri(f), TYPE).setPackage(PKG).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             o.text("If: " + say(r) + "\nThen: " + does + "\nSamsung's Modes and Routines shows it now. Check it and tap Save there; until then nothing is made.");
             o.plate("SHOW IT AGAIN", new Runnable() { public void run() { Options.go(c, i); } });

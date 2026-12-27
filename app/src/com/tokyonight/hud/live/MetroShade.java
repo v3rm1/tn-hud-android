@@ -1169,10 +1169,12 @@ final class MetroShade {
                         } else if (e.getActionMasked() == MotionEvent.ACTION_UP && clearable && Math.abs(dx) > v.getWidth() * PageSwipe.DISMISS_FRAC) {
                             String dKey = i < Link.nKey.length ? Link.nKey[i] : null;
                             String dPkg = i < Link.nPkg.length ? Link.nPkg[i] : null;
+                            long dWhen = i < Link.nWhen.length ? Link.nWhen[i] : 0;
                             String dWords = Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i);
                             v.animate().translationX(Math.signum(dx) * v.getWidth()).alpha(0).setDuration(140).start();
                             if (dKey != null) Link.send(c, "dismiss", dKey, 0);
                             Learn.noteDismiss(c, dPkg);
+                            Cmd.unopened(c, dPkg, dWhen);
                             Habits.learnWords(c, dWords, false);
                         } else {
                             v.animate().translationX(0).alpha(1).setDuration(140).start();

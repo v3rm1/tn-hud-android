@@ -293,6 +293,7 @@ final class Learn {
         float[] w = gone(why, pkg.equals(ShadeService.fgPkg) && !Carry.home);
         if (w == null || pkg.startsWith("com.tokyonight.hud")) return;
         if (why == 1) noteOpen(c, pkg, postedAt); else noteAdd(c, pkg, w[0], w[1]);
+        if (w[0] == 0) Cmd.unopened(c, pkg, postedAt);
     }
 
     static void noteAdd(Context c, String pkg, float o, float x) {

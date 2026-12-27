@@ -2037,3 +2037,7 @@ New: TN-HUD in Samsung's routines. Search "routines", offer an action there, the
 
 682
 New: Ask makes Samsung routines. "Make a routine: on weekdays at 22:30 if I'm at home, wind down". Samsung's app opens with it filled in; check it and save it there. Times, sunrise and sunset, hours, days, places and charging work.
+
+683
+New: commands in Ask, like a shell's. "routines", "alarms", "chats 5", "ignored 5", "last 10 whatsapp", "missed", "who", "top", "df", "mem", "uptime", "cal". "man" lists them.
+New: "sum" says it all in a few lines; "sum chats", "sum ignored" and "sum day" have the on-device model read them.

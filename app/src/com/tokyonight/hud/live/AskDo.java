@@ -762,6 +762,14 @@ final class AskDo {
         final Context c = talk;
         t.sys = "ASK \u00b7 ACROSS THE PHONE";
         t.a = "\u2026";
+        final Cmd.C sum = Cmd.parse(r.optString("q", ""));
+        if (sum != null && sum.name.startsWith("sum ") && Ask.on(c)) {              // the model reads it; without it the lines themselves are the answer
+            String facts = Cmd.facts(c, sum.name);
+            if (Cmd.bare(facts)) { t.a = facts; return true; }
+            try { talk.stream(t, Cmd.task(sum.name) + facts, sum.name, false); }
+            catch (Exception e) { Incidents.fail(c, "a summary", e); t.a = "The model didn't answer, so here are the lines:\n" + facts; }
+            return true;
+        }
         Extra.run(c, r.optString("q", ""), new Extra.Out() {
             public void text(String s) { t.a = s; talk.redraw(); }
             public void plate(String label, Runnable act) { t.label = label; t.act = act; talk.redraw(); }

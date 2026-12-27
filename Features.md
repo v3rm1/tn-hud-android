@@ -297,6 +297,7 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Whisper mode.** Three faint taps and the first line instead of a voice; by itself when the ringer is off. *Way in:* search `whisper`.
 - **Writes and reads for you.** *Say:* `draft reply to anna`, `triage inbox`, `summarise clipboard`, `prep next meeting`.
 - **Ask Claude instead.** Hands the question to the Claude app. *Way in:* under an answer, or `ask Claude …`.
+- **Commands**, after a Linux shell's: a word, an answer at once, without the model. `routines`, `alarms`, `chats` (the last five; `chats 10`), `ignored` (swiped away or cleared unopened; noted for a week), `last 10 whatsapp`, `missed`, `who`, `top`, `df`, `mem`, `uptime`, `cal`, `sum` (all of it in a few lines). `sum chats`, `sum ignored` and `sum day` are read by the on-device model. `man` lists them. Sentences work too: `show me my last 5 ignored notifications`.
 - **What can you do** lists all this on the phone.
 
 ## Keyboard
