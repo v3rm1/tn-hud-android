@@ -181,6 +181,15 @@ final class Trigger {
         }
     }
 
+    /** an action set off from elsewhere (Offer); noted among the last runs */
+    static String outside(Context c, String id, String by) {
+        String did;
+        firing = true;
+        try { did = run(c, id, by); } catch (RuntimeException e) { Incidents.fail(c, "action from " + by, e); did = null; } finally { firing = false; }
+        note(c, System.currentTimeMillis(), by, id, did);
+        return did;
+    }
+
     /** does what a rule says, after an event; the words for it, or null when it did not run */
     private static String run(final Context c, String id, String seen) {
         String what = id.substring(id.indexOf(':') + 1);

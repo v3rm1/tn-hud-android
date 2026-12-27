@@ -61,7 +61,7 @@ final class Actions {
             new A(PAGE, "scan", "Area scan", "what is around you, from Wikipedia (sends your position, rounded)", "nearby around wikipedia"),
             new A(PAGE, "ask", "Ask", "GHOST AI: live web search, OSM nearby open places, Obsidian RAG, macros, voice, brain dump & phone daemons", "ghost assistant model web search nearby rag macros voice dump vocab spar"),
             new A(PAGE, "dialler", "Phone", "keypad, recent calls, contacts", "dialer dialler call contacts"),
-            new A(PAGE, "routines", "Routines", "Privacy Sensor Matrix (CAM/MIC/LOC), place profiles, per-app rules, triggers and automatic modes", "routines privacy matrix sensors automation rules modes"),
+            new A(PAGE, "routines", "Routines", "actions for Samsung's routines, privacy sensor matrix (CAM/MIC/LOC), place profiles, per-app rules, triggers and automatic modes", "samsung bixby routines privacy matrix sensors automation rules modes"),
             new A(PAGE, "plugin", "Add plug-in", "something another app does for a rule, such as a habit ticked in Loop Habit Tracker", "plugin tasker locale habit tick loop"),
             new A(PAGE, "notehistory", "Notification history", "searchable 7-day log of past notifications", "notifications history log archive"),
             new A(PAGE, "inbox", "Unified inbox", "WhatsApp, Telegram, Gmail, Signal and calls in one stream with inline reply", "inbox messages whatsapp telegram mail unread"),

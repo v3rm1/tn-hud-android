@@ -66,6 +66,7 @@ public class RoutinesAct extends Activity {
                     } });
         }
 
+        samsung();
         addSection("AUTOMATIC MODES");
         addToggle("Flip-to-quiet ledger", "Log missed alerts while face-down", sp.getBoolean("flLedger", true),
                 new Runnable() { public void run() { sp.edit().putBoolean("flLedger", !sp.getBoolean("flLedger", true)).apply(); rebuild(); } });
@@ -361,6 +362,38 @@ public class RoutinesAct extends Activity {
             }
         }
     }
+
+    /** what Samsung's routines may set off, chosen here; when and where is set there */
+    private void samsung() {
+        addSection("For Samsung's routines");
+        final ArrayList<String[]> L = Offer.all(this);
+        addDim(L.isEmpty() ? "Offer an action here, then choose it in a Samsung routine: Then, Apps, Open an app or do an app action, TN-HUD."
+                : "In a Samsung routine: Then, Apps, Open an app or do an app action, TN-HUD.");
+        for (final String[] f : L) addRow(f[1], "tap to try it or take it away", Metro.ACCENT, new Runnable() { public void run() {
+            new Glass(RoutinesAct.this, true, null).list(f[1], new String[]{"try it now", "take it away"}, -1, new Glass.Pick() { public void on(int w) {
+                if (w == 0) startActivity(Offer.intent(RoutinesAct.this, f[0])); else { Offer.drop(RoutinesAct.this, f[0]); rebuild(); }
+            } }).show();
+        } });
+        addRow("Offer an action", "one of TN-HUD's, a macro, a plug-in, or in your own words", Metro.TEXT, new Runnable() { public void run() { offer(); } });
+        final android.content.Intent s = Offer.samsung(this);
+        if (s != null) addRow("Open Samsung's routines", "times, places and conditions are set there", Metro.TEXT, new Runnable() { public void run() { startActivity(s); } });
+    }
+
+    private void offer() {
+        final ArrayList<String> names = new ArrayList<String>();
+        names.add("in your own words\u2026");
+        for (PlugIn.Plug p : PlugIn.all(this)) names.add("plug-in " + p.words);
+        for (String m : Macro.names(this)) names.add("macro " + m);
+        for (Actions.A a : Actions.ALL) if (a.kind == Actions.DO) names.add(a.title);
+        new Glass(this, true, null).list("Offer an action", names.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) { if (w == 0) words(); else offered(names.get(w)); } }).show();
+    }
+
+    private void words() {
+        final Glass g = new Glass(this, true, null); final android.widget.EditText e = g.field("");
+        e.setHint("tell my pc good night");
+        g.sheet("What should it do?", g.padded(e), new String[]{"Cancel", "Offer"}, new Glass.Pick() { public void on(int w) { if (w == 1 && e.getText().toString().trim().length() > 1) offered(e.getText().toString().trim()); } }).show();
+    }
+    private void offered(String words) { Metro.toast(this, Offer.offer(this, words)); rebuild(); }
 
     private void addSection(String name) { SubAppChrome.section(this, body, name); }
 

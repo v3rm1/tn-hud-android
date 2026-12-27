@@ -3,6 +3,7 @@
 HudLauncher    the launcher itself
 AskAct         opened by the "ask" entry through AskAct.open
 EscapeAct      an overlay that starts itself
+Offer$Run      started by a Samsung routine
 Scenes$Run     NFC tag alias
 Scenes$Write   NFC tag alias
 AppInspectAct  needs a package: opened from an app's own page

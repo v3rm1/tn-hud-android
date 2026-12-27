@@ -2031,3 +2031,6 @@ Fixed: "ntfy setup" in Ask failed with CalledFromWrongThreadException instead of
 
 680
 Fixed: "send this to my pc" by ntfy never left the phone, though Ask said it was handed on: Android gives the ntfy app no network in the background. TN-HUD sends it itself now, says whether it arrived at the server, and puts it into the vault when it didn't.
+
+681
+New: TN-HUD in Samsung's routines. Search "routines", offer an action there, then choose it in a Samsung routine: Then, Apps, Open an app or do an app action, TN-HUD. Times, places and conditions are set in Samsung's editor.
