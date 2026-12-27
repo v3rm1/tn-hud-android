@@ -104,7 +104,7 @@ final class EdgeSwipe {
             s.hh.post(new Runnable() { public void run() {
                 android.view.WindowManager wm = s.wm;
                 int rot = wm == null ? 0 : wm.getDefaultDisplay().getRotation();
-                if (rot == android.view.Surface.ROTATION_0) s.showSwitcher();
+                if (rot == android.view.Surface.ROTATION_0) OverThread.swiped(s);
             } });
         }
     }

@@ -33,7 +33,8 @@ final class OverThread {
 
     /** there or not, as things are now; gone: nothing may stand over the screen; home: TN-HUD's home is in front */
     static void sync(ShadeService s, boolean may, boolean gone, boolean home) {
-        if (panel != null && (gone || home && !panel.atHome)) close(s); if (!may || !Prefs.of(s).getBoolean("otOn", true)) { drop(s, strip); strip = null; return; } if (strip != null) { strip.invalidate(); return; }
+        if (panel != null && (gone || home && !panel.atHome && !panel.stays())) close(s);
+        if (!may || !Prefs.of(s).getBoolean("otOn", true)) { drop(s, strip); strip = null; return; } if (strip != null) { strip.invalidate(); return; }
         final float dp = s.getResources().getDisplayMetrics().density; strip = new Edge(s, dp); WindowManager.LayoutParams lp = new WindowManager.LayoutParams(Math.round(WIDE * dp), Math.round(TALL * dp), ShadeService.TYPE_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.END; lp.y = Math.round(s.getResources().getDisplayMetrics().heightPixels * 0.36f); ShadeService.coverBars(lp); try { s.wm.addView(strip, lp); } catch (Throwable t) { strip = null; Incidents.fail(s, "thread over apps", t); }
     }
@@ -44,7 +45,17 @@ final class OverThread {
     /** the switcher */
     static void open(ShadeService s) { pull(s, -1); }
     /** the finger of the gesture that brought it out is up */
-    static void release() { if (panel != null) panel.deaf = SystemClock.uptimeMillis() + 300; }
+    static void release() { if (panel != null) { long now = SystemClock.uptimeMillis(); panel.deaf = now + 300; if (panel.homeBy > 0 && !panel.returned) panel.homeBy = now + AFTER; } }
+
+    /** Android's own gesture is not over when a swipe up from the bottom edge has brought the switcher out: as the finger lifts it goes home. */
+    private static final long AFTER = 1500, SETTLE = 1200, LONGEST = 10000;
+    /** the switcher, from the bottom edge: the home that gesture ends in is not one you asked for, so the app comes back in front of it */
+    static void swiped(ShadeService s) {
+        final String front = Carry.home ? null : s.front(); boolean there = panel != null; s.showSwitcher();
+        if (!there && panel != null && !panel.atHome) { panel.left = front == null ? ShadeService.fgPkg : front; panel.homeBy = SystemClock.uptimeMillis() + LONGEST; }
+    }
+    /** the home came while a gesture from the bottom edge was still ending (pure) */
+    static boolean ofGesture(long now, long homeBy) { return homeBy > 0 && now < homeBy; }
 
     /** the hair at the edge */
     private static final class Edge extends View {
@@ -106,6 +117,14 @@ final class OverThread {
         private final DayThread thread = new DayThread(); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final Context s; private final float dp, sd, k; private float y0; final boolean atHome; private final boolean pulled;
         private ArrayList<Row> up = new ArrayList<Row>(); private ArrayList<Recents.Item> apps = new ArrayList<Recents.Item>(); private Recents.Item of; private Options.Opts menu; private final java.util.HashMap<Recents.Item, Long> shutting = new java.util.HashMap<Recents.Item, Long>();
         private boolean read, listed, may = true, shut, slid; private int pick = -1; private long at = Motion.now(), readAt, listAt; private float dy, scroll, pullX; long deaf = SystemClock.uptimeMillis() + 300;
+        /** the app the bottom edge was swiped in; until when a home belongs to that swipe (0: not opened so); the app has been brought back */
+        private String left; private long homeBy; private boolean returned;
+        /** the home is in front though this was opened over an app: true when only the swipe's end brought it, and the app is on its way back */
+        boolean stays() {
+            long now = SystemClock.uptimeMillis(); if (!ofGesture(now, homeBy)) return false;
+            if (!returned) { returned = true; homeBy = now + SETTLE; Recents.back(s, left); Ask.Main.H.postDelayed(new Runnable() { public void run() { Carry.sync(); } }, SETTLE + 50); }      // not back by then: the home is what is in front
+            return true;
+        }
         Panel(Context s, float y, boolean home) {
             super(s); this.s = s; atHome = home; pulled = y >= 0; dp = s.getResources().getDisplayMetrics().density; sd = s.getResources().getDisplayMetrics().scaledDensity; k = Math.max(1, sd / dp); MetroShade.fonts(s); float h = s.getResources().getDisplayMetrics().heightPixels; y0 = home ? h * 0.14f : pulled ? Math.max(0.40f * h, Math.min(0.54f * h, y)) : 0.42f * h; setFocusableInTouchMode(true); thread.tight = 1; if (pulled) deaf = 0;
         }

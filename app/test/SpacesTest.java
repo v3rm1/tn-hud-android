@@ -25,6 +25,7 @@ public class SpacesTest {
         is("a group stands where its newest is", Spaces.order(Arrays.asList("chat", "maps", "web", "rail", "notes"), Arrays.asList(null, "T", "W", "T", "W")), "[chat, maps, rail, web, notes]");
         String s = "trip\tcom.maps,de.rail\nwork\torg.notes\n";
         is("kept and read", Spaces.write(Spaces.read(s)), s); is("a broken line goes", Spaces.write(Spaces.read("x\n" + s)), s);
+        is("the home a swipe ends in", OverThread.ofGesture(1200, 2500), true); is("a home asked for later", OverThread.ofGesture(2600, 2500), false); is("opened at the side: any home counts", OverThread.ofGesture(1200, 0), false);
         System.out.println("SpacesTest ok");
     }
 }

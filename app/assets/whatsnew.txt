@@ -1989,3 +1989,6 @@ TN-HUD sees your answer when you send it from TN-HUD or write it with its keyboa
 
 672
 Two events at the same time: the row now says with which one, and offers a way out. Your own event moves to the next time that fits. For someone else's, a mail is ready that asks for that time or says you can't come.
+
+673
+Fixed: the switcher, swiped up from the bottom edge, sometimes closed after a moment and left you on the home. Android's own gesture was still ending and went home. The switcher now stays, and the app you were in comes back behind it.

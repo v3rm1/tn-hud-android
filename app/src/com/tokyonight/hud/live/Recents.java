@@ -215,6 +215,16 @@ final class Recents {
         if (it.task != null) { try { ((android.app.ActivityManager.AppTask) it.task).moveToFront(); } catch (RuntimeException e) { Incidents.fail(c, "switcher", e); } return; }
         launch(c, it.pkg); if (it.pkg2 != null) beside(c, it.pkg2, 700);
     }
+    /** the app that was in front, again, as it was left; one of TN-HUD's own pages by its task, since its name opens the home */
+    static void back(Context c, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return;
+        if (!pkg.equals(c.getPackageName())) { Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg); if (i != null) Options.go(c, i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED | Intent.FLAG_ACTIVITY_NO_ANIMATION)); return; }
+        android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        for (android.app.ActivityManager.AppTask t : am.getAppTasks()) try {
+            android.content.ComponentName b = t.getTaskInfo().baseActivity; if (b == null || b.getClassName().equals(HudLauncher.class.getName())) continue;
+            t.moveToFront(); return;
+        } catch (RuntimeException e) { Incidents.fail(c, "switcher", e); }
+    }
     private static void launch(Context c, String pkg) { Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg); if (i != null) Options.go(c, i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)); }
     /** one after another, the first of them last: that one is in front then */
     static void all(Context c0, java.util.List<String> pkgs) {
