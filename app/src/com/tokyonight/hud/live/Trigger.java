@@ -182,14 +182,17 @@ final class Trigger {
     }
 
     /** does what a rule says, after an event; the words for it, or null when it did not run */
-    private static String run(Context c, String id, String seen) {
+    private static String run(final Context c, String id, String seen) {
         String what = id.substring(id.indexOf(':') + 1);
         if (id.startsWith("net-")) return NetCut.run(c, id);
         if (id.startsWith("mix:")) return KeyLib.run(c, id);
         if (id.startsWith("macro:")) return Macro.run(c, what);
         if (id.startsWith("display:")) return Display.apply(c, what);
         if (id.startsWith("plug:")) return PlugIn.run(c, what);
-        if (id.startsWith("pc:")) { Handoff.send(c, what); return "to the PC: " + what; }
+        if (id.startsWith("pc:")) {
+            Handoff.send(c, what, new Extra.Out() { public void text(String s) { Incidents.log(c, "RULES", s); } public void plate(String label, Runnable act) { } });
+            return "to the PC: " + what;
+        }
         if (!id.startsWith("tell:")) return Actions.run(c, id);
         int bar = seen.startsWith("ntfy:") ? seen.indexOf('|') : -1;
         String head = bar < 0 ? say(seen) : "ntfy " + seen.substring(5, bar), text = !what.equals("me") ? what : bar < 0 ? "Your rule for this ran." : seen.substring(bar + 1);

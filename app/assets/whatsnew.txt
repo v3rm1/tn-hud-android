@@ -2028,3 +2028,6 @@ New: "Keep two months" in the settings (off) lets these look further back.
 
 679
 Fixed: "ntfy setup" in Ask failed with CalledFromWrongThreadException instead of giving the two topics. The same could happen wherever Ask copies something for you.
+
+680
+Fixed: "send this to my pc" by ntfy never left the phone, though Ask said it was handed on: Android gives the ntfy app no network in the background. TN-HUD sends it itself now, says whether it arrived at the server, and puts it into the vault when it didn't.

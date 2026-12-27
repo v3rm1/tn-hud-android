@@ -36,15 +36,25 @@ final class Handoff {
 
     static String line(String now, String text) { return "- " + now + " " + text.replace('\r', ' ').replace('\n', ' ').trim(); }
 
-    /** to the PC; true when by ntfy, false when through the vault */
-    static boolean send(Context c, String text) {
-        if (Ntfy.toPc(c)) return Ntfy.send(c, Ntfy.pc(c), text);
-        Vault.keep(c, "ToPC.md", line(Vault.now(), text));
-        Vault.flush(c);
-        return false;
+    /** to the PC, on a thread of its own: by ntfy, or through the vault without it; then what became of it */
+    static void send(final Context c, final String text, final Extra.Out o) {
+        Bg.thread(new Runnable() { public void run() { o.text(deliver(c, text)); } }, "tnhud-topc").start();
     }
 
-    static String answer(Context c, String q) {
+    /** the same, blocking */
+    private static String deliver(Context c, String text) {
+        String why = null;
+        if (Ntfy.toPc(c)) {
+            why = Ntfy.send(c, Ntfy.pc(c), text);
+            if (why.isEmpty()) return "Sent to the PC by ntfy.";
+            Incidents.log(c, "NTFY", "not sent: " + why);
+        }
+        Vault.keep(c, "ToPC.md", line(Vault.now(), text));
+        Vault.flush(c);
+        return (why == null ? "" : "ntfy: " + why + ". ") + "Sent to phone/ToPC.md in the vault" + (Vault.on(c) ? "; the PC has it after its next pull." : ": Termux is not set up, so it waits in the queue.");
+    }
+
+    static String answer(final Context c, String q) {
         String t = parse(q);
         if (t == null) return null;
         if (t.isEmpty()) {
@@ -57,7 +67,8 @@ final class Handoff {
             if (t.isEmpty()) return "The clipboard is empty.";
             if (ClipVault.looksSensitive(t)) return "That looks like a code or password: not sent.";
         }
-        if (send(c, t)) return "Handed to ntfy, for the topic " + Ntfy.pc(c) + ".";
-        return "Sent to phone/ToPC.md in the vault" + (Vault.on(c) ? "; the PC has it after its next pull." : ": Termux is not set up, so it waits in the queue.");
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return deliver(c, t);
+        send(c, t, new Extra.Out() { public void text(String said) { Metro.toast(c, said); } public void plate(String label, Runnable act) { } });
+        return "Sending to the PC\u2026";
     }
 }

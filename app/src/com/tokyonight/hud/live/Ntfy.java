@@ -17,8 +17,8 @@ import java.util.regex.Pattern;
 /**
  * ntfy (ntfy.sh), the open push service: what a script or the PC sends to a topic you subscribed to in the ntfy app stands on the thread,
  * one row to a topic, and can start a rule ("when ntfy backup says failed, tell me"). The app hands every message on as a broadcast
- * (MESSAGE_RECEIVED) and sends one for TN-HUD when asked by another (SEND_MESSAGE): that is how "send this to my pc" gets to the PC at
- * once instead of with the vault's next pull. TN-HUD opens no connection of its own.
+ * (MESSAGE_RECEIVED). "Send this to my pc" is posted to the PC's topic by TN-HUD itself, and is there at once instead of with the vault's
+ * next pull. (The app would send one when asked by a broadcast, but Android 17 gives it no network then: it is in the background.)
  *
  * Android does not say who sent a broadcast, so any app on the phone could make one up: a message can only show a row and run what a rule
  * of yours names, and a rule needs its topic's name. A message of low priority shows no row. Prefs nfOn, nfPc (the PC's topic), nfPhone (the phone's), nfBase
@@ -130,16 +130,25 @@ final class Ntfy {
         Link.changed();
     }
 
-    /** asks the ntfy app to send; false when it isn't installed. Whether it arrived the app doesn't tell */
-    static boolean send(Context c, String topic, String text) {
-        if (!Assist.installed(c, PKG)) return false;
-        c.sendBroadcast(new Intent(PKG + ".SEND_MESSAGE").setPackage(PKG).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
-                .putExtra("base_url", base(c)).putExtra("topic", topic).putExtra("message", text));
-        return true;
+    /** sends to a topic; "" when the server took it, else why not. Blocking */
+    static String send(Context c, String topic, String text) {
+        java.net.HttpURLConnection h = null;
+        try {
+            h = (java.net.HttpURLConnection) new java.net.URL(base(c) + "/" + topic).openConnection();
+            h.setConnectTimeout(10000);
+            h.setReadTimeout(10000);
+            h.setRequestMethod("POST");
+            h.setDoOutput(true);
+            h.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
+            java.io.OutputStream o = h.getOutputStream();
+            try { o.write(text.getBytes("UTF-8")); } finally { o.close(); }
+            int code = h.getResponseCode();
+            return code / 100 == 2 ? "" : "the server answered " + code;
+        } catch (java.io.IOException e) { return "no connection to " + base(c).replaceFirst("^https?://", ""); } finally { if (h != null) h.disconnect(); }
     }
 
     /** "send this to my pc" goes this way */
-    static boolean toPc(Context c) { return on(c) && !pc(c).isEmpty() && Assist.installed(c, PKG); }
+    static boolean toPc(Context c) { return on(c) && !pc(c).isEmpty(); }
 
     private static synchronized void done(Context c, String topic) {
         ArrayList<Msg> L = read(c);

@@ -174,7 +174,7 @@ Servers it talks to, each only while a feature needs it. Positions are rounded: 
 | Stories, area scan, photo walk, trip brief | Wikipedia, Wikimedia Commons, Wikivoyage | Position or a destination |
 | Holidays, exchange rates, bin days | Nager.Date, frankfurter.app, insert-it | A country, two currencies, your street and house number for the bins |
 | Web answers in Ask, page watches | DuckDuckGo, Wikipedia, the page you name | The question |
-| "To my PC" by ntfy, once you set it up | ntfy.sh or your own server, through the ntfy app | The text you send; anyone who knows the topic's name can read it |
+| "To my PC" by ntfy, once you set it up | ntfy.sh or your own server | The text you send; anyone who knows the topic's name can read it |
 | Words, papers, food | Datamuse, Wiktionary, dictionaryapi.dev, arXiv, Crossref, Open Food Facts | The word, number or product |
 | Lyrics, covers, headphone curves | LRCLIB, MusicBrainz, Cover Art Archive, AutoEq on GitHub | Title, artist, album and length; the headphones' model |
 | Games | BoardGameGeek, Steam, IGDB | Your user name and key there |
