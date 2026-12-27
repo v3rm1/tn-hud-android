@@ -460,6 +460,7 @@ public class SetWallpaper extends Activity implements App.FullBleed {
             try { requestPermissions(new String[]{Health.SLEEP, Health.STEPS, Health.ELEV}, 77); }
             catch (Throwable t) { try { startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra("android.intent.extra.PACKAGE_NAME", getPackageName())); } catch (Throwable ignored) { } }
         } }));
+        cards.addView(switchItem("Questions still open", "A question someone asked you in a chat of two that is still open after a day comes back on the thread once, with reply. TN-HUD sees your answer when you send it from TN-HUD or write it with its keyboard, else tap answered. Kept on the phone for three days.", "askQ", true, null));
         cards.addView(switchItem("Notifications learn from you", "The panel lists the apps whose notifications you open first; apps you nearly always swipe away stop popping up.", "lnNoteLearn", true, null));
         cards.addView(switchItem("Conversations across apps", "In the panel, one person writing in two apps (WhatsApp and SMS, say) shows as one thread.", "shPerson", true, null));
         phone.addView(switchItem("Caller context", "The call screen shows their last message, an event in the next week with their name in it, and when you last spoke; an unknown number is labelled from your own call history (declined or cut short three times: likely spam).", "clContext", true, null));

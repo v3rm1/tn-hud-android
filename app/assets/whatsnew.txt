@@ -1982,3 +1982,7 @@ The dialler no longer says keypad under Dialler and above its tabs, and Insights
 670
 The search bar now does things. Under the best find stands what can be done with it: call or message a person, reply to an app's newest message, use an app's shortcuts, share a file. Hold another find to see its own.
 It also finds files by name. Type "file" and a name for files only. For documents and downloads, allow it once: Settings, Security & permissions, Every file.
+
+671
+A question someone asked you that is still open after a day comes back on the thread, once, with reply. Only from chats with one person.
+TN-HUD sees your answer when you send it from TN-HUD or write it with its keyboard. Answered elsewhere? Tap "answered". Off under Settings, Notifications.

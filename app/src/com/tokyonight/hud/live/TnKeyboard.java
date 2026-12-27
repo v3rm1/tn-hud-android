@@ -615,6 +615,7 @@ public class TnKeyboard extends InputMethodService {
     @Override public void onFinishInputView(boolean finishingInput) {
         voice.stop(null); voice.macroMode = false;
         super.onFinishInputView(finishingInput);
+        if (wrote && info != null) Asked.wrote(this, info.packageName); wrote = false;
         synchronized (TnKeyboard.class) { saveWords(this); saveRejects(this); sinceSave = 0; }
         Typing.save(this);
         h.removeCallbacks(pauseRun);
@@ -835,6 +836,7 @@ public class TnKeyboard extends InputMethodService {
     }
 
     void insert(String text) {
+        wrote = !password;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         ic.commitText(text, 1);
@@ -991,7 +993,9 @@ public class TnKeyboard extends InputMethodService {
 
     void afterText() { if (shift == 1) shift = 0; autoCaps(); if (kb != null) kb.invalidate(); refreshStrip(); schedulePause(); }
 
+    private boolean wrote;                                        // something was written since the keyboard came up
     void commit(String s) {
+        wrote = !password;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         if (!noLearn && !password) Typing.key(this, System.currentTimeMillis(), (s.equals(" ") || s.equals(".") || s.equals(",") || s.equals("!") || s.equals("?") || s.equals(":") || s.equals(";")) && !wordBefore().isEmpty());
