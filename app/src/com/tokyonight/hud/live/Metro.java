@@ -49,6 +49,7 @@ final class Metro {
         oneAccent = sp == null || sp.getBoolean("msOneAccent", true);
         loadAccent0(sp);
         if (SkyTint.cur != 0 && (sp == null || sp.getBoolean("skyTintOn", true))) ACCENT = blend(ACCENT, SkyTint.cur, SkyTint.MIX);   // the real sky, under the album's and the situation's colours
+        if (Look.life > 0) ACCENT = blend(ACCENT, Look.LIFE[Look.life], 0.15f);                    // a trip, days off, weeks at home (Lives)
         if (situAcc != SA_LOWBAT && (sp == null || sp.getBoolean("msArtAcc", true)) && Link.mediaActive() && Link.mArt != null) {
             int a = artAccent(Link.mArt);                          // the album's colour while it plays (a low battery still shows red)
             if (a != 0) { ACCENT = a; return; }

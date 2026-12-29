@@ -117,6 +117,8 @@ final class Extra {
             Forecast.tick(c, false);
             Adapt.tick(c);
             Foresee.tick(c);
+            Look.tick(c);
+            Taste.tick(c);
             Lengths.tick(c);
             Odds.tick(c);
             PcHome.tick(c);

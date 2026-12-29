@@ -469,6 +469,13 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 
 - **Accent, clock size, density.** *Way in:* Settings › Look.
 - **Colours follow** the music, the sun and the situation. *Switch:* Settings › Look › Colour.
+- **Colours of your own day.** The ring and the thread take their colours from where you usually are at each hour: asleep blue, up at home yellow, at work light blue, out orange, home in the evening violet, mixed as your days mix them. A trip, days off and weeks at home shift them and the accent a little. *Way in:* by itself after five such days. *Switch:* Settings › Look › Colour › Colours of your own day.
+- **The past as fine strokes.** What is over of the ring is fine strokes, close and long where much was going on, wide and short where little. Each evening looks different. *Switch:* Settings › Look › Colour.
+- **Calm on a full day.** The more is left to do, the less colour; only the next thing keeps its own. On a free day the times take their hour's colour. *Switch:* Settings › Look › Colour.
+- **Strength by the light.** The home is stronger in the sun and softer in the dark; at night also by how long you usually look. *Switch:* Settings › Look › Colour.
+- **Sure is sharp.** The less likely a guess, the softer its letters; it firms up as it becomes certain. *Way in:* by itself.
+- **The clock's weight and the light's pace.** The clock is thin by day and heavier in the dark. The light runs down the thread more often before you leave, seldom in the last two hours before bed. *Way in:* by itself.
+- **Taste, tried out.** One thing of the look at a time in two variants (space, strength, the thread's light), the day's drawn by lot; the one you find things faster with stays, once ten days of each show a clear difference. *Say:* `taste`, `forget my taste`. *Switch:* Settings › Look › Colour.
 - **Night mode.** *Way in:* Settings › Look › Display.
 - **Haptics and sounds, ringtones.** *Way in:* Settings › Look › Haptics & sounds.
 - **Reduce motion.** *Way in:* Settings › Home › Motion (off by default).
@@ -675,6 +682,11 @@ Every switch and choice in the settings with its default, group by group, in the
 | Colour | Accent from the music | on | While something plays, the accent takes the album art's colour (lifted to read on black). |
 | Colour | Accent follows the situation | on | Violet in quiet hours at home, amber while saving battery, red on a low battery, teal while you are in another time zone than home's. |
 | Colour | Colour layers | on | Colour carries a second reading on what never moves: the clocks' outline is the sun's height (blue night, purple twilight, orange golden hour, cyan day), the date is today's calendar (green free, orange heavy), the lock screen's day name and the clock tile's temperature are the temperature, and the status bar's battery turns yellow when it won't last until your bedtime. |
+| Colour | Colours of your own day | on | The ring and the thread take their colours from where you usually are at each hour; trips, days off and weeks at home shift them a little. |
+| Colour | Calm on a full day | on | The fuller the rest of the day, the less colour; only the next thing keeps its own. |
+| Colour | Strength by the light | on | Stronger in the sun, softer in the dark; the light sensor runs only while the home is in front. |
+| Colour | The past as fine strokes | on | What is over of the ring, dense where much was going on. |
+| Colour | Taste, tried out | on | One thing of the look at a time in two variants; the one you find things faster with stays. |
 | Colour | Sky tint | on | The accent follows the real sky: pink at dawn, teal in the morning, cyan at midday, amber in the golden hour, blue at dusk, violet at night, and grey under a thick overcast. |
 | Colour | Day / night cycle | on | The accent follows the sun: cyan by day with a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn. |
 | Behaviour | Adaptive density | on | The home rows tighten to 85 % when the phone lies flat or on its side, so more fit; held upright they keep their size. |

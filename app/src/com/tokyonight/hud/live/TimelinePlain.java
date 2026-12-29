@@ -66,6 +66,9 @@ final class TimelinePlain {
     }
     private String chosen; private Options.Opts opts = new Options.Opts(); private String optsOf = "";
 
+    private android.graphics.BlurMaskFilter blur; private float blurOf;
+    private android.graphics.BlurMaskFilter blur(float r) { if (blur == null || Math.abs(r - blurOf) > 0.05f) { blur = new android.graphics.BlurMaskFilter(r, android.graphics.BlurMaskFilter.Blur.NORMAL); blurOf = r; } return blur; }
+
     TimelinePlain(HomeTimeline t) { this.t = t; }
 
     static boolean over(HomeData.Item e, long now) { return (e.end > e.at ? e.end : e.at + 15 * 60000L) <= now; }
@@ -205,7 +208,7 @@ final class TimelinePlain {
             }
             c.translate(sw + t.push.shiver(i) - (1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp - 38 * dp * gone * gone, 0);
             boolean bad = e.due && e.kind == HomeData.EVENT;
-            int hue = says != null ? (Integer) says[1] : i == ring ? Metro.ACCENT : bad ? HomeData.RED : e.kind == HomeData.LIVE || e.kind == HomeData.SCRIPT ? e.col : o ? ink : e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB;
+            int hue = says != null ? (Integer) says[1] : i == ring ? Metro.ACCENT : bad ? HomeData.RED : e.kind == HomeData.LIVE || e.kind == HomeData.SCRIPT ? e.col : o ? ink : e.kind == HomeData.LEAVE ? Look.calm(HomeData.ORANGE, i > 2 ? Look.calm : 0) : t.dayOff == 0 && !e.allDay && e.kind != HomeData.GUESS && Look.calms ? SkyTint.blend(DayThread.ink(DayThread.hour(e.at)), Metro.SUB, Math.min(1, 0.35f + 2 * Look.calm)) : Metro.SUB;
             tp.setTypeface(mono);
             String r = says != null ? (String) says[0] : e.side != null ? e.side : t.dayOff == 0 ? when(e, now) : e.end > e.at && !e.allDay ? "until " + Day.hm(e.end) : e.allDay ? "all day" : "";
             if (small) r = "";
@@ -220,10 +223,13 @@ final class TimelinePlain {
             tp.setFontFeatureSettings(null);
             tp.setTypeface(o ? MetroShade.light : mono); tp.setTextSize((o ? big() : slim ? 14 : small ? 12.5f : 16) * sd);
             tp.setColor(Metro.blend(slim ? e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB : small ? Metro.DIM : e.kind == HomeData.PLAN ? Metro.SUB : Metro.TEXT, 0xFFFFFFFF, g)); tp.setStrikeThruText(e.done);
+            float soft = e.kind == HomeData.GUESS && t.dayOff == 0 && !o ? Look.soft(e.sure) * dp : 0;
+            if (soft > 0.05f) { tp.setMaskFilter(blur(soft)); if (e.sure < 0.6f) tp.setTypeface(MetroShade.light); }
             String name = Metro.shrink(tp, calm(e.title), w - col - rw - 10 * dp);
             float nw = col + tp.measureText(name);
             c.drawText(name, col, Metro.mid(tp, mid), tp);
             tp.setStrikeThruText(false);
+            tp.setMaskFilter(null);
             tp.setTypeface(mono);
             // since you last looked
             if (t.seenKeys != null && !t.seenKeys.isEmpty() && !past && !slim && e.kind != HomeData.GUESS && !t.seenKeys.contains(HomeSeen.flat(key))) {
@@ -232,7 +238,7 @@ final class TimelinePlain {
                 if (nw + 10 * dp + tp.measureText("new") < w - rw - 6 * dp) c.drawText("new", nw + 10 * dp, Metro.mid(tp, mid), tp);
             }
             if (says == null && (o || under(e)) && !e.line().isEmpty()) {
-                tp.setTypeface(mono); tp.setTextSize((o ? 14 : 12) * sd); tp.setColor(e.note != null ? e.noteCol : bad ? HomeData.RED : Metro.DIM);
+                tp.setTypeface(mono); tp.setTextSize((o ? 14 : 12) * sd); tp.setColor(e.note != null ? o || e.noteCol == HomeData.RED ? e.noteCol : Look.calm(e.noteCol, Look.calm) : bad ? HomeData.RED : Metro.DIM);
                 c.drawText(Metro.shrink(tp, e.line() + way(e), w - col), col, Metro.mid(tp, o ? top + (head() + SAYS / 2f) * dp * k : mid + 19 * dp * k), tp);
             }
             if (o && says == null) {

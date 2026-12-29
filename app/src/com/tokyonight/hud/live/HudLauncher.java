@@ -207,6 +207,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         back = launchedAt > 0 && System.currentTimeMillis() - launchedAt < 30 * 60000L;
         launchedAt = 0;
         Forecast.tick(this, true);
+        Look.tick(this);
+        Look.watch(this, true);
         Unfold.back(this);                                         // a page that grew out of a row folds back into it
         Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
         applyLook();
@@ -243,6 +245,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     @Override protected void onPause() {
         resumed = false; Carry.home = false; Carry.sync(); Pause.moved();
         try { HomeSeen.mark(this); } catch (Throwable ignored) { }   // what the home shows now is what you have seen
+        Look.watch(this, false);
         if (start != null) { start.sensors(false); if (start.nextWord != null) start.nextWord.clear(); }
         super.onPause();
     }

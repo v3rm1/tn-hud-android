@@ -2085,3 +2085,10 @@ New: a row you have looked at three times shrinks to its name until something ch
 New: the panel's switches, the words under a row, a swipe to the right and the search bar put first what you usually choose here.
 New: the lock leads with what you most likely picked the phone up for.
 New: draw a guess to the right, or hold it and slide, to set how sure guesses must be.
+
+691
+New: the ring and the thread take the colours of your own day: asleep, up, at work, out, home in the evening. Trips and days off shift them a little.
+New: what is over of the ring is fine strokes, close where much was going on.
+New: on a full day the home has less colour and only the next thing keeps its own. A guess is the sharper the surer it is.
+New: the home is stronger in the sun and softer in the dark, and the clock is thin by day and heavier at night.
+New: taste, tried out. One thing of the look at a time in two variants; the one you find things faster with stays. Ask "taste". All switches are under Look, Colour.

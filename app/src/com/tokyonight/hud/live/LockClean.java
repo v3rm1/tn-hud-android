@@ -52,7 +52,7 @@ final class LockClean {
         }
         float alive = m.fx() ? Math.max(0, Math.min(1, 1 - (t - woke - LIVES) / 2000f)) : 0;
         if (alive > 0) { float g = DayThread.glow(t, false, true); if (g >= 0) ring.light(c, P, now, g, alive); m.schedule(g >= 0 ? 33 : 150); }
-        m.text(c, m.hm(d, now), mx, my + 12, 45, m.light, DayThread.ink(DayThread.hour(now)), Paint.Align.CENTER, false);
+        m.text(c, m.hm(d, now), mx, my + 12, 45, Look.clock(cx), DayThread.ink(DayThread.hour(now)), Paint.Align.CENTER, false);
         final HomeData.Item join = MeetingGuard.imminent(day, now); final HomeData.Item next = next(day, now);
         String line = join != null ? "join, quiet" : view == HomeViews.WORLD ? world(d) : next == null ? "nothing next" : (priv ? "busy" : next.title) + (next.at > now ? " in " + Depart.span((next.at - now + 59999L) / 60000L) : " until " + Day.hm(next.end));
         m.text(c, m.fit(line, 12, m.mono, RAD * 1.6f), mx, my + 35, 12, m.mono, join != null ? HomeData.GREEN : MetroLock.SUB, Paint.Align.CENTER, false);

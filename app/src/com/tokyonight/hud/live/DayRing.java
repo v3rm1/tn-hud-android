@@ -26,7 +26,7 @@ final class DayRing {
     }
 
     private Shader hours() {
-        String k = from + "|" + span + "|" + turn + "|" + cx + "|" + cy; if (hours != null && k.equals(hoursOf)) return hours;
+        String k = System.identityHashCode(Look.own) + "|" + Look.life + "|" + from + "|" + span + "|" + turn + "|" + cx + "|" + cy; if (hours != null && k.equals(hoursOf)) return hours;
         int[] col = new int[25]; float h0 = DayThread.hour(from); for (int i = 0; i < 25; i++) col[i] = DayThread.hue(h0 + i * span / 3600000f / 24);
         Matrix m = new Matrix(); m.setRotate(turn - 90, cx, cy); hours = new SweepGradient(cx, cy, col, null); hours.setLocalMatrix(m); hoursOf = k; return hours;
     }
@@ -38,6 +38,24 @@ final class DayRing {
         r.set(cx - rad, cy - rad, cx + rad, cy + rad); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(width * dp);
         p.setColor(col == 0 ? 0xFFFFFFFF : col); p.setShader(col == 0 ? hours() : null); p.setAlpha(alpha); c.drawArc(r, s0 + turn - 90, s1 - s0, false, p); p.setShader(null); p.setAlpha(255);
     }
+
+    private float[] fine; private int fineTo = -1; private Object fineOf;
+    /** what is over as fine strokes across the ring, dense where much was going on; false: nothing is known of today yet, or another day is shown */
+    boolean grain(Canvas c, Paint p, long now, float sweep) {
+        float[] busy = Look.busy;
+        if (!Look.fine || busy == null || span != 86400000L || Look.busyDay != from) return false;
+        int until = (int) ((now - from) / 60000L);
+        if (until != fineTo || fineOf != busy) {
+            fineTo = until; fineOf = busy;
+            float[][] g = Look.grain(busy, until * 360f / 1440); fine = new float[g.length * 4];
+            for (int i = 0; i < g.length; i++) { double q = Math.toRadians(g[i][0] + turn); float s = (float) Math.sin(q), k = (float) Math.cos(q), l = g[i][1] * 3.6f; fine[4 * i] = s * (-l); fine[4 * i + 1] = -k * (-l); fine[4 * i + 2] = s * l * 0.4f; fine[4 * i + 3] = -k * l * 0.4f; place(i, s, k); }
+        }
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.7f * dp); p.setColor(0xFFFFFFFF); p.setShader(hours()); p.setAlpha(0x8C);
+        for (int i = 0; i < fine.length / 4; i++) { float s = dir[2 * i], k = dir[2 * i + 1]; double a = (Math.toDegrees(Math.atan2(s, k)) - turn + 720) % 360; if (a <= sweep) c.drawLine(cx + rad * s + fine[4 * i] * dp, cy - rad * k + fine[4 * i + 1] * dp, cx + rad * s + fine[4 * i + 2] * dp, cy - rad * k + fine[4 * i + 3] * dp, p); }
+        p.setShader(null); p.setAlpha(255);
+        return true;
+    }
+    private float[] dir = new float[2 * 6 * 96 + 2]; private void place(int i, float s, float k) { dir[2 * i] = s; dir[2 * i + 1] = k; }
 
     /** an event: dim once over, whole before; while it is on, what is gone of it goes out behind the mark at now */
     void event(Canvas c, Paint p, float width, long at, long end, long now, int col, float sweep) {
@@ -56,7 +74,7 @@ final class DayRing {
 
     /** the day at rest: what is over dim, its events thicker, a mark at now */
     void day(Canvas c, Paint p, List<HomeData.Item> events, long now, float sweep) {
-        stretch(c, p, 1.8f, 0x50, 0, from, now, sweep); stretch(c, p, 2, 0xFF, 0, now, from + span, sweep);
+        stretch(c, p, 1.8f, grain(c, p, now, sweep) ? 0x28 : 0x50, 0, from, now, sweep); stretch(c, p, 2, 0xFF, 0, now, from + span, sweep);
         for (HomeData.Item e : events) if (e.kind == HomeData.EVENT && !e.allDay) { long end = Math.max(e.end, e.at + 16 * 60000L); event(c, p, 6, e.at, end, now, e.due ? HomeData.RED : 0, sweep); }
         mark(c, p, now, 9.5f, Metro.TEXT, 2.4f, sweep);
     }

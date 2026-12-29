@@ -169,7 +169,7 @@ final class Flow {
     // ================================================================ mistaken opens
     static String openedKey, openedFrom; static long openedAt;
 
-    static void opened(String key, String from) { openedKey = key; openedFrom = from; openedAt = android.os.SystemClock.uptimeMillis(); }
+    static void opened(String key, String from) { if (HomeSeen.since > 0) Taste.opened((android.os.SystemClock.uptimeMillis() - HomeSeen.since) / 1000.0); openedKey = key; openedFrom = from; openedAt = android.os.SystemClock.uptimeMillis(); }
 
     /** back on the launcher: an app left within 2.5 s was opened by mistake; three times from the same place, a hint */
     static void back(Context c) {
@@ -177,6 +177,7 @@ final class Flow {
         long dt = android.os.SystemClock.uptimeMillis() - openedAt;
         String k = openedKey, from = openedFrom;
         openedKey = null;
+        Taste.settled(c, dt <= 2500);
         if (dt > 2500) return;
         Morph.record(c, "-" + k);                                // counts against it here
         if ("start".equals(from)) Learn.tileNo(c, k, 1);

@@ -222,7 +222,7 @@ final class HomeDial extends HomeView {
     /** the ring at rest and scrubbed: the day, its events, now */
     private void drawDay(Canvas c, long now, float sweep) {
         boolean other = scrubAt >= 0 || zoom; long a = ringFrom(), b = a + ringSpan(); ring.at(cx(), cy(), 68 * dp, dp, a, b - a, turn());
-        if (other) stretch(c, 1.2f, 0xC0, 0, a, b, sweep); else { stretch(c, 1, 0x50, 0, a, now, sweep); stretch(c, 1.2f, 0xFF, 0, now, b, sweep); }
+        if (other) stretch(c, 1.2f, 0xC0, 0, a, b, sweep); else { boolean fine = near() == 0 && day() && ring.grain(c, p, now, sweep); stretch(c, 1, fine ? 0x28 : 0x50, 0, a, now, sweep); stretch(c, 1.2f, 0xFF, 0, now, b, sweep); }
         Ahead.Plays pl = other || !day() || plans.crowded() || shownView != HomeViews.NOW || !Ghosts.on(ms.l) ? null : Forecast.plays();
         if (pl != null) {                                                          // where the plays leave: narrow and bright for a habit, wide and faint when it is open
             float[] g = pl.glow();
@@ -231,11 +231,12 @@ final class HomeDial extends HomeView {
                 if (v >= 0.01f && t >= now && t < b) arcT(c, 73, 1.8f, HomeTimeline.withA(DayThread.ink(DayThread.hour(t)), Math.round(255 * Math.min(1, 2.4f * v))), t, t + 130000L, sweep);
             }
         }
+        HomeData.Item next = LockClean.next(events, now);
         if (day() || plans.crowded()) for (HomeData.Item e : other ? ringEvents() : events) {
             if (e.allDay) continue;
             boolean mine = e.id != 0 && e.id == shiftId && shiftAt > 0;
             long lag = other ? 0 : mine ? shiftAt - e.at : plans.lag(e), end = lag + Math.max(e.end, e.at + 16 * 60000L * ringSpan() / 86400000L);
-            int col = conflictIds.contains(e.id) ? HomeData.RED : 0;
+            int col = conflictIds.contains(e.id) ? HomeData.RED : Look.calm > 0.05f && !other && next != null && e != next && e.end > now ? Look.calm(DayThread.hue(DayThread.hour(e.at)), Look.calm) : 0;
             float g = e.id != 0 && e.id == glowId ? glow : 0;
             if (e == moving) stretch(c, 3.6f, 0x40, col, e.at, end, sweep);
             else if (other) stretch(c, 3.6f, 0xFF, col, e.at, end, sweep);
@@ -344,7 +345,7 @@ final class HomeDial extends HomeView {
         heard = (label.isEmpty() ? "" : label + ". ") + big + ". " + sub;                // what TalkBack reads for the centre
         float wide = 2 * 60 * grown.v * dp, k = Math.min(1, grown.v / BIG);
         tp.setTextAlign(Paint.Align.CENTER);
-        tp.setTypeface(MetroShade.light);
+        tp.setTypeface(Look.clock(ms.l));
         tp.setTextSize(52 * sd * k);
         while (tp.measureText(big) > wide - 16 * dp && tp.getTextSize() > 24 * dp) tp.setTextSize(tp.getTextSize() * 0.94f);
         float cap = tp.getTextSize() * 0.71f, base = cy + cap / 2 - 6 * dp; tp.setColor(busy ? Metro.TEXT : DayThread.ink(DayThread.hour(now))); c.drawText(big, cx, base, tp);

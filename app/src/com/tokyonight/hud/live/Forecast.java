@@ -355,6 +355,7 @@ final class Forecast {
             for (Ahead.Stay s : m.stays) if (!s.place.equals("out")) left.add(s.end);
             synchronized (hazards) { hazards.clear(); for (String k : rows.keySet()) if (rows.get(k).size() >= 4) hazards.put(k, Ahead.hazard(rows.get(k), left, rows.get(k).get(0))); }
             model = m;
+            Look.learn(c, m, now);
             Visit.build(c);
         } catch (IOException e) { Incidents.fail(c, "forecast", e); } catch (RuntimeException e) { Incidents.fail(c, "forecast", e); }
     }
@@ -393,6 +394,7 @@ final class Forecast {
             ArrayList<Long> opened = new ArrayList<Long>();
             for (Open o : m.opens) if (o.at < now - 2 * D) opened.add(o.at);
             for (Open o : O) opened.add(o.at);
+            Look.day(opened, m.events, m.walks, now);
             differs = Differs.gone(done, at, since, now);
             if (differs == null) differs = Differs.pace(opened, now);
             chances = m.next(now, at, p.soon(), n.chain(O.size(), now), leave);
@@ -496,6 +498,7 @@ final class Forecast {
     static int asked(String line) {
         String l = line.trim().toLowerCase(Locale.ROOT).replaceAll("[?.!]+$", "");
         if (l.matches("how (?:does|will) my day (?:go|go on|look from here)|(?:play|simulate) my day|what do you expect(?: today)?|(?:my |the )?day ahead")) return 1;
+        if (Taste.asked(line)) return 7;
         if (Pause.asked(line)) return 5;
         if (Reckon.parse(line) != null) return 4;
         if (l.matches("(?:what|which) (?:sort of )?(?:life|week) is (?:it|this)")) return 6;
@@ -505,6 +508,7 @@ final class Forecast {
 
     static void run(final Context c, final String line, Extra.Out o) {
         final int k = asked(line);
+        if (k == 7) { o.text(Taste.say(c, line)); return; }
         if (k == 5) { o.text(Pause.say(c)); return; }
         Trace.later(c, o, new Trace.Work() { public String run() {
             if (!Adapt.on(c)) return "\"Views follow the situation\" is off in the settings, so nothing is learnt.";

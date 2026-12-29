@@ -16,7 +16,7 @@ import java.util.Map;
 final class Backup {
     static final String[] SKIP_EXACT = {"city", "cityQuery", "lat", "lon", "liveloc", "obsLat", "obsLon", "swUpd", "kp", "bz", "swV", "xr", "xrMax",
             "xrMaxAt", "scR", "scS", "scG", "kpSeries", "kpFc", "kpFcAt", "cloudT", "cloudV", "cmdTap", "vPage", "uiTab", "uiTabV", "lastUnlock", "unlCount", "unlDay", "wgId", "wgLabel", "wgLabelPending"};
-    static final String[] SKIP_PREFIX = {"pl_", "plL_", "plDay_", "plNow", "plNamed", "plLog", "plW", "plAcc_", "pfWas", "wk", "cmStop", "cmLeftAt", "ltList", "askQs", "askQlast", "awQs", "bgTexts", "slList", "trPast", "nfLog", "igLog", "rtMade", "dg_", "asked_", "alLast", "steps", "lc_", "lf_", "lt_", "oqDone", "oqRest", "oqNo", "fcChoice", "gsDay", "fsDay_", "psDay", "psN", "psWait", "hmStale", "rsLog"};
+    static final String[] SKIP_PREFIX = {"pl_", "plL_", "plDay_", "plNow", "plNamed", "plLog", "plW", "plAcc_", "pfWas", "wk", "cmStop", "cmLeftAt", "ltList", "askQs", "askQlast", "awQs", "bgTexts", "slList", "trPast", "nfLog", "igLog", "rtMade", "dg_", "asked_", "alLast", "steps", "lc_", "lf_", "lt_", "oqDone", "oqRest", "oqNo", "fcChoice", "gsDay", "fsDay_", "psDay", "psN", "psWait", "hmStale", "rsLog", "tsLog", "tsDay", "tsWon", "lkLen"};
 
     static final String[] LEARNT = {"lnAB", "lnAcc", "lnBat", "lnBed", "lnWake", "lnSleepN", "lnOffAt", "lnDrain", "lnLeft", "lnTrip_", "lnNo_", "lnNx_", "lnTapX",
             "lnQ_", "mfUse", "mfLast", "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lfDwell_", "lfVisits_", "lfLast_", "lfRhythm_", "lfPlaces", "lfTrips",

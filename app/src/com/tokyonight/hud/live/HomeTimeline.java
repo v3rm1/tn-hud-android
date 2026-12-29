@@ -137,7 +137,7 @@ final class HomeTimeline extends HomeView {
     /** positions of every card and the NOW line; the height they need */
     float layout() {
         int dn = Prefs.of(ms.l).getInt("hmDensity", 1);
-        dens = dn == 0 ? 0.6f : dn == 2 ? 1.5f : 1f;               // the density setting: the space between cards
+        dens = dn == 0 ? 0.6f : dn == 2 ? 1.5f : Taste.space(ms.l);               // the density setting: the space between cards
         return plain.layout();
     }
 
@@ -182,6 +182,7 @@ final class HomeTimeline extends HomeView {
             if (view == HomeViews.NOW || view == HomeViews.WORLD) L = Density.shape(ms.l, L);
         }
         sd = ms.sd * (shaped() ? Density.scale() : 1);
+        if (dayOff == 0 && about == null) { int things = 0; long n = System.currentTimeMillis(); for (HomeData.Item it : L) if (!it.done && !it.allDay && !TimelinePlain.over(it, n) && !HomeData.slim(it.kind) && it.kind != HomeData.GUESS) things++; Look.calm = Look.calms ? Look.load(things) : 0; }
         L = plain.items(L);
         long now = System.currentTimeMillis();
         seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;

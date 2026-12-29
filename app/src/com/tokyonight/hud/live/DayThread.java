@@ -37,7 +37,12 @@ final class DayThread {
 
     /** an hour's colour (0..24) */
     static int hue(float h) {
-        h = ((h % 24) + 24) % 24; int i = 0; while (i < HOUR.length - 2 && h >= HOUR[i + 1]) i++; float q = (h - HOUR[i]) / (HOUR[i + 1] - HOUR[i]); int a = COL[i], b = COL[i + 1], c = 0xFF000000;
+        h = ((h % 24) + 24) % 24; int[] own = Look.own; int life = Look.life;
+        int c = own == null ? usual(h) : Look.at(own, h);
+        return life == 0 ? c : SkyTint.blend(c, Look.LIFE[life], 0.2f);
+    }
+    private static int usual(float h) {
+        int i = 0; while (i < HOUR.length - 2 && h >= HOUR[i + 1]) i++; float q = (h - HOUR[i]) / (HOUR[i + 1] - HOUR[i]); int a = COL[i], b = COL[i + 1], c = 0xFF000000;
         for (int s = 0; s <= 16; s += 8) c |= Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * q) << s; return c;
     }
 
@@ -64,7 +69,7 @@ final class DayThread {
 
     // its light moves as a string would (off: how bright, v: how that changes): what is lit in one place runs along it to both ends and comes back
     /** how near something is, 0 (a free day) to 1 (it is due) */
-    float tight = 0.42f;
+    float tight = 0.42f; static volatile float shine = 1;
     /** how fast light runs along it, the nearer the faster; and how deep it breathes, the freer the deeper, 0..1 (pure) */
     static float pullOf(float tight) { return 1200 + 7800 * tight * tight; }
     static float breath(float tight) { return 0.08f + 0.5f * (float) Math.pow(1 - tight, 1.5); }
@@ -155,7 +160,8 @@ final class DayThread {
     float alive(long now) { return rest ? 0 : woke < 0 ? 1 : Math.max(0, Math.min(1, 1 - (now - woke - LIVES) / 3000f)); }
 
     /** where the light is on its way, 0..1, or -1 between two rounds: every nine seconds round the ring and on down the thread, every four and a half when something is due (pure) */
-    static float glow(long t, boolean near, boolean ring) { float s = t % (near ? 4500 : 9000) / 1000f, u = ring ? s / 1.6f : (s - 1.5f) / 2.2f; return u >= 0 && u <= 1 ? u : -1; }
+    static volatile float pace = 1;                                // how often, by the time of day (Look.pace)
+    static float glow(long t, boolean near, boolean ring) { if (pace != 1) t = (long) (t * (double) pace); float s = t % (near ? 4500 : 9000) / 1000f, u = ring ? s / 1.6f : (s - 1.5f) / 2.2f; return u >= 0 && u <= 1 ? u : -1; }
 
     /** how far it sways at a height u (0..1) at a time, -1..1, still at both ends (pure) */
     static float sway(float u, long t) {
@@ -178,7 +184,7 @@ final class DayThread {
         near = false;
         for (float[] k : m.at) near |= k[2] > 0.97f;
         if (woke < 0) woke = now;
-        float live = fx ? alive(now) : 0, light = live > 0 ? glow(now, near, false) : -1, ly = y0 + (y1 - y0) * light, la = 190 * live * (float) Math.sin(Math.PI * Math.max(0, light));
+        float live = fx ? alive(now) : 0, light = live > 0 ? glow(now, near, false) : -1, ly = y0 + (y1 - y0) * light, la = Math.min(255, 190 * shine) * live * (float) Math.sin(Math.PI * Math.max(0, light));
         at0 = x; float pull = pullOf(tight), wear = holdY >= 0 ? 22 : 1.4f + 5 * tight, deep = breath(tight); ArrayList<Runnable> done = new ArrayList<Runnable>();
         for (int k = lights.size() - 1; k >= 0; k--) { Light l = lights.get(k); if (l.at < 0) l.at = now; if (!fx || now - l.at >= l.dur) { lights.remove(k); if (l.then != null) done.add(l.then); } }
         if (fx) for (int s = 0; s < 4; s++) {                                      // as on a string held at both ends

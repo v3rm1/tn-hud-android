@@ -676,6 +676,7 @@ OverThread.open(this);
                 Ask.screenOff();
                 Carry.sync();
                 layersOffUntil = 0;
+                Look.looked(ShadeService.this, presentAt, System.currentTimeMillis());
                 Reason.ended(ShadeService.this, presentAt);
                 Visit.ended(presentAt, System.currentTimeMillis());
                 presentAt = 0;
