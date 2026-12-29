@@ -46,7 +46,7 @@ final class Brain {
 
     static String places(Context c) {
         StringBuilder b = new StringBuilder("home, work");
-        for (Spots.Spot s : Spots.all(c)) if (s.name != null) b.append(", ").append(s.name);
+        for (String s : Spots.places(c)) if (!s.equals("home") && !s.equals("work")) b.append(", ").append(s);
         return b.toString();
     }
 

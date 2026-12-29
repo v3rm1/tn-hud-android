@@ -372,7 +372,7 @@ final class Rag {
             rows(out, "people", Bonds.reminders(c), 1, 80);
         } });
         SOURCES.add(new S("places", "saved places", 3600000L) { public void docs(Context c, ArrayList<RagIndex.Doc> out) {
-            for (Spots.Spot s : Spots.all(c)) out.add(new RagIndex.Doc("places", "s" + out.size(), s.name, "a place you saved" + (s.ssid == null || s.ssid.isEmpty() ? "" : ", Wi-Fi " + s.ssid), 0));
+            for (Spots.Spot s : Spots.all(c)) if (!s.name.equals(Trust.ONLY)) out.add(new RagIndex.Doc("places", "s" + out.size(), s.name, "a place you saved" + (s.ssid == null || s.ssid.isEmpty() ? "" : ", Wi-Fi " + s.ssid), 0));
         } });
         SOURCES.add(new S("music", "music library", 3600000L) {
             public boolean can(Context c) { return MusicLib.can(c); }

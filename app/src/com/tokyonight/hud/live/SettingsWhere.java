@@ -110,6 +110,7 @@ final class SettingsWhere {
             LinearLayout sr = new LinearLayout(wall); sr.setPadding(wall.px(16), 0, wall.px(16), wall.px(8));
             sr.addView(wall.button("A place here\u2026", 2, new View.OnClickListener() { public void onClick(View v) { placeHere(spotFill[0]); } }));
             plc.addView(sr);
+            trusted(plc);
             plc.addView(wall.switchItem("Notice arrivals at once", "Android watches a 200 m circle round each place and wakes TN-HUD when you cross it, so a place's profile and the carry check don't wait for you to open the phone. State: " + Fences.state(wall) + ".", "gfOn", true, new Runnable() { public void run() {
                 Fences.arm(wall);
                 if (wall.sp.getBoolean("gfOn", true) && wall.checkSelfPermission("android.permission.ACCESS_BACKGROUND_LOCATION") != 0) {
@@ -177,6 +178,57 @@ final class SettingsWhere {
 
     /** several related switches as one row: "4 of 6 on"; tap for the list (the shared pop-up) */
     /** name the place you're at (its fix, and its Wi-Fi when on one) */
+    /** more Wi-Fis and addresses, for home, work and the others, or only trusted (Trust) */
+    private void trusted(LinearLayout plc) {
+        plc.addView(wall.text("More Wi-Fis and addresses: a second home, the office's other network. Each counts as a place, or is only trusted: then Wi-Fi without a VPN is no issue there. A Wi-Fi is known by its name only, so an open one is better left out. Tap one to take it away.", 13, wall.onSurfaceVar, false));
+        final LinearLayout box = new LinearLayout(wall); box.setOrientation(LinearLayout.VERTICAL); plc.addView(box);
+        final Runnable[] fill = new Runnable[1];
+        fill[0] = new Runnable() { public void run() {
+            box.removeAllViews();
+            for (final Spots.Spot s : Trust.all(wall)) {
+                TextView t = wall.text(Trust.say(s), 14, wall.onSurface, false);
+                t.setPadding(wall.px(16), wall.px(10), wall.px(16), wall.px(10));
+                t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                    wall.glass().message("Take it away?", Trust.say(s), new String[]{"Cancel", "Take away"}, new Glass.Pick() { public void on(int w) { if (w == 1) { Trust.remove(wall, s); fill[0].run(); } } }).show();
+                } });
+                box.addView(t);
+            }
+        } };
+        fill[0].run();
+        LinearLayout r = new LinearLayout(wall); r.setPadding(wall.px(16), 0, wall.px(16), wall.px(8));
+        r.addView(wall.button("This Wi-Fi", 2, new View.OnClickListener() { public void onClick(View v) {
+            String s = Devices.ssid(wall);
+            if (s == null) { Metro.toast(wall, Priv.ready() ? "Not on Wi-Fi" : "Android hides this Wi-Fi's name: start Shizuku, or type it"); return; }
+            countsAs(s, null, fill[0]);
+        } }));
+        r.addView(wall.button("A Wi-Fi\u2026", 2, new View.OnClickListener() { public void onClick(View v) {
+            PageView.ask(wall, "Wi-Fi", "its name, exactly", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String s) { if (!s.trim().isEmpty()) countsAs(s.trim(), null, fill[0]); } });
+        } }));
+        r.addView(wall.button("An address\u2026", 2, new View.OnClickListener() { public void onClick(View v) {
+            PageView.ask(wall, "Address", "street, town", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(final String s) {
+                if (s.trim().isEmpty()) return;
+                Bg.thread(new Runnable() { public void run() {
+                    final double[] at = Trust.find(wall, s.trim());
+                    wall.runOnUiThread(new Runnable() { public void run() { if (at == null) Metro.toast(wall, "Address not found"); else countsAs(null, at, fill[0]); } });
+                } }).start();
+            } });
+        } }));
+        plc.addView(r);
+    }
+
+    private void countsAs(final String ssid, final double[] at, final Runnable after) {
+        final ArrayList<String> as = Spots.places(wall);
+        if (at == null) as.add(Trust.ONLY);
+        String[] say = new String[as.size() + 1];
+        for (int i = 0; i < as.size(); i++) say[i] = as.get(i).equals(Trust.ONLY) ? "nothing, only trusted" : as.get(i);
+        say[as.size()] = "a new place\u2026";
+        wall.glass().list((ssid == null ? "The address" : ssid) + " counts as", say, -1, new Glass.Pick() { public void on(int w) {
+            if (w < as.size()) { put(as.get(w), ssid, at, after); return; }
+            PageView.ask(wall, "A new place", "cabin, mum's\u2026", "", android.text.InputType.TYPE_CLASS_TEXT, new PageView.Got() { public void on(String s) { if (!Spots.clean(s).isEmpty()) put(s, ssid, at, after); } });
+        } }).show();
+    }
+    private void put(String as, String ssid, double[] at, Runnable after) { Metro.toast(wall, Trust.add(wall, as, ssid, at == null ? Double.NaN : at[0], at == null ? Double.NaN : at[1])); after.run(); }
+
     void placeHere(final Runnable after) {
         Glass gl = wall.glass();
         final android.widget.EditText e = gl.field("");

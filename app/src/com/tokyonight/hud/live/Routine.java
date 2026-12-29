@@ -202,7 +202,7 @@ final class Routine {
     private static double[] where(Context c, String place) throws Trigger.No {
         double[] p = Places.place(c, place);
         if (p != null) return new double[]{p[0], p[1], 150};
-        for (Spots.Spot s : Spots.all(c)) if (s.name.equalsIgnoreCase(place)) return new double[]{s.lat, s.lon, Math.max(150, s.acc)};
+        for (Spots.Spot s : Spots.all(c)) if (s.name.equalsIgnoreCase(place) && !Double.isNaN(s.lat)) return new double[]{s.lat, s.lon, Math.max(150, s.acc)};
         throw new Trigger.No("TN-HUD doesn't know where \u201c" + place + "\u201d is. Places are set in Settings, Paths & places.");
     }
 

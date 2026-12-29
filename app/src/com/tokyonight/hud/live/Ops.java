@@ -35,7 +35,7 @@ final class Ops {
         } catch (Throwable ignored) { }
         String at = null;
         try { at = Places.fix == null ? null : Places.at(c, Places.fix); } catch (Throwable ignored) { }
-        if (d != null && "WIFI".equals(d.net) && !d.vpn && at == null) s.issues.add("OPEN WI-FI WITHOUT VPN");
+        if (d != null && "WIFI".equals(d.net) && !d.vpn && at == null && !Trust.wifi(c, Devices.wifiNow)) s.issues.add("OPEN WI-FI WITHOUT VPN");
         else if (d != null && d.vpn) s.fine.add("VPN ON");
         try {
             String mode = android.provider.Settings.Global.getString(c.getContentResolver(), "private_dns_mode");

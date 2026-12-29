@@ -136,7 +136,7 @@ final class HomeDial extends HomeView {
         refresh(true);
     }
 
-    static final float TALL = 272, BIG = 1.72f, APART = 1.3f;     // its height; how much larger than reckoned (68 dp) the ring is drawn, and with the plans' own rings round it
+    static final float TALL = 244, BIG = 1.52f, APART = 1.3f;     // its height; how much larger than reckoned (68 dp) the ring is drawn, and with the plans' own rings round it
     final Spring grown = new Spring(BIG, 190, 21);
 
     float cx() { return (getWidth() - (getParent() instanceof Threaded ? ((Threaded) getParent()).getPaddingLeft() : 0)) / 2f; }   // the middle of the page, not of what the thread leaves
@@ -310,7 +310,7 @@ final class HomeDial extends HomeView {
         float wide = 2 * 60 * grown.v * dp, k = Math.min(1, grown.v / BIG);
         tp.setTextAlign(Paint.Align.CENTER);
         tp.setTypeface(MetroShade.light);
-        tp.setTextSize(58 * sd * k);
+        tp.setTextSize(52 * sd * k);
         while (tp.measureText(big) > wide - 16 * dp && tp.getTextSize() > 24 * dp) tp.setTextSize(tp.getTextSize() * 0.94f);
         float cap = tp.getTextSize() * 0.71f, base = cy + cap / 2 - 6 * dp; tp.setColor(busy ? Metro.TEXT : DayThread.ink(DayThread.hour(now))); c.drawText(big, cx, base, tp);
         tp.setTypeface(MetroShade.regular);

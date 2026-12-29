@@ -325,7 +325,7 @@ final class MetroStart {
             t.setTypeface(MetroShade.mono(l)); t.setMinHeight(px(44)); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(px(8), 0, i == words.length - 1 ? 0 : px(8), 0);
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 v.performHapticFeedback(1); MetroFx.sound(l, MetroFx.TICK);
-                viewY = scroll.y0; if (HomeViews.of(l) != k) setHomeView(k); else if (term != null) term.choose(!term.termOn);
+                viewY = scroll.y0; if (HomeViews.of(l) != k) { setHomeView(k); Adapt.picked(l, k); } else if (term != null) term.choose(!term.termOn);
             } });
             t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { v.performHapticFeedback(0); l.openPanel(); return true; } });
             row.addView(t);
@@ -460,7 +460,7 @@ final class MetroStart {
     static final String[] TRAY = {"msTrayA", "msTrayB", "msTrayM"};
 
     /** the key of the app in one of them */
-    String tray(int slot) { return sp.getString(TRAY[slot], defaultTray(slot)); }
+    String tray(int slot) { String s = sp.getString(TRAY[slot], null), now = s == null ? Adapt.word(l, slot) : null; return s != null ? s : now != null ? now : defaultTray(slot); }
 
     String defaultTray(int i) {
         HudLauncher.App a = i == 0 ? byPkg("com.tokyonight.hud.live", "com.samsung.android.dialer", "com.google.android.dialer")
@@ -472,10 +472,13 @@ final class MetroStart {
     void pickTray(final int slot) {
         final ArrayList<HudLauncher.App> L = new ArrayList<HudLauncher.App>();
         for (HudLauncher.App a : l.apps) if (!l.hidden(a)) L.add(a);
-        String[] names = new String[L.size()];
-        for (int i = 0; i < names.length; i++) names[i] = L.get(i).label + (L.get(i).work ? " (work)" : "");
+        final int first = slot > 0 ? 1 : 0;                                  // the dialler's place doesn't move
+        String[] names = new String[L.size() + first];
+        if (first > 0) names[0] = "what you use here and now";
+        for (int i = 0; i < L.size(); i++) names[i + first] = L.get(i).label + (L.get(i).work ? " (work)" : "");
         l.glass().list(slot == 0 ? "dialler shortcut" : slot == 1 ? "messages shortcut" : "mail shortcut", names, -1, new Glass.Pick() { public void on(int w) {
-            sp.edit().putString(TRAY[slot], L.get(w).key).apply();
+            if (w < first) { sp.edit().remove(TRAY[slot]).apply(); Adapt.words(l, MetroStart.this); }
+            else sp.edit().putString(TRAY[slot], L.get(w - first).key).apply();
             fillTray();
         } }).show();
     }
@@ -1061,22 +1064,12 @@ final class MetroStart {
         if (now - sectorAt > 8000) { sectorAt = now; autoView(d); }
     }
 
-    /** Views follow the situation (pref homeAuto): FOCUS in a busy calendar block or a focus session, OPS when the phone's
-     *  condition is 2 or worse, WORLD when out (a fix from the last half hour, at no named place), else NOW. Never under
-     *  the finger (a minute after the last touch), and a view picked by hand holds for 30 minutes. */
+    /** the view follows you (pref homeAuto; Adapt says which and why). A view you pick holds for 30 minutes; never under a finger */
     void autoView(HudRenderer.Data d) {
         long t = System.currentTimeMillis();
         if (!sp.getBoolean("homeAuto", true) || t - viewManualAt < 30 * 60000L || SystemClock.uptimeMillis() - touchAt < 60000) return;
-        int want = situView(d);
+        int want = Adapt.view(l, d);
         if (want != HomeViews.of(l)) showView(want);
-    }
-
-    int situView(HudRenderer.Data d) {
-        if (Moments.focusing(l) || FocusTimer.running(l) || Moments.busyNow(l) != null) return HomeViews.FOCUS;
-        if (Condition.of(l, d).level <= 2) return HomeViews.OPS;
-        android.location.Location f = Places.fix;
-        if (f != null && System.currentTimeMillis() - f.getTime() < 30 * 60000L && Places.nowAt == null && Places.at(l, f) == null) return HomeViews.WORLD;
-        return HomeViews.NOW;
     }
 
     void showCondition() {

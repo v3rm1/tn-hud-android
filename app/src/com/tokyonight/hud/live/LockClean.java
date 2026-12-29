@@ -15,7 +15,7 @@ import java.util.Locale;
 final class LockClean {
     private LockClean() { }
 
-    static final float RAD = 98, ROW = 22; private static final long LIVES = 12000; private static DayRing ring; private static Paint P; private static long woke;
+    static final float RAD = 87, ROW = 22; private static final long LIVES = 12000; private static DayRing ring; private static Paint P; private static long woke;
 
     /** what the areas a finger can touch do, gathered while drawing */
     static final class Taps {
@@ -52,10 +52,10 @@ final class LockClean {
         }
         float alive = m.fx() ? Math.max(0, Math.min(1, 1 - (t - woke - LIVES) / 2000f)) : 0;
         if (alive > 0) { float g = DayThread.glow(t, false, true); if (g >= 0) ring.light(c, P, now, g, alive); m.schedule(g >= 0 ? 33 : 150); }
-        m.text(c, m.hm(d, now), mx, my + 13, 50, m.light, DayThread.ink(DayThread.hour(now)), Paint.Align.CENTER, false);
+        m.text(c, m.hm(d, now), mx, my + 12, 45, m.light, DayThread.ink(DayThread.hour(now)), Paint.Align.CENTER, false);
         final HomeData.Item join = MeetingGuard.imminent(day, now); final HomeData.Item next = next(day, now);
         String line = join != null ? "join, quiet" : view == HomeViews.WORLD ? world(d) : next == null ? "nothing next" : (priv ? "busy" : next.title) + (next.at > now ? " in " + Depart.span((next.at - now + 59999L) / 60000L) : " until " + Day.hm(next.end));
-        m.text(c, m.fit(line, 12, m.mono, RAD * 1.6f), mx, my + 38, 12, m.mono, join != null ? HomeData.GREEN : MetroLock.SUB, Paint.Align.CENTER, false);
+        m.text(c, m.fit(line, 12, m.mono, RAD * 1.6f), mx, my + 35, 12, m.mono, join != null ? HomeData.GREEN : MetroLock.SUB, Paint.Align.CENTER, false);
         Runnable op = join != null ? new Runnable() { public void run() { MeetingGuard.joinAndQuiet(cx, join); } } : view == HomeViews.WORLD || next == null ? null : next.open;
         if (op != null) T.add(new RectF(m.u(mx - RAD * 0.75f), m.u(my - RAD * 0.6f), m.u(mx + RAD * 0.75f), m.u(my + RAD * 0.6f)), op, MetroLock.H_OPEN);
         y = my + RAD + 14;

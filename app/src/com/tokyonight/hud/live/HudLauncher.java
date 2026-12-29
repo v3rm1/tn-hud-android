@@ -306,7 +306,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
                 try { startActivity(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
                 catch (Exception ignored) { }
                 break;
-            case Gestures.NEXT_TAB: if (start != null) start.setHomeView((HomeViews.of(this) + 1) % HomeViews.NAMES.length); break;
+            case Gestures.NEXT_TAB: if (start != null) { start.setHomeView((HomeViews.of(this) + 1) % HomeViews.NAMES.length); Adapt.picked(this, HomeViews.of(this)); } break;
             case Gestures.HUD_SETTINGS: openSettings(); break;
             case Gestures.HUD_NOTIFICATIONS: openPanel(); break;
             case Gestures.COMMAND_LINE: new Rofi(this, "").show(); break;

@@ -166,7 +166,7 @@ Servers it talks to, each only while a feature needs it. Positions are rounded: 
 | Civil warnings | warnung.bund.de | Nothing about you; areas are tested on the phone |
 | Aurora, solar wind, satellites | NOAA SWPC, CelesTrak | Nothing about you |
 | Planes overhead | OpenSky Network, adsbdb | A box about 17 km wide around you; a callsign |
-| Departures and trips | Entur, EFA Baden-Württemberg, transport.rest | Position or station, and where an event is |
+| Departures and trips | Entur, EFA Baden-Württemberg, Transitous, transport.rest | Position or station, and where an event is |
 | Isochrones | Transitous | Position |
 | Map, streets, trails, peaks, shops, sights | OpenStreetMap (tiles and Overpass) | The area |
 | Terrain | AWS open elevation tiles | The tiles around you |

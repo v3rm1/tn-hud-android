@@ -208,6 +208,17 @@ final class Places {
         return new double[]{Double.parseDouble(f[0]), Double.parseDouble(f[1])};
     }
 
+    /** the one of them closest to a position: home may be in two countries (Trust); null when none is known */
+    static double[] near(Context c, String which, Location l) {
+        double[] best = place(c, which);
+        if (l == null) return best;
+        for (Spots.Spot s : Spots.all(c)) {
+            if (!s.name.equals(which) || Double.isNaN(s.lat)) continue;
+            if (best == null || metres(l.getLatitude(), l.getLongitude(), s.lat, s.lon) < metres(l.getLatitude(), l.getLongitude(), best[0], best[1])) best = new double[]{s.lat, s.lon};
+        }
+        return best;
+    }
+
     static void set(Context c, String which, Location l) {
         if (l == null) sp(c).edit().remove("pl_" + which).remove("plAcc_" + which).apply();
         else sp(c).edit().putString("pl_" + which, l.getLatitude() + "," + l.getLongitude()).putInt("plAcc_" + which, l.hasAccuracy() ? Math.round(l.getAccuracy()) : -1).apply();

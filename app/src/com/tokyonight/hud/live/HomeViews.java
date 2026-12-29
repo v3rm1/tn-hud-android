@@ -381,11 +381,11 @@ final class HomeViews {
                 }
             }
         }
-        final java.util.HashMap<String, Float> score = new java.util.HashMap<String, Float>();
+        final java.util.HashMap<String, Float> score = new java.util.HashMap<String, Float>(); String[] ctx = Morph.ctx(c, d);
         for (HomeData.Row x : R) {
             Float r; synchronized (ruleC) { r = x.score >= 0 ? Float.valueOf(x.score) : ruleC.get(kindOf(x.key)); }   // a moment carries its own score
             float use = Math.min(1f, sp.getFloat("hmTap_" + x.key, 0) / 10f);
-            score.put(x.key, Math.round(((x.stage ? 10f : 0f) + (x.alert ? 2f : 0f) + (r == null ? 0.2f : r) + 0.3f * use) * 10) / 10f);
+            score.put(x.key, Math.round(((x.stage ? 10f : 0f) + (x.alert ? 2f : 0f) + (r == null ? 0.2f : r) + 0.3f * use + 0.4f * Adapt.row(c, ctx, x.key)) * 10) / 10f);
         }
         ArrayList<HomeData.Row> L = new ArrayList<HomeData.Row>(R);
         // stable
@@ -406,6 +406,7 @@ final class HomeViews {
         else if (r != null && r >= 0.5f) w.add("fits the moment (" + Math.round(r * 100) + " %)");
         float use = sp.getFloat("hmTap_" + x.key, 0);
         if (use >= 1) w.add("opened about " + Math.round(use) + " times lately");
+        if (Adapt.row(c, Morph.ctx(c, d), x.key) >= 0.4f) w.add("you open it here around this time");
         if (w.isEmpty()) w.add(sp.getBoolean("hmRank", true) ? "a standing row, nothing pushes it up" : "a standing row");
         StringBuilder b = new StringBuilder();
         for (String s : w) { if (b.length() > 0) b.append(", "); b.append(s); }
@@ -414,6 +415,7 @@ final class HomeViews {
 
     /** a row opened: counted towards its place (a running count that halves over about two weeks) */
     static void tapped(Context c, String key) {
+        Adapt.opened(c, key);
         android.content.SharedPreferences sp = Prefs.of(c);
         long now = System.currentTimeMillis(), at = sp.getLong("hmTapAt_" + key, now);
         float v = sp.getFloat("hmTap_" + key, 0) * (float) Math.pow(0.5, (now - at) / (14 * 86400000.0)) + 1;

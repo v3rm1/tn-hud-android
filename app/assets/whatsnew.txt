@@ -2048,3 +2048,9 @@ Better: when ntfy.sh doesn't answer through your VPN, "to my pc" says so sooner 
 
 685
 Better: when a routine has one of TN-HUD's actions or opens an app, Ask tells you which to choose in Samsung's editor. Samsung leaves that part empty in a routine that comes from outside.
+
+686
+New: more than one Wi-Fi and address for home and work, and Wi-Fis that are only trusted. Settings, Places, or tell Ask: "trust this wifi", "this wifi is home", "add Main street 5, Krakow as home".
+New: departures in Poland and nearly everywhere in Europe, from open timetables (Transitous). An event with a place is the destination by itself.
+New: the launcher follows you. The view, the order of the rows and two words under the home change with what you do, where you are and what is planned. "Why this view" tells you the reason.
+Changed: the ring on the home and the lock is a little smaller, so another row fits.

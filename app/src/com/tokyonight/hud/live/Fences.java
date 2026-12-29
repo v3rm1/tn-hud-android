@@ -31,7 +31,7 @@ final class Fences {
     static ArrayList<Object[]> places(Context c) {
         ArrayList<Object[]> L = new ArrayList<Object[]>();
         for (String w : new String[]{"home", "work"}) { double[] p = Places.place(c, w); if (p != null) L.add(new Object[]{w, p[0], p[1]}); }
-        for (Spots.Spot s : Spots.all(c)) if (s.lat != 0 || s.lon != 0) L.add(new Object[]{s.name, s.lat, s.lon});
+        for (Spots.Spot s : Spots.all(c)) if (!Double.isNaN(s.lat) && !s.name.equals(Trust.ONLY) && (s.lat != 0 || s.lon != 0)) L.add(new Object[]{s.name, s.lat, s.lon});
         return L;
     }
 

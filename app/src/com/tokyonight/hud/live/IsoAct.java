@@ -88,7 +88,7 @@ public class IsoAct extends Activity {
             if (o != null) { q.setColor(0xFFFFFFFF); c.drawCircle(left + (o[0] + 0.5f) * cs, top + (o[1] + 0.5f) * cs, 4 * dp, q); }
             ArrayList<Object[]> pl = new ArrayList<Object[]>();
             for (String wch : new String[]{"home", "work"}) { double[] p = Places.place(getContext(), wch); if (p != null) pl.add(new Object[]{wch.toUpperCase(Locale.ROOT), p[0], p[1]}); }
-            for (Spots.Spot s0 : Spots.all(getContext())) pl.add(new Object[]{s0.name.toUpperCase(Locale.getDefault()), s0.lat, s0.lon});
+            for (Spots.Spot s0 : Spots.all(getContext())) if (!Double.isNaN(s0.lat)) pl.add(new Object[]{s0.name.toUpperCase(Locale.getDefault()), s0.lat, s0.lon});
             for (Object[] p : pl) {
                 int[] k = Iso.cell(f, (Double) p[1], (Double) p[2]);
                 if (k == null) continue;

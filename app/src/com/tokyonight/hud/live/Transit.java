@@ -8,11 +8,11 @@ import java.util.Locale;
 
 /**
  * Departures from the nearest stop: the stop within 500 m of the phone's last fix and its next departures in real time,
- * for the start screen's departures tile and, within 120 m, the situational lock screen (TRANSIT). Two open journey planners, no keys, chosen by
+ * for the start screen's departures tile and, within 120 m, the situational lock screen (TRANSIT). Three open journey planners, no keys, chosen by
  * where the phone is:
  *   Norway   Entur (all public transport in Norway; the API asks for a client name), one GraphQL query
  *   Germany  EFA of NVBW / bwegt (Baden-Württemberg and its neighbours), a stop query by coordinate, then its departures
- *   elsewhere nothing is asked, and the departure board doesn't appear
+ *   elsewhere Transitous (Motis), which knows Poland and most of Europe; also where the other two have no stop near
  * Asked at most once a minute while the lock screen shows it, a few KB each time.
  */
 final class Transit {
@@ -43,13 +43,14 @@ final class Transit {
         return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    /** which planner covers this fix: Entur in Norway, NVBW's EFA in Germany (best in Baden-Württemberg), none elsewhere */
-    static final int NONE = 0, ENTUR = 1, EFA_BW = 2;
+    /** which planner covers this fix: Entur in Norway, NVBW's EFA in Germany (best in Baden-Württemberg), Transitous elsewhere */
+    static final int NONE = 0, ENTUR = 1, EFA_BW = 2, ANY = 3;
 
     static int provider(double lat, double lon) {
+        if (Double.isNaN(lat) || Double.isNaN(lon)) return NONE;
         if (lat > 57.8 && lat < 71.4 && lon > 4.4 && lon < 31.3 && !(lat < 59.0 && lon > 11.9) && !(lat < 61.5 && lon > 12.6)) return ENTUR;   // mainland Norway, not Sweden
         if (lat > 47.2 && lat < 55.1 && lon > 5.8 && lon < 15.1) return EFA_BW;   // Germany (EFA answers everywhere, but its stops are BW's and around)
-        return NONE;
+        return ANY;
     }
 
     static void fetch(final double lat, final double lon) {
@@ -58,11 +59,12 @@ final class Transit {
         if (pv == NONE) { atLat = lat; atLon = lon; fetchedAt = triedAt; stop = null; deps = new ArrayList<Dep>(); return; }
         busy = true;
         if (pv == EFA_BW) { fetchEfa(lat, lon); return; }
+        if (pv == ANY) { Bg.thread(new Runnable() { public void run() { fetchAny(lat, lon); } }).start(); return; }
         Bg.thread(new Runnable() { public void run() {
             try {
                 Object[] r = entur(lat, lon);
                 atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
-                if (r == null) { stop = null; deps = new ArrayList<Dep>(); return; }
+                if (r == null) { fetchAny(lat, lon); return; }
                 @SuppressWarnings("unchecked") ArrayList<Dep> L = (ArrayList<Dep>) r[2];
                 L = catchable(toward(ENTUR, (String) r[3], L), (Double) r[1]);
                 stop = (String) r[0]; stopM = (Double) r[1]; deps = L;
@@ -73,6 +75,25 @@ final class Transit {
             } finally { busy = false; }
         } }).start();
     }
+
+    /** the same from Transitous, anywhere (Motis); on a worker thread */
+    static void fetchAny(double lat, double lon) {
+        try {
+            Object[] r = Motis.board(lat, lon, 500);
+            atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
+            if (r == null) { stop = null; deps = new ArrayList<Dep>(); return; }
+            @SuppressWarnings("unchecked") ArrayList<Dep> L = (ArrayList<Dep>) r[2];
+            L = catchable(toward(ANY, (String) r[3], L), (Double) r[1]);
+            stop = (String) r[0]; stopM = (Double) r[1]; deps = L;
+            Commute.atStop(Devices.app, stop, stopM, lat, lon);
+            MetroLock.kickNow();
+        } catch (java.io.IOException offline) { return;          // the stop shown before stays
+        } catch (Throwable t) { Incidents.fail(Devices.app, "departures", t);
+        } finally { busy = false; }
+    }
+
+    /** a stop's board by whoever knows the place: {name, metres, departures, id}, or null. Blocking */
+    static Object[] board(double lat, double lon) throws Exception { Object[] r = provider(lat, lon) == ENTUR ? entur(lat, lon) : null; return r != null ? r : Motis.board(lat, lon, 500); }
 
     /** Entur's nearest stop (500 m) to a point, rounded to ~100 m: {name, metres, departures}, or null when none */
     static Object[] entur(double lat, double lon) throws Exception { return entur(lat, lon, 500); }
@@ -140,7 +161,7 @@ final class Transit {
                 }
                 atLat = lat; atLon = lon; fetchedAt = System.currentTimeMillis();
                 JSONObject near = efaStop;
-                if (near == null || near.optDouble("distance", 9999) > 500) { stop = null; deps = new ArrayList<Dep>(); return; }
+                if (near == null || near.optDouble("distance", 9999) > 500) { fetchAny(lat, lon); return; }
                 JSONObject b = getJson(EFA + "&type_dm=stop&limit=6&name_dm=" + java.net.URLEncoder.encode(near.optString("id"), "UTF-8"));
                 JSONArray ev = b.optJSONArray("stopEvents");
                 ArrayList<Dep> L = new ArrayList<Dep>();
@@ -161,6 +182,7 @@ final class Transit {
                 java.util.Collections.sort(L, new java.util.Comparator<Dep>() { public int compare(Dep x, Dep y) { return Long.compare(x.at, y.at); } });
                 L = catchable(toward(EFA_BW, near.optString("id"), L), near.optDouble("distance"));
                 stop = near.optString("name"); stopM = near.optDouble("distance"); deps = L;
+                Commute.atStop(Devices.app, stop, stopM, lat, lon);
                 MetroLock.kickNow();
             } catch (java.io.IOException offline) { return;      // the stop shown before stays
             } catch (Throwable t) { Incidents.fail(Devices.app, "departures", t);

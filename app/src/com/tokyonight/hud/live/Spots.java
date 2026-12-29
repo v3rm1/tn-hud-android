@@ -63,7 +63,7 @@ final class Spots {
         String n = clean(name);
         if (n.isEmpty() || "home".equals(n) || "work".equals(n)) return;
         ArrayList<Spot> L = all(c);
-        for (int i = L.size() - 1; i >= 0; i--) if (L.get(i).name.equals(n)) L.remove(i);
+        for (int i = L.size() - 1; i >= 0; i--) if (L.get(i).name.equals(n) && !Double.isNaN(L.get(i).lat)) L.remove(i);        // moved; its further Wi-Fis stay (Trust)
         Spot s = new Spot(); s.name = n; s.lat = l.getLatitude(); s.lon = l.getLongitude(); s.acc = l.hasAccuracy() ? Math.round(l.getAccuracy()) : -1; s.ssid = ssid;
         L.add(s); save(c, L);
     }
@@ -80,17 +80,17 @@ final class Spots {
     /** the named place you're at (its Wi-Fi, else near it), or null */
     static String at(Context c, Location l, String ssid) {
         ArrayList<Spot> L = all(c);
-        if (ssid != null) for (Spot s : L) if (ssid.equals(s.ssid)) return s.name;
+        if (ssid != null) for (Spot s : L) if (ssid.equals(s.ssid) && !s.name.equals(Trust.ONLY)) return s.name;
         if (l == null) return null;
         double r = l.hasAccuracy() ? Math.max(150, Math.min(400, l.getAccuracy() * 1.5)) : 150;
-        for (Spot s : L) if (Places.metres(l.getLatitude(), l.getLongitude(), s.lat, s.lon) < r) return s.name;
+        for (Spot s : L) if (!Double.isNaN(s.lat) && !s.name.equals(Trust.ONLY) && Places.metres(l.getLatitude(), l.getLongitude(), s.lat, s.lon) < r) return s.name;
         return null;
     }
 
     /** every place a profile can belong to */
     static ArrayList<String> places(Context c) {
         ArrayList<String> out = new ArrayList<String>(); out.add("home"); out.add("work");
-        for (Spot s : all(c)) out.add(s.name);
+        for (Spot s : all(c)) if (!out.contains(s.name) && !s.name.equals(Trust.ONLY)) out.add(s.name);
         return out;
     }
 

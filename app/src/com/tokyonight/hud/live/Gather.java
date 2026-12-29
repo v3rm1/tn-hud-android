@@ -218,7 +218,7 @@ final class Gather {
             if (i.own.size() > 0) R.add(i);
             break;
         }
-        final double[] home = e.kind == HomeData.EVENT && EventSheet.isPhysicalLoc(e.loc) ? Places.place(c, "home") : null;
+        final double[] home = e.kind == HomeData.EVENT && EventSheet.isPhysicalLoc(e.loc) ? Places.near(c, "home", Places.fix) : null;
         if (home != null) {
             HomeData.Item i = row(Day.hm(e.end > e.at ? e.end : e.at), e.end, "home again", "", 0);
             i.own.add("by tram or bus", OverThread.go(c, new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + home[0] + "," + home[1]))));

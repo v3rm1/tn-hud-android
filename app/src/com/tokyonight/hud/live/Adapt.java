@@ -1,0 +1,169 @@
+package com.tokyonight.hud.live;
+
+import android.content.Context;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
+/**
+ * The launcher follows what you do, where you are and what is planned. Three things move, and each can say why:
+ *
+ *   the view    of the home and the lock: focus or a busy event first, then trouble with the phone, then a plan with a place to go to in
+ *               the next hour and a quarter (WORLD: the way there), then the view you usually pick yourself at this place and time of day
+ *               (four picks or more, six in ten of them), then WORLD while you are out, else NOW
+ *   the rows    of a view: those you open here and at this time come up (HomeViews.rank)
+ *   the words   under the home that you have not set yourself: the messages' and the mail's place go to what you open most in this
+ *               context, once a dozen launches in it are known; the feeds never get one. One you choose stays
+ *
+ * Nothing moves under the finger: a view you pick holds for half an hour and is learnt from, a touch holds everything for a minute, and
+ * the words change only while the home is not in front. Places are Places' and Trust's, the context is Morph's. Pref homeAuto. Ask "why
+ * this view", or "forget what the launcher learnt". decide is pure (AdaptTest).
+ */
+final class Adapt {
+    private Adapt() { }
+    static final int SOON = 75, PICKS = 4; private static final float SHARE = 0.6f;
+
+    static final class Now { boolean focus, trouble, out; String busy, plan, place; int planMin = -1; float[] picks = new float[4]; }
+    static final class Pick { int view; String why; Pick(int view, String why) { this.view = view; this.why = why; } }
+
+    // ---------------------------------------------------------------- pure
+
+    static Pick decide(Now n) {
+        if (n.focus) return new Pick(HomeViews.FOCUS, "you are focusing");
+        if (n.busy != null) return new Pick(HomeViews.FOCUS, n.busy + " is on");
+        if (n.trouble) return new Pick(HomeViews.OPS, "something on the phone needs a look");
+        if (n.plan != null && n.planMin >= 0 && n.planMin <= SOON) return new Pick(HomeViews.WORLD, n.plan + (n.planMin == 0 ? " begins now" : " in " + Depart.span(n.planMin)) + ", and it is elsewhere");
+        int best = learnt(n.picks);
+        if (best >= 0) return new Pick(best, "you usually pick " + HomeViews.NAMES[best].toLowerCase(Locale.ROOT) + (n.place != null ? " at " + n.place : n.out ? " when you are out," : "") + " around this time");
+        if (n.out) return new Pick(HomeViews.WORLD, "you are out");
+        return new Pick(HomeViews.NOW, "nothing else asks for the screen");
+    }
+
+    /** the view picked by hand often enough and mostly, or -1 */
+    static int learnt(float[] picks) {
+        float all = 0; int best = 0;
+        for (int i = 0; i < picks.length; i++) { all += picks[i]; if (picks[i] > picks[best]) best = i; }
+        return picks[best] >= PICKS - 0.5f && picks[best] >= SHARE * all ? best : -1;
+    }
+
+    static boolean asked(String line) { return line.trim().toLowerCase(Locale.ROOT).matches("why (?:this|that) (?:view|home|screen)\\??|why (?:is|does) (?:the |my )?(?:home|launcher) (?:like this|showing this|look like this)\\??|what has the launcher learnt\\??|forget what the launcher learnt"); }
+
+    // ---------------------------------------------------------------- on the phone
+
+    static boolean on(Context c) { return Prefs.of(c).getBoolean("homeAuto", true); }
+
+    /** the place, the part of the day and the sort of day, without the headphones */
+    private static String key(Context c) { return "V" + Morph.ctx(c, HudBus.data)[1]; }
+
+    static Now read(Context c, HudRenderer.Data d) {
+        Now n = new Now(); long now = System.currentTimeMillis(); android.location.Location f = Places.fix; boolean fresh = f != null && now - f.getTime() < 30 * 60000L;
+        n.focus = Moments.focusing(c) || FocusTimer.running(c);
+        n.busy = Moments.busyNow(c) == null ? null : "an event";
+        n.trouble = Condition.of(c, d).level <= 2;
+        n.place = Places.nowAt != null ? Places.nowAt : fresh ? Places.at(c, f) : null;
+        n.out = fresh && n.place == null;
+        HomeData.Item e = next(c, now);
+        if (e != null) { n.plan = e.title; n.planMin = (int) ((e.at - now + 59999L) / 60000L); }
+        Morph.load(Prefs.of(c));
+        String k = key(c);
+        for (int i = 0; i < 4; i++) n.picks[i] = Morph.count(k, "v" + i);
+        return n;
+    }
+
+    /** the next timed event today with a place you are not at; an address the phone can't place counts as elsewhere */
+    static HomeData.Item next(Context c, long now) {
+        for (HomeData.Item e : HomeData.events(c)) {
+            if (e.allDay || e.at < now || !EventSheet.isPhysicalLoc(e.loc) || !Moments.placeLike(e.loc)) continue;
+            double[] p = Moments.geocode(c, e.loc); android.location.Location f = Places.fix;
+            if (p != null && f != null && Places.metres(p[0], p[1], f.getLatitude(), f.getLongitude()) < 250) continue;
+            return e;
+        }
+        return null;
+    }
+
+    static int view(Context c, HudRenderer.Data d) { return decide(read(c, d)).view; }
+
+    /** a view picked with a finger: counted for this place and time */
+    static void picked(Context c, int view) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        Morph.load(p);
+        synchronized (Morph.class) { Morph.bump(key(c), "v" + view, Morph.today()); }
+        Morph.save(p);
+    }
+
+    /** a row opened: counted for the place and time it was opened in */
+    static void opened(Context c, String row) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        Morph.load(p);
+        String[] x = Morph.ctx(c, HudBus.data);
+        synchronized (Morph.class) { for (int i = 1; i < 3; i++) Morph.bump("T" + x[i], row, Morph.today()); }
+        Morph.save(p);
+    }
+
+    /** 0 to 1: how much a row is opened here and now, of all rows opened here and now */
+    static float row(Context c, String[] ctx, String row) {
+        if (!on(c)) return 0;
+        Morph.load(Prefs.of(c));
+        float s = 0;
+        for (int i = 1; i < 3; i++) { float all = Morph.total("T" + ctx[i]); if (all >= 3) s = Math.max(s, Morph.count("T" + ctx[i], row) / all); }
+        return Math.min(1, s * 2);
+    }
+
+    // ---- the words under the home
+    private static final String[] word = new String[3];
+
+    /** the app for a place under the home nobody chose, or null: the usual one then */
+    static String word(Context c, int slot) { return on(c) && slot > 0 ? word[slot] : null; }
+
+    /** works out the words again; only while the home is not in front, so none moves under the finger */
+    static void words(HudLauncher l, MetroStart ms) {
+        java.util.Arrays.fill(word, null);
+        if (!on(l)) return;
+        Morph.load(Prefs.of(l));
+        Morph.totals.clear();
+        String[] x = Morph.ctx(l, HudBus.data);
+        if (Morph.total(x[1]) < 12) return;                                     // too little is known of this place and time
+        ArrayList<String> keys = new ArrayList<String>(), taken = new ArrayList<String>();
+        for (int i = 0; i < 3; i++) if (i == 0 || Prefs.of(l).contains(MetroStart.TRAY[i])) taken.add(ms.tray(i));
+        for (HudLauncher.App a : l.apps) { String p = a.cn.getPackageName(); if (!l.hidden(a) && !p.startsWith("com.tokyonight.hud") && !AppCap.isDefaultDoomscroll(p) && !taken.contains(a.key)) keys.add(a.key); }
+        ArrayList<String> best = Learn.predict(l, keys, 2);
+        for (int i = 1; i < 3; i++) {                                           // one that stays among the two keeps its place
+            String usual = ms.defaultTray(i);
+            if (!Prefs.of(l).contains(MetroStart.TRAY[i]) && best.remove(usual)) word[i] = usual;
+        }
+        for (int i = 1; i < 3; i++) if (!Prefs.of(l).contains(MetroStart.TRAY[i]) && word[i] == null && !best.isEmpty()) word[i] = best.remove(0);
+    }
+
+    /** each minute: the view follows also while the screen is off or the lock shows, so it is right at the next look */
+    static void tick(final Context c) {
+        final MetroStart ms = MetroStart.self;
+        if (ms == null || !on(c)) return;
+        ms.view.post(new Runnable() { public void run() {
+            if (ms.l.hasWindowFocus()) return;                                  // in front it looks after itself (MetroStart.hud)
+            ms.autoView(HudBus.data);
+            words(ms.l, ms);
+            ms.fillTray();
+        } });
+    }
+
+    static void run(final Context c, String line, Extra.Out o) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        if (line.trim().toLowerCase(Locale.ROOT).startsWith("forget")) {
+            Morph.load(p);
+            synchronized (Morph.class) { for (java.util.Iterator<String> i = Morph.use.keySet().iterator(); i.hasNext(); ) { String k = i.next(); if (k.startsWith("V") || k.startsWith("T")) i.remove(); } Morph.totals.clear(); }
+            Morph.save(p);
+            o.text("Forgotten: the views and rows you pick, by place and time. The apps you open are still known to the app list.");
+            return;
+        }
+        final Now n = read(c, HudBus.data); Pick k = decide(n); int shown = HomeViews.of(c); MetroStart ms = MetroStart.self;
+        StringBuilder b = new StringBuilder();
+        if (!on(c)) b.append("The launcher doesn't follow you: \"Views follow the situation\" is off in the settings.\n");
+        b.append("Shown: ").append(HomeViews.NAMES[shown].toLowerCase(Locale.ROOT)).append(". It would choose ").append(HomeViews.NAMES[k.view].toLowerCase(Locale.ROOT)).append(": ").append(k.why).append('.');
+        if (shown != k.view && ms != null && System.currentTimeMillis() - ms.viewManualAt < 30 * 60000L) b.append(" You picked this one; it holds for half an hour.");
+        b.append("\nPlace: ").append(n.place == null ? n.out ? "out" : "not known" : n.place).append('.');
+        if (n.plan != null) b.append("\nNext with a place: ").append(n.plan).append(" in ").append(Depart.span(n.planMin)).append('.');
+        float all = 0; for (float v : n.picks) all += v;
+        b.append("\nPicked by hand here around this time: ").append(Math.round(all)).append(all < PICKS ? ", four are needed to learn from." : ".");
+        o.text(b.toString());
+    }
+}

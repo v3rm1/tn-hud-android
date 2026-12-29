@@ -127,8 +127,7 @@ final class Situ {
     static boolean atHome() {
         android.content.Context c = Devices.app;
         if (c == null) return false;
-        String h = Devices.home(c), w = Devices.wifiNow;
-        return h != null && h.equals(w);
+        return Trust.on(c, "home", Devices.wifiNow);
     }
 
     /** Bluetooth earbuds or headphones connected, or a wired headset */

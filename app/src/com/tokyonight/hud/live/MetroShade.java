@@ -1039,7 +1039,7 @@ final class MetroShade {
             LinearLayout row = new LinearLayout(c);
             ArrayList<String> places = new ArrayList<String>();
             for (String w : new String[]{"home", "work"}) if (Places.place(c, w) != null || Places.wifiOf(c, w) != null) places.add(w);
-            for (Spots.Spot s0 : Spots.all(c)) if (!places.contains(s0.name)) places.add(s0.name);
+            for (String s0 : Spots.places(c)) if (!places.contains(s0) && !s0.equals("home") && !s0.equals("work")) places.add(s0);
             for (final Object[] tm : Later.times(java.util.Calendar.getInstance())) row.addView(chip(tm[0].toString(), new Runnable() { public void run() {   // reply later: snoozed till then
                 if (Later.snooze(c, i, (Integer) tm[1])) Metro.toast(c, "Back at " + Day.hm(System.currentTimeMillis() + (Integer) tm[1] * 60000L));
                 refillSoon();
