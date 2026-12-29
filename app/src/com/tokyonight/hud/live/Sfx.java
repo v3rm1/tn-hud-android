@@ -201,6 +201,24 @@ final class Sfx {
         return at(room(x, 0.4), MID);
     }
 
+    // ---- the minute repeater: a low stroke for each hour, high and low for each quarter, a high one for each minute after it
+    static int[] strokes(int hour, int minute) { int h = hour % 12; return new int[]{h == 0 ? 12 : h, minute / 15, minute % 15}; }
+    static short[] repeater(int hour, int minute) {
+        int[] s = strokes(hour, minute); double[] low = gong(D5), high = gong(A5); double t = 0; int n = s[0] + 2 * s[1] + s[2]; double[] at = new double[n]; boolean[] up = new boolean[n]; int k = 0;
+        for (int i = 0; i < s[0]; i++) { at[k++] = t; t += 0.62; }
+        t += 0.35; for (int i = 0; i < s[1]; i++) { at[k] = t; up[k++] = true; at[k++] = t + 0.26; t += 0.82; }
+        t += s[1] > 0 ? 0.35 : 0.1; for (int i = 0; i < s[2]; i++) { at[k] = t; up[k++] = true; t += 0.46; }
+        double[] x = new double[n(at[n - 1]) + low.length + 1];
+        for (int i = 0; i < n; i++) { double[] g = up[i] ? high : low; int o = n(at[i]); for (int j = 0; j < g.length && o + j < x.length; j++) x[o + j] += g[j]; }
+        return at(x, MID);
+    }
+    /** a wire gong struck by a small hammer: tones that are no harmonics of each other, the upper ones gone sooner */
+    private static double[] gong(double midi) {
+        int n = n(1.5); double[] x = new double[n]; double f = hz(midi); double[][] part = {{1, 1, 0.55}, {2.41, 0.42, 0.3}, {3.9, 0.22, 0.16}, {5.83, 0.1, 0.08}};
+        for (double[] p : part) for (int i = 0; i < n; i++) x[i] += p[1] * Math.sin(2 * Math.PI * f * p[0] * i / RATE) * env(i, n, 0.0008, p[2]);
+        return x;
+    }
+
     /** a tick for each segment of tape, higher further into the track (0..1) */
     static short[] seek(float at) { return at(glass(0.035, LADDER[Math.max(0, Math.min(LADDER.length - 1, (int) (at * LADDER.length)))], 0.5, 0), FAINT); }
 }

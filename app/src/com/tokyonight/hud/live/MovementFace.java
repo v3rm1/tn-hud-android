@@ -8,7 +8,9 @@ import android.graphics.Path;
 /**
  * The Movement face of the screen saver: the going train of a mechanical watch with the right number of teeth, keeping the phone's time. Six
  * beats a second; the escape wheel turns in five seconds, the fourth wheel in a minute, the third in seven and a half, the centre wheel in
- * an hour, the barrel in eight; its spring is as tightly wound as the battery is full. ratio and place are pure (InventTest).
+ * an hour, the barrel in eight; its spring is as tightly wound as the battery is full. A tap puts the escapement into a tourbillon: the fourth
+ * wheel stands still, and the escape wheel rolls round it once a minute in a cage with the balance in the middle. period and place are pure
+ * (InventTest), rolls too (WatchworksTest).
  */
 final class MovementFace {
     /** teeth of each wheel, and of the pinion on its axle: barrel, centre, third, fourth, escape */
@@ -29,7 +31,12 @@ final class MovementFace {
     }
 
     private final Context c; private final float dp; private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final double[][] at = place(); private final Path[] wheel = new Path[5], pinion = new Path[5]; private float scale; private double mx, my;
-    MovementFace(Context c) { this.c = c; dp = c.getResources().getDisplayMetrics().density; }
+    MovementFace(Context c) { this.c = c; dp = c.getResources().getDisplayMetrics().density; tourbillon = Prefs.of(c).getBoolean("dsTourb", false); }
+
+    /** the tourbillon's escape wheel after so many seconds: {angle of the cage, turn of the wheel against the dial}, degrees: it rolls round the fixed wheel as the cage carries it */
+    static double[] rolls(double sec) { double cage = 360 * sec / 60; return new double[]{cage, cage * (1 + TEETH[3] / (double) LEAVES[4])}; }
+    boolean tourbillon;
+    void tap() { tourbillon = !tourbillon; Prefs.of(c).edit().putBoolean("dsTourb", tourbillon).apply(); }
 
     private static Path teeth(int n, float r, float deep, boolean lean) {
         Path w = new Path();
@@ -49,7 +56,7 @@ final class MovementFace {
         if (scale == 0) size(W, H);
         long now = System.currentTimeMillis(); double sec = (now + java.util.TimeZone.getDefault().getOffset(now)) / 1000.0 % 86400, beat = dark ? Math.floor(sec) : Math.floor(sec / BEAT) * BEAT + BEAT * kick((sec % BEAT) / BEAT); int bat = HudBus.data == null ? 80 : HudBus.data.battery; float cx = W / 2f, cy = H * 0.41f; int a = dark ? 0x58 : 0xD8; int[] col = {HomeData.YELLOW, HomeData.BLUE, HudFrame.TEAL, HomeData.VIOLET, HomeData.ORANGE};
         p.setStyle(Paint.Style.STROKE); p.setStrokeJoin(Paint.Join.ROUND);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < (tourbillon ? 3 : 5); i++) {
             float x = cx + (float) (at[i][0] - mx) * scale, y = cy + (float) (at[i][1] - my) * scale, r = (float) at[i][2] * scale; double turn = 360 * beat / period(i) * (i % 2 == 0 ? 1 : -1);
             cv.save(); cv.translate(x, y); cv.rotate((float) (turn % 360));
             p.setStrokeWidth(1.1f * dp); p.setColor(HomeTimeline.withA(col[i], a)); cv.drawPath(wheel[i], p);
@@ -61,8 +68,16 @@ final class MovementFace {
             }
             cv.restore();
         }
+        float ex = cx + (float) (at[4][0] - mx) * scale, ey = cy + (float) (at[4][1] + 21 - my) * scale;
+        if (tourbillon) {
+            ex = cx + (float) (at[3][0] - mx) * scale; ey = cy + (float) (at[3][1] - my) * scale; double[] t = rolls(beat); float way = (float) (at[3][2] + at[4][3]) * scale, out = way + (float) at[4][2] * scale * 1.12f;
+            p.setStrokeWidth(1.1f * dp); p.setColor(HomeTimeline.withA(col[3], a)); cv.save(); cv.translate(ex, ey); cv.drawPath(wheel[3], p);                              // it stands still
+            cv.rotate((float) (t[0] % 360)); p.setColor(HomeTimeline.withA(Metro.TEXT, a)); p.setStrokeWidth(1.4f * dp); cv.drawCircle(0, 0, out, p);
+            for (int k = 0; k < 3; k++) { double q = k * 2 * Math.PI / 3 + Math.PI / 3; cv.drawLine((float) Math.cos(q) * 13.5f * scale, (float) Math.sin(q) * 13.5f * scale, (float) Math.cos(q) * out, (float) Math.sin(q) * out, p); }
+            cv.translate(way, 0); cv.rotate((float) ((t[1] - t[0]) % 360)); p.setStrokeWidth(1.1f * dp); p.setColor(HomeTimeline.withA(col[4], a)); cv.drawPath(wheel[4], p); p.setColor(HomeTimeline.withA(Metro.TEXT, a)); cv.drawPath(pinion[4], p); cv.restore();
+        }
         // the balance, three times there and back a second, and its hairspring
-        float ex = cx + (float) (at[4][0] - mx) * scale, ey = cy + (float) (at[4][1] + 21 - my) * scale, br = 12.5f * scale; double sw = dark ? 0 : 250 * Math.cos(Math.PI * sec / BEAT);
+        float br = 12.5f * scale; double sw = dark ? 0 : 250 * Math.cos(Math.PI * sec / BEAT);
         cv.save(); cv.translate(ex, ey); cv.rotate((float) sw); p.setStrokeWidth(1.6f * dp); p.setColor(HomeTimeline.withA(Metro.TEXT, a)); cv.drawCircle(0, 0, br, p); p.setStrokeWidth(1.1f * dp); for (int k = 0; k < 3; k++) { double q = k * 2 * Math.PI / 3; cv.drawLine(0, 0, (float) Math.cos(q) * br, (float) Math.sin(q) * br, p); } cv.restore();
         Path s = new Path(); for (int k = 0; k <= 200; k++) { float q = k / 200f; double an = q * 5 * 2 * Math.PI + Math.toRadians(sw) * (1 - q) * 0.35; float rr = br * (0.12f + 0.5f * q); if (k == 0) s.moveTo(ex + (float) Math.cos(an) * rr, ey + (float) Math.sin(an) * rr); else s.lineTo(ex + (float) Math.cos(an) * rr, ey + (float) Math.sin(an) * rr); }
         p.setStrokeWidth(0.8f * dp); p.setColor(HomeTimeline.withA(HomeData.BLUE, a)); cv.drawPath(s, p);

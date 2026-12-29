@@ -105,7 +105,7 @@ final class HomeDial extends HomeView {
     int moveEdge;                                                // what the drag changes: 0 the whole event, -1 its start, 1 its end
     boolean zoom; long zoomFrom;                                 // the day ring shows the next six hours (two fingers spread)
     static final long ZOOM = 6 * 3600000L;
-    float spread0; boolean pinching;
+    float spread0; boolean pinching; private long twoAt;
     ArrayList<HomeData.Item> tomorrow = new ArrayList<HomeData.Item>(); long tomorrowRead;
     long plugByC = -1;                                           // when to plug in by, if the charge runs out before bed
     int heroIdx;                                                  // which of the next three events the centre shows (sideways swipes)
@@ -645,17 +645,21 @@ final class HomeDial extends HomeView {
             if (mode == 2 && scrubL != null) scrubL.at(-1, 0);
             plans.leaveEnd(); plans.letGo();
             mode = 0; scrubAt = -1; scrubDay = 0; lastQ = -1; offEvents = null; moving = null;
-            pinching = true; spread0 = MetroStart.spread(e); busy(true); invalidate();
+            pinching = true; spread0 = MetroStart.spread(e); twoAt = android.os.SystemClock.uptimeMillis(); busy(true); invalidate();
             return true;
         }
         if (pinching) {
             int act = e.getActionMasked();
             if (act == MotionEvent.ACTION_MOVE && e.getPointerCount() >= 2) {
                 float sp = MetroStart.spread(e);
+                if (Math.abs(sp - spread0) > 2 * slop) twoAt = 0;
                 if (!zoom && sp - spread0 > 60 * dp) { zoom = true; spread0 = sp; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); invalidate(); }
                 else if (zoom && spread0 - sp > 60 * dp) { zoom = false; spread0 = sp; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); invalidate(); }
             }
-            if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) { pinching = false; busy(false); }
+            if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                pinching = false; busy(false);
+                if (act == MotionEvent.ACTION_UP && twoAt > 0 && android.os.SystemClock.uptimeMillis() - twoAt < 350) { performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); Metro.toast(ms.l, MetroFx.repeat(ms.l)); }       // a tap with two fingers: the time is struck
+            }
             return true;
         }
         switch (e.getActionMasked()) {

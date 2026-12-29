@@ -34,6 +34,7 @@ final class LockClean {
         float limit = m.h / m.k * MetroLock.LOCK_BOTTOM - 6, y = top + 14, xr = x + wd;
         // the date, and the views as words
         m.text(c, MetroLock.datef("EEE d MMM").format(new java.util.Date(now)), x, y, 13, m.mono, MetroLock.TEXT, Paint.Align.LEFT, false);
+        if (Prefs.bool(cx, "lkMoon", true)) { String day = MetroLock.datef("EEE d MMM").format(new java.util.Date(now)); m.p.setTypeface(m.mono); m.p.setTextSize(m.u(13)); Moon.draw(c, m.p, d, m.u(x + 18) + m.p.measureText(day), m.u(y - 4.6f), m.u(6.4f), MetroLock.TEXT); }
         for (int i = HomeViews.NAMES.length - 1; i >= 0; i--) {
             String s = HomeViews.NAMES[i].toLowerCase(Locale.ROOT); m.p.setTypeface(m.mono); m.p.setTextSize(m.u(12)); float w = m.p.measureText(s) / m.k; final int by = i - view;
             m.text(c, s, xr, y, 12, m.mono, i == view ? Metro.ACCENT : MetroLock.DIM, Paint.Align.RIGHT, false);

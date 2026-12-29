@@ -117,6 +117,28 @@ final class MetroFx {
         return am != null && am.getRingerMode() == AudioManager.RINGER_MODE_NORMAL;
     }
 
+    private static volatile int striking;
+    /** the time struck, as a minute repeater does; again: stop. Without sound (vibrate, silent) hours and quarters are felt (Watch) */
+    static String repeat(final Context c) {
+        final java.util.Calendar k = java.util.Calendar.getInstance(); final int h = k.get(java.util.Calendar.HOUR_OF_DAY), m = k.get(java.util.Calendar.MINUTE);
+        if (striking > 0) { striking = 0; return "Stopped"; }
+        if (!audible(c)) { Watch.buzz(c, k); return "Felt: long for the hours, short for the quarters"; }
+        final int mine = striking = 1 + (int) (System.currentTimeMillis() % 100000);
+        H.S.post(new Runnable() { public void run() {
+            AudioTrack t = null;
+            try {
+                short[] s = Sfx.repeater(h, m); int piece = Sfx.RATE / 10;
+                t = new AudioTrack.Builder().setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                        .setAudioFormat(new AudioFormat.Builder().setSampleRate(Sfx.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setBufferSizeInBytes(4 * piece).setTransferMode(AudioTrack.MODE_STREAM).build();
+                t.play();
+                for (int i = 0; i < s.length && striking == mine; i += piece) t.write(s, i, Math.min(piece, s.length - i));
+                if (striking == mine) t.stop(); else { t.pause(); t.flush(); }
+                android.os.SystemClock.sleep(250);                                        // what is still in the buffer
+            } catch (RuntimeException e) { Incidents.fail(c, "repeater", e); } finally { if (t != null) t.release(); if (striking == mine) striking = 0; }
+        } });
+        int[] n = Sfx.strokes(h, m); return n[0] + (n[0] == 1 ? " hour, " : " hours, ") + n[1] + (n[1] == 1 ? " quarter, " : " quarters, ") + n[2] + (n[2] == 1 ? " minute" : " minutes");
+    }
+
     static void playPcm(Context c, final short[] s) {
         if (c == null || s == null || s.length < 2) return;
         try {

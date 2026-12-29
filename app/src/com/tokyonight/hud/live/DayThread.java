@@ -40,6 +40,7 @@ final class DayThread {
         h = ((h % 24) + 24) % 24; int[] own = Look.own; int life = Look.life;
         int c = own == null ? usual(h) : Look.at(own, h);
         if (life != 0) c = SkyTint.blend(c, Look.LIFE[life], 0.2f);
+        if (Film.now != Film.NONE) c = Film.grade(c, Film.now);
         int[] ph = Look.photo; if (ph == null) return c;                                  // this evening: the colours of today's photos, one after the other round the day
         float q = h / 24 * ph.length; int i = (int) q % ph.length; return SkyTint.blend(c, SkyTint.blend(ph[i], ph[(i + 1) % ph.length], q - (int) q), 0.4f);
     }

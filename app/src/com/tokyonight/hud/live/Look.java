@@ -126,6 +126,7 @@ final class Look {
         long now = System.currentTimeMillis(); int[] s = Learn.sleep(c, now); night = Metro.street();
         int to = s == null ? -1 : ((s[0] % 1440 - Usual.minute(now)) % 1440 + 1440) % 1440;
         photos(c, now);
+        Film.tick(c);
         DayThread.pace = pace(to, Forecast.leaving()); DayThread.shine = Taste.light(c);
         fine = pref(c, "dlGrain"); calms = pref(c, "lkCalm");
     }

@@ -19,7 +19,7 @@ import java.util.List;
  * session, and the contact sheet of a day's photos. lanes, widths and river are pure (PicturesTest).
  */
 public class PicturesAct extends Activity {
-    static final int WEAVE = 0, RINGS = 1, RIVER = 2, DELTA = 3, ORBIT = 4, FIGURES = 5, CONTACT = 6;
+    static final int WEAVE = 0, RINGS = 1, RIVER = 2, DELTA = 3, ORBIT = 4, FIGURES = 5, CONTACT = 6, SUNDIAL = 7;
     private static final long M = 60000L, H = 3600000L, D = 86400000L;
 
     // ---------------------------------------------------------------- pure
@@ -86,13 +86,14 @@ public class PicturesAct extends Activity {
         V(Context c, int which) { super(c); this.which = which; }
 
         @Override float draw(Canvas c, float w) {
-            float m = 16 * dp, y = header(c, which == WEAVE ? "THE WEEK" : which == RINGS ? "GROWTH RINGS" : which == DELTA ? "THE DELTA" : which == ORBIT ? "THE ORBIT" : which == FIGURES ? "FOCUS FIGURES" : which == CONTACT ? "CONTACT SHEET" : "THE RIVER") + 22 * dp; Forecast.Model f = Forecast.model;
+            float m = 16 * dp, y = header(c, which == WEAVE ? "THE WEEK" : which == RINGS ? "GROWTH RINGS" : which == DELTA ? "THE DELTA" : which == ORBIT ? "THE ORBIT" : which == FIGURES ? "FOCUS FIGURES" : which == CONTACT ? "CONTACT SHEET" : which == SUNDIAL ? "THE TRUE SUN" : "THE RIVER") + 22 * dp; Forecast.Model f = Forecast.model;
             if (!read) return wrap(c, "Looking\u2026", m, y, w - 2 * m, 15, Metro.SUB, false);
             if (which == RINGS) return rings(c, w, m, y);
             if (which == DELTA) return delta(c, w, m, y);
             if (which == ORBIT) return orbit(c, w, m, y);
             if (which == FIGURES) return figures(c, w, m, y);
             if (which == CONTACT) return contact(c, w, m, y);
+            if (which == SUNDIAL) return sundial(c, w, m, y);
             if (f == null || f.stays.size() < 6) return wrap(c, "Too little is known yet: this needs a few days of places visited.", m, y, w - 2 * m, 15, Metro.SUB, false);
             return which == WEAVE ? weave(c, w, m, y, f.stays) : river(c, w, m, y, f.stays);
         }
@@ -148,7 +149,26 @@ public class PicturesAct extends Activity {
             return y + ((focus.size() + cols - 1) / cols) * (cell + 34 * dp);
         }
 
+        /** the figure of eight the sun draws over a year at noon by the clock */
+        private float sundial(Canvas c, float w, float m, float y) {
+            long now = System.currentTimeMillis(); double e = Astro.eotMin(now); HudRenderer.Data d = HudBus.data; int off = (int) Math.round(e);
+            y = wrap(c, "A sundial and a clock agree on four days a year. This is where the sun stands at noon by the clock, through the year: up in summer, to the right when it is ahead.", m, y, w - 2 * m, 13, Metro.SUB, false) + 26 * dp;
+            float high = 420 * dp, cx = w / 2, cy = y + high / 2, sx = (w - 2 * m) / 2 / 19, sy = high / 2 / 25; q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, 0.7f * dp)); q.setColor(Metro.LINE); c.drawLine(m, cy, w - m, cy, q); c.drawLine(cx, y, cx, y + high, q);
+            java.util.Calendar k = java.util.Calendar.getInstance(); int year = k.get(java.util.Calendar.YEAR); float px = 0, py = 0; String[] mon = new java.text.DateFormatSymbols(java.util.Locale.UK).getShortMonths();
+            for (int i = 0; i <= 365; i++) {
+                k.clear(); k.set(year, 0, 1, 12, 0); k.add(java.util.Calendar.DAY_OF_YEAR, i); long t = k.getTimeInMillis(); float x = cx + (float) Astro.eotMin(t) * sx, v = cy - (float) Astro.sun(Astro.jd(t))[1] * sy;
+                if (i > 0) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(1.8f * dp); q.setColor(SkyTint.blend(HomeData.BLUE, HomeData.ORANGE, (float) ((Astro.sun(Astro.jd(t))[1] + 23.5) / 47))); c.drawLine(px, py, x, v, q); }
+                if (k.get(java.util.Calendar.DAY_OF_MONTH) == 1 && i < 365) { boolean right = x > cx; q.setStyle(Paint.Style.STROKE); q.setColor(Metro.SUB); c.drawLine(x - 3 * dp, v, x + 3 * dp, v, q); int mo = k.get(java.util.Calendar.MONTH); if (mo == 6) text(c, mon[mo], x - 6 * dp, v - 12 * dp, 12, Metro.DIM, Paint.Align.CENTER, false); else if (mo == 0 || mo == 11) text(c, mon[mo], x + (mo == 0 ? 0 : 6 * dp), v + 20 * dp, 12, Metro.DIM, Paint.Align.CENTER, false); else if (mo == 8) text(c, mon[mo], x + 20 * dp, v + 2 * dp, 12, Metro.DIM, Paint.Align.LEFT, false); else text(c, mon[k.get(java.util.Calendar.MONTH)], x + (right ? 10 : -10) * dp, v + 4 * dp, 12, Metro.DIM, right ? Paint.Align.LEFT : Paint.Align.RIGHT, false); }
+                px = x; py = v;
+            }
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(2 * dp); q.setColor(Metro.TEXT); c.drawCircle(cx + (float) e * sx, cy - (float) Astro.sun(Astro.jd(now))[1] * sy, 7 * dp, q); y += high + 34 * dp;
+            String s = off == 0 ? "Today the true sun and the mean one agree." : "Today the true sun is " + Math.abs(off) + (Math.abs(off) == 1 ? " minute " : " minutes ") + (off > 0 ? "ahead of" : "behind") + " the mean one.";
+            if (d != null && !Double.isNaN(d.obsLat) && !Double.isNaN(d.obsLon)) { long a = HomeData.dayStart(); s += " It stands highest here at " + Day.hm((long) Astro.culmination(a + 9 * H, a + 16 * H, d.obsLat, d.obsLon)[0]) + "."; }
+            return wrap(c, s, m, y, w - 2 * m, 15, Metro.TEXT, false);
+        }
+
         private float contact(Canvas c, float w, float m, float y) {
+            if (photos.size() >= LEAK) leak(c, w, y);
             java.util.Set<String> marks = HomeMenu.set(Prefs.of(getContext()), "ctMarks"); String day = back == 0 ? "today" : back == 1 ? "yesterday" : new java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.UK).format(new java.util.Date(HomeData.dayAt(-back)));
             text(c, "the day before", m, y + 8 * dp, 15, Metro.ACCENT, Paint.Align.LEFT, false); tap(m, y - 18 * dp, m + 140 * dp, y + 26 * dp, new Runnable() { public void run() { turn(1); } });
             if (back > 0) { text(c, "the day after", w - m, y + 8 * dp, 15, Metro.ACCENT, Paint.Align.RIGHT, false); tap(w - m - 130 * dp, y - 18 * dp, w - m, y + 26 * dp, new Runnable() { public void run() { turn(-1); } }); }
@@ -166,6 +186,15 @@ public class PicturesAct extends Activity {
                 tap(x, v + high, x + cell, v + step, new Runnable() { public void run() { java.util.Set<String> s = new java.util.HashSet<String>(HomeMenu.set(Prefs.of(getContext()), "ctMarks")); String id = String.valueOf(b.id); if (!s.remove(id)) s.add(id); HomeMenu.put(Prefs.of(getContext()), "ctMarks", s); performHapticFeedback(1); invalidate(); } });
             }
             return wrap(c, "Tap a picture to open it, its number to mark it.", m, y + ((photos.size() + cols - 1) / cols) * step + 20 * dp, w - 2 * m, 13, Metro.DIM, false);
+        }
+        static final int LEAK = 15;
+        /** a day of many pictures: light got in at the edge of the film */
+        private void leak(Canvas c, float w, float y) {
+            java.util.Random r = new java.util.Random(photos.get(0).id); boolean right = r.nextBoolean(); float at = y + (0.15f + 0.6f * r.nextFloat()) * 520 * dp, wide = (90 + 60 * r.nextFloat()) * dp, high = (150 + 120 * r.nextFloat()) * dp;
+            for (int i = 0; i < 2; i++) {
+                int col = i == 0 ? HomeData.RED : HomeData.ORANGE; float k = i == 0 ? 1 : 0.55f; c.save(); c.translate(right ? w : 0, at + i * 14 * dp); c.scale(wide * k / 100, high * k / 100);
+                q.setStyle(Paint.Style.FILL); q.setColor(0xFFFFFFFF); q.setShader(new android.graphics.RadialGradient(0, 0, 100, new int[]{HomeTimeline.withA(col, i == 0 ? 0x58 : 0x60), HomeTimeline.withA(col, 0x20), HomeTimeline.withA(col, 0)}, new float[]{0, 0.45f, 1}, android.graphics.Shader.TileMode.CLAMP)); c.drawCircle(0, 0, 100, q); q.setShader(null); c.restore();
+            }
         }
         private void turn(int by) { back = Math.max(0, back + by); Bg.run(new Runnable() { public void run() { load(); } }); }
 

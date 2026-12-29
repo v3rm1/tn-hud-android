@@ -57,6 +57,8 @@ final class Actions {
             new A(PAGE, "delta", "The delta of your walks", "a year of paths as one river system: the more often you went a way, the wider it is", "paths map walks bundle picture"),
             new A(PAGE, "orbit", "The orbit of your sleep", "each night a point by bedtime and wake-up, joined to a curve: tight when steady", "sleep rhythm bed picture"),
             new A(PAGE, "figures", "Focus figures", "the figure two pendulums draw for each focus session, finer for a long one, broken where you unlocked", "harmonograph focus reward picture"),
+            new A(PAGE, "sundial", "The true sun", "how far the sun is from the clock today, and the figure of eight it draws over a year", "equation of time analemma watch"),
+            new A(DO, "repeater", "Strike the time", "as a minute repeater: low for the hours, high and low for the quarters, high for the minutes; again: stop", "chime repeater watch clock"),
             new A(PAGE, "contact", "Contact sheet", "the photos of a day in frames with their numbers; tap a number to mark one in red", "photos film camera day"),
             new A(PAGE, "phases", "Phases of the day", "what your days are made of, how long each part lasts and what follows", "markov habits routine map"),
             new A(PAGE, "signal", "Signal map", "mobile signal where you've been; the best spot for a call", "coverage reception"),
@@ -216,6 +218,7 @@ final class Actions {
             case "delta": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.DELTA);
             case "orbit": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.ORBIT);
             case "figures": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.FIGURES);
+            case "sundial": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.SUNDIAL);
             case "contact": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.CONTACT);
             case "river": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.RIVER);
             case "groceries": return new Intent(c, KitchenAct.class).putExtra("page", "groceries");
@@ -271,6 +274,7 @@ final class Actions {
                 case "radio": Radio.now(c); return "TN-HUD FM, on air";
                 case "fork": return Fork.begin();
                 case "trains": return Foresee.trains(c);
+                case "repeater": return MetroFx.repeat(c);
                 case "topc": return Handoff.answer(c, "send this to my pc");
                 case "whisper": { boolean on = !Prefs.of(c).getBoolean("askWhisper", false); Prefs.of(c).edit().putBoolean("askWhisper", on).apply(); return "Whisper mode " + (on ? "on" : "off"); }
                 case "focus": {

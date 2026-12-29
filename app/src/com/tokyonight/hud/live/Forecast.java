@@ -498,6 +498,7 @@ final class Forecast {
     static int asked(String line) {
         String l = line.trim().toLowerCase(Locale.ROOT).replaceAll("[?.!]+$", "");
         if (l.matches("how (?:does|will) my day (?:go|go on|look from here)|(?:play|simulate) my day|what do you expect(?: today)?|(?:my |the )?day ahead")) return 1;
+        if (l.matches("(?:which|what) film(?: is (?:it|this|in|loaded))?")) return 8;
         if (Taste.asked(line)) return 7;
         if (Pause.asked(line)) return 5;
         if (Reckon.parse(line) != null) return 4;
@@ -508,6 +509,7 @@ final class Forecast {
 
     static void run(final Context c, final String line, Extra.Out o) {
         final int k = asked(line);
+        if (k == 8) { o.text(Film.now == Film.NONE ? "No film: \"The film of the hour\" is off, or the place is not known." : Character.toUpperCase(Film.NAMES[Film.now].charAt(0)) + Film.NAMES[Film.now].substring(1) + ", by the light outside."); return; }
         if (k == 7) { o.text(Taste.say(c, line)); return; }
         if (k == 5) { o.text(Pause.say(c)); return; }
         Trace.later(c, o, new Trace.Work() { public String run() {

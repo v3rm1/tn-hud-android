@@ -189,7 +189,8 @@ public class HudDream extends DreamService implements SensorEventListener {
                     if (paths != null && pathsNow()) paths.tap(e.getX(), e.getY(), getWidth(), getHeight());   // Paths: a new target where you touched
                     else if (lifeNow()) life.tap(e.getX(), e.getY(), getWidth(), getHeight());   // Life: an R-pentomino where you touched
                     else if (drawnNow() == 4) { if (wheel != null) wheel.next(); }        // another walk
-                    else if (drawnNow() == 5 || plantNow()) { }
+                    else if (drawnNow() == 5) { if (movement != null) movement.tap(); }
+                    else if (plantNow()) { }
                     else if (wasBright) face.tap(e.getX(), e.getY(), new Runnable() { public void run() { finish(); } });   // acting needs a bright screen first
                     h.removeCallbacks(tick); h.post(tick);
                 }
