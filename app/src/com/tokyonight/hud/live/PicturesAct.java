@@ -19,7 +19,7 @@ import java.util.List;
  * session, and the contact sheet of a day's photos. lanes, widths and river are pure (PicturesTest).
  */
 public class PicturesAct extends Activity {
-    static final int WEAVE = 0, RINGS = 1, RIVER = 2, DELTA = 3, ORBIT = 4, FIGURES = 5, CONTACT = 6, SUNDIAL = 7;
+    static final int WEAVE = 0, RINGS = 1, RIVER = 2, DELTA = 3, ORBIT = 4, FIGURES = 5, CONTACT = 6, SUNDIAL = 7, SCORE = 8;
     private static final long M = 60000L, H = 3600000L, D = 86400000L;
 
     // ---------------------------------------------------------------- pure
@@ -86,7 +86,7 @@ public class PicturesAct extends Activity {
         V(Context c, int which) { super(c); this.which = which; }
 
         @Override float draw(Canvas c, float w) {
-            float m = 16 * dp, y = header(c, which == WEAVE ? "THE WEEK" : which == RINGS ? "GROWTH RINGS" : which == DELTA ? "THE DELTA" : which == ORBIT ? "THE ORBIT" : which == FIGURES ? "FOCUS FIGURES" : which == CONTACT ? "CONTACT SHEET" : which == SUNDIAL ? "THE TRUE SUN" : "THE RIVER") + 22 * dp; Forecast.Model f = Forecast.model;
+            float m = 16 * dp, y = header(c, which == WEAVE ? "THE WEEK" : which == RINGS ? "GROWTH RINGS" : which == DELTA ? "THE DELTA" : which == ORBIT ? "THE ORBIT" : which == FIGURES ? "FOCUS FIGURES" : which == CONTACT ? "CONTACT SHEET" : which == SUNDIAL ? "THE TRUE SUN" : which == SCORE ? "THE MONTH" : "THE RIVER") + 22 * dp; Forecast.Model f = Forecast.model;
             if (!read) return wrap(c, "Looking\u2026", m, y, w - 2 * m, 15, Metro.SUB, false);
             if (which == RINGS) return rings(c, w, m, y);
             if (which == DELTA) return delta(c, w, m, y);
@@ -94,11 +94,12 @@ public class PicturesAct extends Activity {
             if (which == FIGURES) return figures(c, w, m, y);
             if (which == CONTACT) return contact(c, w, m, y);
             if (which == SUNDIAL) return sundial(c, w, m, y);
+            if (which == SCORE) return score(c, w, m, y);
             if (f == null || f.stays.size() < 6) return wrap(c, "Too little is known yet: this needs a few days of places visited.", m, y, w - 2 * m, 15, Metro.SUB, false);
             return which == WEAVE ? weave(c, w, m, y, f.stays) : river(c, w, m, y, f.stays);
         }
         // ---- the later ones: what they need is read off the main thread
-        private ArrayList<float[]> ways = new ArrayList<float[]>(), nights = new ArrayList<float[]>(); private ArrayList<long[]> focus = new ArrayList<long[]>(); private ArrayList<float[]> drawn = new ArrayList<float[]>(); private ArrayList<Trace.Bit> photos = new ArrayList<Trace.Bit>(); private ArrayList<android.graphics.Bitmap> small = new ArrayList<android.graphics.Bitmap>(); private int walks, asked;
+        private ArrayList<float[]> ways = new ArrayList<float[]>(), nights = new ArrayList<float[]>(); private ArrayList<long[]> focus = new ArrayList<long[]>(); private ArrayList<float[]> drawn = new ArrayList<float[]>(); private ArrayList<Trace.Bit> photos = new ArrayList<Trace.Bit>(); private ArrayList<android.graphics.Bitmap> small = new ArrayList<android.graphics.Bitmap>(); private int walks, asked; private Ties.Table table; private ArrayList<Ties.Tie> ties;
         /** on a worker thread */
         void load() {
             final Context c = getContext(); final long now = System.currentTimeMillis(); final int mine = ++asked;
@@ -107,8 +108,9 @@ public class PicturesAct extends Activity {
             if (which == ORBIT) for (String x : Prefs.str(c, "bdHist", "").split(";")) { String[] f = x.split(":"); if (f.length < 3) continue; float bed = Float.parseFloat(f[1]), len = Float.parseFloat(f[2]); if (bed >= 18 * 60 && len > 120 && len < 960) N.add(new float[]{bed, bed + len - 1440}); }
             if (which == FIGURES) { ArrayList<long[]> L = FocusTimer.sessions(c); for (int i = L.size() - 1; i >= 0 && S.size() < 40; i--) { long[] s = L.get(i); S.add(s); F.add(Works.figure(s[0], (int) ((s[1] - s[0]) / M), (int) s[3])); } }
             if (which == CONTACT) { long a = HomeData.dayAt(-back); ArrayList<Trace.Bit> L = Trace.read(c, Trace.PHOTO, a, HomeData.dayAt(1 - back)); for (int i = 0; i < L.size() && i < 36; i++) { P.add(L.get(i)); T.add(Chronicle.thumb(c, L.get(i).id, Math.round(110 * dp))); } }
+            Ties.Table tb = null; ArrayList<Ties.Tie> ti = null; if (which == SCORE) { tb = Ties.table(c); ti = Ties.find(tb.day, tb.weekend, tb.next); } final Ties.Table T0 = tb; final ArrayList<Ties.Tie> T1 = ti;
             final int k = n;
-            post(new Runnable() { public void run() { if (mine != asked) return; ways = W; nights = N; focus = S; drawn = F; photos = P; small = T; walks = k; read = true; invalidate(); } });
+            post(new Runnable() { public void run() { if (mine != asked) return; ways = W; nights = N; focus = S; drawn = F; photos = P; small = T; walks = k; table = T0; ties = T1; read = true; invalidate(); } });
         }
 
         private float delta(Canvas c, float w, float m, float y) {
@@ -147,6 +149,25 @@ public class PicturesAct extends Activity {
                 text(c, f.format(new java.util.Date(focus.get(i)[0])) + ", " + (focus.get(i)[1] - focus.get(i)[0]) / M + " min", cx, cy + cell / 2 + 14 * dp, 12, Metro.SUB, Paint.Align.CENTER, false);
             }
             return y + ((focus.size() + cols - 1) / cols) * (cell + 34 * dp);
+        }
+
+        /** the last thirty days as a score: a line for each figure, and a bracket where two move together (Ties) */
+        private float score(Canvas c, float w, float m, float y) {
+            int n = table == null ? 0 : table.day.length; if (n < 7) return wrap(c, "This needs a week of days; there are " + n + " so far.", m, y, w - 2 * m, 15, Metro.SUB, false);
+            int a = Math.max(0, n - 30); int[] all = {1, 2, 5, 7, 3, 6, 4}, col = {HomeData.VIOLET, HomeData.GREEN, HomeData.CYAN, HomeData.BLUE, HomeData.ORANGE, HomeData.RED, HomeData.YELLOW}; ArrayList<Integer> L = new ArrayList<Integer>();
+            for (int k = 0; k < all.length; k++) { int have = 0; for (int i = a; i < n; i++) if (!Double.isNaN(table.day[i][all[k]]) && table.day[i][all[k]] > 0) have++; if (have >= 5) L.add(k); }
+            y = wrap(c, "Your last " + (n - a) + " days, a line for each figure. A bracket joins two that move together.", m, y, w - 2 * m, 13, Metro.SUB, false) + 22 * dp; float left = m + 86 * dp, right = w - m - 40 * dp, lane = 58 * dp, top = y; HashMap<Integer, Integer> at = new HashMap<Integer, Integer>();
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, 0.6f * dp)); q.setColor(Metro.RULE); for (int i = a; i < n; i++) if (table.weekend[i] && (i == a || !table.weekend[i - 1])) { float x = left + (right - left) * (i - a) / (n - a - 1f); c.drawLine(x, top, x, top + L.size() * lane, q); }       // a bar line at each weekend
+            for (int j = 0; j < L.size(); j++) {
+                int k = L.get(j), f = all[k]; at.put(f, j); double lo = 1e18, hi = -1e18; for (int i = a; i < n; i++) { double v = table.day[i][f]; if (!Double.isNaN(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } } Path p = new Path(); boolean on = false; float base = top + (j + 1) * lane - 14 * dp;
+                for (int i = a; i < n; i++) { double v = table.day[i][f]; if (Double.isNaN(v)) { on = false; continue; } float x = left + (right - left) * (i - a) / (n - a - 1f), z = base - (hi > lo ? (float) ((v - lo) / (hi - lo)) : 0.5f) * (lane - 24 * dp); if (on) p.lineTo(x, z); else p.moveTo(x, z); on = true; }
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(1.6f * dp); q.setStrokeJoin(Paint.Join.ROUND); q.setColor(col[k]); c.drawPath(p, q); text(c, Ties.NAME[f], m, base - 8 * dp, 13, Metro.SUB, Paint.Align.LEFT, false);
+            }
+            y = top + L.size() * lane + 22 * dp; int d = 0; StringBuilder s = new StringBuilder();
+            if (ties != null) for (Ties.Tie t : ties) { if (!at.containsKey(t.x) || !at.containsKey(t.y) || d >= 4) continue; float x = right + (8 + 8 * d) * dp, y0 = top + (at.get(t.x) + 0.55f) * lane, y1 = top + (at.get(t.y) + 0.55f) * lane; Path p = new Path(); p.moveTo(x - 4 * dp, y0); p.lineTo(x, y0); p.lineTo(x, y1); p.lineTo(x - 4 * dp, y1); q.setStyle(Paint.Style.STROKE); q.setStrokeWidth((Math.abs(t.rho) >= 0.6 ? 2.2f : 1.3f) * dp); q.setColor(Metro.TEXT); c.drawPath(p, q); s.append(s.length() == 0 ? "" : "\n").append(Ties.say(t)).append('.'); d++; }
+            if (d == 0) return wrap(c, n < Ties.ENOUGH ? "Links show from " + Ties.ENOUGH + " days on." : "No two of them move together more than chance would have it.", m, y, w - 2 * m, 14, Metro.TEXT, false);
+            for (String l : s.toString().split("\n")) y = wrap(c, l, m, y, w - 2 * m, 14, Metro.TEXT, false) + 6 * dp;
+            return wrap(c, "Linked, not proven to cause.", m, y + 4 * dp, w - 2 * m, 13, Metro.DIM, false);
         }
 
         /** the figure of eight the sun draws over a year at noon by the clock */

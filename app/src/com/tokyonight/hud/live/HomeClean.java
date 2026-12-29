@@ -211,6 +211,7 @@ final class HomeClean {
                             tp.setTextSize(13 * sd);
                             tp.setColor(HomeTimeline.withA(o.length > 1 && o[1] != null ? Metro.TEXT : Metro.SUB, a));
                             c.drawText(Metro.shrink(tp, String.valueOf(o[0]).trim(), w - X), X, Metro.mid(tp, y + 13 * k), tp);
+                            if (o.length > 3 && o[3] instanceof Float) { float u = Math.min(1, (Float) o[3]); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f * dp); p.setColor(HomeTimeline.withA(u >= 1 ? HomeData.ORANGE : Metro.DIM, a)); c.drawLine(X, y + 24 * k, X + (w - X) * u, y + 24 * k, p); }        // full: longer than you usually take
                             hits.add(new Object[]{new android.graphics.RectF(0, y, w, y + 26 * k), o.length > 1 ? o[1] : null});
                         }
                         Options.down(c, tp, opts, every, X, y, w - X, 15 * sd, k / dp, DayThread.ink(DayThread.hour(System.currentTimeMillis())), Metro.TEXT, a, out(), dp, hits, all);

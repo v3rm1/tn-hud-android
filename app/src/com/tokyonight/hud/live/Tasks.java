@@ -61,6 +61,7 @@ final class Tasks {
         for (String[] g : G) {
             if (!"1".equals(g[0]) && clean(g[2]).equalsIgnoreCase(want)) {
                 g[1] = String.valueOf(Math.max(0L, newDue));
+                Prefs.of(c).edit().putString("tkMoved", Answers.moved(Prefs.str(c, "tkMoved", ""), clean(g[2]), Days.day(System.currentTimeMillis()))).apply();       // what slips (Figure)
                 save(c, G);
                 return true;
             }

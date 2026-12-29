@@ -396,6 +396,11 @@ final class Forecast {
             for (Open o : O) opened.add(o.at);
             Look.day(opened, m.events, m.walks, now);
             Figure.opened(opened);
+            if (Usual.minute(now) >= 19 * 60) {
+                ArrayList<long[]> calls = new ArrayList<long[]>(); for (Trace.Bit b0 : Trace.read(c, Trace.CALL, Spend.dayStart(now), now)) if (b0.end > b0.at) calls.add(new long[]{b0.at, b0.end});
+                ArrayList<Ahead.Stay> st = new ArrayList<Ahead.Stay>(done); if (since < now) st.add(new Ahead.Stay(at, since, now));
+                Look.spent = Answers.spent(O, st, m.walks, calls, Spend.dayStart(now), now);
+            } else Look.spent = null;
             differs = Differs.gone(done, at, since, now);
             if (differs == null) differs = Differs.pace(opened, now);
             chances = m.next(now, at, p.soon(), n.chain(O.size(), now), leave);

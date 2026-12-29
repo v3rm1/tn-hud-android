@@ -51,7 +51,9 @@ final class DayRing {
             for (int i = 0; i < g.length; i++) { double q = Math.toRadians(g[i][0] + turn); float s = (float) Math.sin(q), k = (float) Math.cos(q), l = g[i][1] * 3.6f; fine[4 * i] = s * (-l); fine[4 * i + 1] = -k * (-l); fine[4 * i + 2] = s * l * 0.4f; fine[4 * i + 3] = -k * l * 0.4f; place(i, s, k); }
         }
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.7f * dp); p.setColor(0xFFFFFFFF); p.setShader(hours()); p.setAlpha(0x8C);
-        for (int i = 0; i < fine.length / 4; i++) { float s = dir[2 * i], k = dir[2 * i + 1]; double a = (Math.toDegrees(Math.atan2(s, k)) - turn + 720) % 360; if (a <= sweep) c.drawLine(cx + rad * s + fine[4 * i] * dp, cy - rad * k + fine[4 * i + 1] * dp, cx + rad * s + fine[4 * i + 2] * dp, cy - rad * k + fine[4 * i + 3] * dp, p); }
+        for (int i = 0; i < fine.length / 4; i++) {
+            float s = dir[2 * i], k = dir[2 * i + 1]; double a = (Math.toDegrees(Math.atan2(s, k)) - turn + 720) % 360; int[] sp = Look.spent; if (sp != null) { p.setShader(null); int z = sp[(int) Math.min(95, a / 3.75)]; p.setColor(z == 0 ? Metro.LINE : Figure.SPENT[z]); p.setAlpha(z == 0 ? 0x90 : 0xC8); }        // in the evening: what it went to
+            if (a <= sweep) c.drawLine(cx + rad * s + fine[4 * i] * dp, cy - rad * k + fine[4 * i + 1] * dp, cx + rad * s + fine[4 * i + 2] * dp, cy - rad * k + fine[4 * i + 3] * dp, p); }
         p.setShader(null); p.setAlpha(255);
         return true;
     }
@@ -61,6 +63,12 @@ final class DayRing {
     void event(Canvas c, Paint p, float width, long at, long end, long now, int col, float sweep) {
         if (end <= now) stretch(c, p, width, 0x5A, col, at, end, sweep); else if (at >= now) stretch(c, p, width, 0xFF, col, at, end, sweep);
         else { stretch(c, p, width, 0x2C, col, at, now, sweep); stretch(c, p, width, 0xFF, col, now, end, sweep); }
+    }
+
+    /** the end of an event as sure as it has been: five fine lines, each as long as it ran on in a fifth of all cases. over: minutes past the end, sorted */
+    void fray(Canvas c, Paint p, long end, int[] over, int col, float sweep) {
+        float was = rad; for (int i = 0; i < 5; i++) { int o = over[Math.min(over.length - 1, (int) ((i + 0.5f) * over.length / 5))]; if (o <= 0) continue; rad = was + new float[]{0, 1.5f, -1.5f, 0.8f, -0.8f}[i] * dp; stretch(c, p, 0.7f, 0xD0, col, end, end + o * 60000L, sweep); }
+        rad = was;
     }
 
     /** a mark across it at a time */

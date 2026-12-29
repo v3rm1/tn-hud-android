@@ -100,6 +100,7 @@ final class Look {
 
     // ---------------------------------------------------------------- on the phone
 
+    static volatile int[] spent;                                  // from seven in the evening: what each quarter of today went to (Answers)
     static volatile boolean fine = true, calms = true;             // read once a minute, not in each frame
     static volatile int[] own; static volatile int life; static volatile float night, calm; static volatile float[] busy; static volatile long busyDay;
     private static float lux = -1; private static float shown = 1; private static android.hardware.SensorEventListener eye;

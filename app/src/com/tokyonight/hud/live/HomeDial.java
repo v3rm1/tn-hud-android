@@ -241,15 +241,30 @@ final class HomeDial extends HomeView {
             if (e == moving) stretch(c, 3.6f, 0x40, col, e.at, end, sweep);
             else if (other) stretch(c, 3.6f, 0xFF, col, e.at, end, sweep);
             else ring.event(c, p, 3.6f + 2.4f * g, e.at + lag, end, now, col, sweep);
-            if (e.likely > e.end && e.likely > now && e != moving) stretch(c, 1.4f, 0xC0, col == 0 ? Metro.TEXT : col, end, lag + e.likely, sweep);      // as long as it usually takes
+            int[] over = e == moving || end <= now || other ? null : Lengths.of(ms.l, e.title);
+            if (over != null && over[over.length - 1 - over.length / 5] - over[over.length / 5] >= 8) ring.fray(c, p, end, over, col, sweep);          // it varies: the end frays
+            else if (e.likely > e.end && e.likely > now && e != moving) stretch(c, 1.4f, 0xC0, col == 0 ? Metro.TEXT : col, end, lag + e.likely, sweep);      // as long as it usually takes
             if (g > 0.02f) stretch(c, 1 + 1.4f * g, Math.round(200 * g), 0xFFFFFFFF, e.at + lag, end, sweep);
         }
         if (scrubAt >= 0 && scrubDay == 0 && !zoom && day() && HomeData.dayStart() + scrubAt > now) {      // into the hours to come: when you were out on the days most like this one
             java.util.ArrayList<java.util.ArrayList<long[]>> G = Alike.ghosts(ms.l, new Runnable() { public void run() { postInvalidate(); } });
             for (int i = 0; i < G.size(); i++) for (long[] s : G.get(i)) arcT(c, 63.5f - 2.5f * i, 1, HomeTimeline.withA(Metro.SUB, 0xB0 - 0x28 * i), a + s[0], a + s[1], 360);
         }
+        if (!other && day() && near() == 0) for (long[] g : usable(now)) arcT(c, 63.5f, 1.3f, HomeTimeline.withA(HudFrame.TEAL, 0xB0), g[0], g[1], sweep);           // inside: the time that is really free
         if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 61, 75, Metro.TEXT, 1.4f, 360);
         else if (moving == null) tickT(c, zoom ? zoomFrom : near() > 0.99f && Motion.on(ms.l) ? Travel.beat(now) : now, 62.5f, 73.5f, Metro.TEXT, 1.4f, sweep);
+    }
+
+    private ArrayList<long[]> free = new ArrayList<long[]>(); private long freeAt;
+    /** free time between the events ahead less the ways and what they usually run over (Answers.usable); none on a day without events ahead */
+    private ArrayList<long[]> usable(long now) {
+        if (now - freeAt < 30000L) return free;
+        freeAt = now; free = new ArrayList<long[]>(); if (!Prefs.of(ms.l).getBoolean("dlFree", true)) return free;
+        ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(); for (HomeData.Item e : events) if (!e.allDay && e.end > e.at && e.end > now) L.add(e);
+        boolean ahead = false; for (HomeData.Item e : L) ahead |= e.at > now; if (!ahead) return free;
+        int n = L.size(); long[] at = new long[n], end = new long[n]; int[] way = new int[n], over = new int[n]; Odds.Day d = Odds.day;
+        for (int i = 0; i < n; i++) { HomeData.Item e = L.get(i); at[i] = e.at; end[i] = e.end; over[i] = (int) Math.max(0, (e.likely - e.end) / 60000L); if (d != null) for (int k = 0; k < d.id.length; k++) if (d.id[k] == e.id && d.at[k] == e.at) way[i] = d.way[k]; }
+        long bed = Math.min(Learn.bedtime(ms.l, HomeData.dayStart()), HomeData.dayAt(1)); return free = Answers.usable(at, end, way, over, now, bed);
     }
 
     // ---- the rows and the ring answer each other

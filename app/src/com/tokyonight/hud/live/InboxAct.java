@@ -316,6 +316,10 @@ public class InboxAct extends Activity {
                 card.addView(body);
             }
 
+            Bonds.Pulse turn = Bonds.pulseOf(this, it.sender); final long since = turn == null ? 0 : turn.pending; float due = since == 0 ? -1 : Answers.due(turn.mine, System.currentTimeMillis() - since);
+            ArrayList<String> chat = new ArrayList<String>(); for (String[] m : NoteLog.since(this, since == 0 ? Long.MAX_VALUE : since - 1000)) if (it.sender.equals(m[2]) && !m[3].isEmpty()) chat.add(m[3]);
+            if (chat.size() >= 4 || due >= 0.5f) card.addView(new Profile(chat.size() >= 4 ? chat : new ArrayList<String>(), due), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
             // action row
             LinearLayout acts = new LinearLayout(this);
             acts.setOrientation(LinearLayout.HORIZONTAL);
@@ -388,6 +392,30 @@ public class InboxAct extends Activity {
             list.addView(card, clp);
         }
         Motion.stagger(list);
+    }
+
+    /** a long chat you have not answered, as a profile: a stroke for each message, as high as it wants something of you (a question, a time); touched, that message is read out under it. Over it how long they wait, full when longer than you usually take */
+    private final class Profile extends View {
+        final ArrayList<String> chat; final float due; int on = -1; final android.text.TextPaint q = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        Profile(ArrayList<String> chat, float due) {
+            super(InboxAct.this); this.chat = chat; this.due = due; float most = 0; for (int i = 0; i < chat.size(); i++) { float w = Answers.weight(chat.get(i)); if (w > most) { most = w; on = i; } }
+            setContentDescription((due >= 1 ? "waits longer than you usually take. " : "") + (chat.isEmpty() ? "" : chat.size() + " messages, " + Answers.says(chat) + ": " + chat.get(on)));
+        }
+        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), Math.round((chat.isEmpty() ? 22 : 82) * dp)); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float w = getWidth(), y = 2 * dp; q.setTypeface(mono);
+            if (due >= 0.5f) { q.setStyle(android.graphics.Paint.Style.STROKE); q.setStrokeWidth(1.4f * dp); q.setColor(due >= 1 ? HomeData.ORANGE : Metro.DIM); c.drawLine(0, y, w * Math.min(1, due), y, q); q.setStyle(android.graphics.Paint.Style.FILL); q.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity); if (chat.isEmpty()) c.drawText(due >= 1 ? "longer than you usually take" : "soon longer than you usually take", 0, y + 14 * dp, q); }
+            if (chat.isEmpty()) return;
+            int n = chat.size(); float foot = 42 * dp, step = Math.min(14 * dp, w / n); q.setStyle(android.graphics.Paint.Style.STROKE);
+            for (int i = 0; i < n; i++) { float x = (i + 0.5f) * step; q.setStrokeWidth((i == on ? 2.4f : 1.4f) * dp); q.setColor(i == on ? Metro.TEXT : HomeData.CYAN); c.drawLine(x, foot, x, foot - Answers.weight(chat.get(i)) * 32 * dp, q); }
+            q.setStyle(android.graphics.Paint.Style.FILL); q.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity); q.setColor(Metro.DIM); c.drawText(n + " messages, " + Answers.says(chat), 0, foot + 15 * dp, q);
+            q.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity); q.setColor(Metro.TEXT); c.drawText(android.text.TextUtils.ellipsize(Link.mask(chat.get(on)), q, w, android.text.TextUtils.TruncateAt.END).toString(), 0, foot + 33 * dp, q);
+        }
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (chat.isEmpty() || e.getY() > 46 * dp) return false;
+            int i = Math.max(0, Math.min(chat.size() - 1, (int) (e.getX() / Math.min(14 * dp, getWidth() / (float) chat.size())))); if (i != on) { on = i; performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); invalidate(); }
+            return true;
+        }
     }
 
     private void replyTo(final ThreadItem it) {

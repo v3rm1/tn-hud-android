@@ -118,6 +118,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **The delta of your walks.** A year of paths as one river system: the more often you went a way, the wider it is. *Way in:* search `delta`.
 - **The orbit of your sleep.** Each night a point by bedtime and wake-up, joined to a curve; tight when steady. *Way in:* search `orbit`.
 - **Focus figures.** Each focus session leaves the figure two pendulums draw: finer for a long one, broken where you unlocked the phone. *Way in:* search `figures`.
+- **The month as a score.** Sleep, steps, focus, meetings, screen, music and daylight day by day, a line each; a bracket joins two that move together, with how surely. *Way in:* search `score`.
 - **The true sun.** How far the sun is from the clock today, when it stands highest here, and the figure of eight it draws over a year. *Way in:* search `sundial` or `true sun`.
 - **Contact sheet.** The photos of a day in frames with their numbers. Tap a picture to open it, its number to mark it with a red pencil. A day of fifteen photos or more has a light leak at the edge. *Way in:* search `contact`.
 - **Phases of the day.** What your days are made of, along a line, joined by strokes as thick as you usually pass that way; tap one for how long it lasts and what follows. *Way in:* search `phases`.
@@ -127,7 +128,19 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Seen rows shrink.** Three looks at a row without doing anything about it, and it is only its name until something about it changes. What is due, alerts and events never shrink. *Switch:* Settings › Home › Home › Seen rows shrink.
 - **Your order.** The words under an open row stand in the order you choose them in, and a swipe to the right on a row does what you usually do with such a row; its name shows before you let go. Pull further for the usual swipe. *Way in:* by itself after three or four times; "forget what the launcher learnt" clears it.
 - **How sure a guess must be.** Draw a guess to the right, or hold it and slide either way: less likely ones go or come as the finger moves. The likeliest always stays, to slide back by. It also holds for the next app above the keys.
-- **A figure under the rows.** Where there is room under the last row, one figure when it has something to say, with its words above it: *rain*, until when it is dry or when it stops; *pace*, apps opened today against the middle half of your days like this one, only when today lies outside it; *evening*, where the rest of the day goes, each place as wide as it is likely, while that is open; *week*, the coming seven days as hills, the freest evening bright. *Way in:* by itself; tap it for what it is about, swipe it left to be rid of it here for a while. *Switch:* Settings › Home › Home › A figure under the rows.
+- **A figure under the rows.** Where there is room under the last row, one figure when it has something to say, with its words above it. Tap it for what it is about, swipe it left to be rid of it here for a while. *Switch:* Settings › Home › Home › A figure under the rows. The first of these that applies:
+  - *departures*, each as tall as your chance to catch it from here: "the 17:42 is safe, the 17:32 one in three"; when you are about to leave or stand near a stop
+  - *rain*, until when it is dry or when it stops
+  - *charge*, until your bedtime as it went on your own evenings: "about 12 % left at 23:15"; only when it may run short
+  - *sleep*, your last seven nights and tonight's up to the alarm: "7 h 10 if you go to bed now"; from an hour and a quarter before your bedtime, at home
+  - *pace*, apps opened today against the middle half of your days like this one, only when today lies outside it
+  - *evening*, where the rest of the day goes, each place as wide as it is likely, while that is open
+  - *slipped*, the open tasks you put off most, from four times on, a mark for each move
+  - *today*, from 20:00, what the day went to: people, work, screen, outside
+  - *week*, the coming seven days as hills, the freest evening bright
+- **Free time that is free.** A fine line inside the ring marks the free time ahead you can really use: less the ways to the next events and what the ones before usually run over. *Switch:* Settings › Home › Home.
+- **Ends that fray.** The end of an event that has run over by different amounts frays on the ring, each line as long as it ran on in a fifth of all cases; a sharp end can be trusted. *Way in:* by itself after three times.
+- **Where today went.** From 19:00 the strokes of the ring's finished part have the colour of what each quarter of an hour went to: people violet, work blue, screen orange, outside green.
 - **One question a day.** In the morning about today, from six in the evening about tomorrow: "Work or home tomorrow?". Asked only when the answer settles much of what is open; the guesses then go by it. *Way in:* by itself; tap the row for the two answers, swipe it left for "not today". Three passed over in a row: a week of silence. *Switch:* Settings › Home › Home › One question a day.
 - **Yesterday, guessed and real.** A past day shows the morning's guesses beside the time it really was; what went differently is orange. *Way in:* swipe the line above the rows to the right. The first row says whether the day counts for the guesses: swipe it left to leave the day out, or tap it for *ill*, *a holiday*, *not a usual day*.
 - **Different lives.** Working from home for a week, days off and trips are told from the ordinary life within two or three days, or at once by an all-day event such as "Urlaub". The guesses then go by the days like it, and a week away doesn't spoil the ordinary ones. *Say:* `which week is this`.
@@ -226,6 +239,8 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **What is offered.** Copy the code, reply, call back, the way to an address, a flight, pay a bill, join, make it a task, explain, mute for an hour. *Way in:* open the row on the home or in the pop-up.
 - **Unified inbox.** WhatsApp, Telegram, Signal, mail and missed calls, a line per person, with reply. *Way in:* search `inbox`.
 - **Notification history.** Seven days, searchable, on the phone only. *Way in:* search `history`, or Ask `search notifications for dentist`. `forget notification history` empties it.
+- **Who is waiting.** In the open *chats* row and the inbox a line under a chat shows how long they have waited, by how you usually answer that person: from half of it on, full and orange when longer than four of five of your answers took. Needs four answers. *Way in:* by itself.
+- **Where to jump in.** In the inbox a chat of four or more unanswered messages has a profile: a stroke for each message, as high as it wants something of you (a question, a time). The highest is read out; slide along it for the others. *Way in:* search `inbox`.
 - **Questions still open.** A question someone asked you, still open after a day, comes back once with *reply* and *answered*. *Way in:* by itself; Settings › Notifications › Cards & pop-ups.
 - **Waiting for an answer.** A question you asked in a chat of two that has no answer after two days comes back once, with *ask again* and *drop it*. Any message from them, or another from you, closes it. *Way in:* by itself. It knows what you send from TN-HUD or write with its keyboard. *Switch:* Settings › Notifications › Cards & pop-ups.
 - **Messages begun.** One you began with TN-HUD's keyboard and didn't send stands on the thread after ten minutes, until the next day. *Way in:* tap it: WhatsApp opens with the text in it, for another app the text is copied. *Switch:* the same card.
@@ -557,6 +572,7 @@ Each of these opens or runs in the same ways: its name in the search bar, Ask (`
 | The orbit of your sleep | each night a point by bedtime and wake-up, joined to a curve | `orbit` |
 | Focus figures | the figure two pendulums draw for each focus session | `figures` |
 | The true sun | how far the sun is from the clock today, and the figure of eight it draws over a year | `sundial` |
+| The month as a score | sleep, steps, focus, meetings and screen day by day, with a bracket where two move together | `score` |
 | Contact sheet | the photos of a day in frames with their numbers; tap a number to mark one in red | `contact` |
 | Phases of the day | what your days are made of, how long each part lasts and what follows | `phases` |
 | Signal map | mobile signal where you've been; the best spot for a call | `signal` |
@@ -672,7 +688,8 @@ Every switch and choice in the settings with its default, group by group, in the
 | Home | The last hour, large | on | Within an hour of an event or of leaving, the ring shows that hour instead of the day. |
 | Home | What follows an event | on | For twenty minutes after an event its row turns into what usually comes next. |
 | Home | Seen rows shrink | on | A row looked at three times without doing anything about it shrinks to its name until it changes. |
-| Home | A figure under the rows | on | One figure when it has something to say: rain, your pace, the evening, the week ahead. |
+| Home | Free time that is free | on | A line inside the ring marks the free time ahead you can really use. |
+| Home | A figure under the rows | on | One figure when it has something to say: departures, rain, charge, sleep, pace, the evening, what slips, today, the week. |
 | Home | One question a day | on | In the morning about today or in the evening about tomorrow, a row asks the one thing that would settle most of what is open. |
 | Home | A pause in a loop | on | After five short visits in a row to the same feeds, chats or games the next one takes a second longer and says what usually ended such rounds. |
 | Home | What matters leads | on | The home's figures put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row. |

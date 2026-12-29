@@ -305,7 +305,7 @@ final class TimelinePlain {
     /** ", free until 11:00" when nothing is on */
     private String free(long now) {
         if (t.view != HomeViews.NOW) return "";
-        for (HomeData.Item e : t.items) if (e.kind == HomeData.EVENT && !e.allDay && !over(e, now)) return e.at > now ? ", free until " + Day.hm(e.at) : "";
+        for (HomeData.Item e : t.items) if (e.kind == HomeData.EVENT && !e.allDay && !over(e, now)) { if (e.at <= now) return ""; long go = e.at; for (HomeData.Item g : t.items) if (g.kind == HomeData.LEAVE && g.at < e.at && g.at > e.at - 3 * 3600000L) go = g.at; return go > now ? ", free until " + Day.hm(go) : ""; }
         Ahead.Plays p = Forecast.chosen() == null ? null : Forecast.plays();                                                      // the evening is chosen: free until it takes you there
         if (p != null && p.leaves(0.5) > now) return ", free until " + Day.hm(p.leaves(0.5));
         return ", free for the rest of it";

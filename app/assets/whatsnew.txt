@@ -2123,3 +2123,10 @@ New: in that room stands a figure when it has something to say, with its words a
 
 696
 Removed: the blades that closed in as the home opened. They said nothing.
+
+697
+New: under the rows, when there is something to say: the departure you still catch, the charge at bedtime, tonight's sleep, tasks you keep putting off, and in the evening what the day went to.
+New: a line inside the ring marks the free time you can really use. The end of an event that often runs over frays.
+New: under a chat, how long they have waited by how you usually answer them.
+New: in the inbox a long chat shows where something is asked of you. Slide along it.
+New: search "score" for your month day by day, with a bracket where two things move together.

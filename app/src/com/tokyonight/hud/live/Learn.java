@@ -345,7 +345,8 @@ final class Learn {
         if (now - at < 10 * 60000L) return;
         int last = p.getInt("lnBatLvl", -1);
         boolean was = p.getBoolean("lnBatChg", true);
-        SharedPreferences.Editor e = p.edit().putLong("lnBatAt", now).putInt("lnBatLvl", d.battery).putBoolean("lnBatChg", d.charging);
+        String log = p.getString("btLog", ""), one = now + ":" + (d.charging ? 101 : d.battery); int cut = log.lastIndexOf(',') + 1; boolean due = log.isEmpty() || now - Long.parseLong(log.substring(cut, log.indexOf(':', cut))) > 28 * 60000L; int from = log.length() > 24000 ? log.indexOf(',', log.length() - 24000) + 1 : 0;       // three weeks and more, for the evenings to come (Answers)
+        SharedPreferences.Editor e = p.edit().putString("btLog", !due ? log : log.substring(from) + (log.isEmpty() ? "" : ",") + one).putLong("lnBatAt", now).putInt("lnBatLvl", d.battery).putBoolean("lnBatChg", d.charging);
         if (!d.charging && !was && last >= d.battery && now - at < 3 * 3600000L) {
             float rate = (last - d.battery) / ((now - at) / 3600000f);
             if (rate <= 40) {

@@ -428,7 +428,8 @@ final class HomeData {
             String text = i < Link.nText.length ? Link.nText[i] : "";
             Object[] line = new Object[]{head + "  " + text, new Runnable() { public void run() { if (ms == null) return; for (int j = 0; j < Link.nKey.length; j++) if (Link.nKey[j].equals(key)) { ms.openNote(j); break; } } },
                     clearable ? new Runnable() { public void run() { Link.send(c, "dismiss", key, 0); } } : null};
-            chats.detail.add(line);
+            Bonds.Pulse turn = who == null ? null : Bonds.pulseOf(c, who); float due = turn == null || turn.pending == 0 ? -1 : Answers.due(turn.mine, now - turn.pending);
+            chats.detail.add(due < 0.5f ? line : new Object[]{line[0], line[1], line[2], due});                      // how long they wait, by how you usually answer (HomeClean, HomeRows)
         }
         chats.value = w == 0 ? "nothing waiting" : w + " waiting"; chats.col = w == 0 ? Metro.DIM : CYAN;
         try { ArrayList<String[]> wt = Ops.waiting(); if (!wt.isEmpty()) chats.right = "oldest " + wt.get(0)[1].toLowerCase(Locale.ROOT); } catch (Throwable ignored) { }

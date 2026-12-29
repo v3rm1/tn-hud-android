@@ -13,12 +13,17 @@ import java.util.List;
  * The figure under the last row, where there is room (pref hmFigure): one at a time, only when it has something to say, and it says it in
  * words above the lines. Nothing in it moves. Which one stands there is the one that tells most now (pick):
  *
+ *   go        the next departures, each as tall as your chance to catch it from here, when you are about to leave or stand near the stop
+ *   charge    the charge until your bedtime as it went on your own evenings, when it may run short
+ *   sleep     your last seven nights and tonight's up to the alarm, late in the evening
+ *   slipped   the tasks you put off most, from four times on
+ *   today     what the day went to, from eight in the evening; the ring's strokes have the same colours
  *   rain      the chance of rain over the next hours, when it is about to turn: until when it is dry, or when it stops
  *   pace      how often you took up the phone today against the middle half of your days like this one, when today lies outside it
  *   evening   where the rest of the day goes, each place as wide as it is likely (Ahead's plays), while it is open
  *   week      the coming seven days as hills, high where events lie close: which evening is free
  *
- * A tap opens what it is about; swiped to the left it does not come back here for a while (Adapt.unlike). turn, shares, band, hills and
+ * (The sums are Answers'.) A tap opens what it is about; swiped to the left it does not come back here for a while (Adapt.unlike). turn, shares, band, hills and
  * free are pure (FigureTest).
  */
 final class Figure {
@@ -87,7 +92,7 @@ final class Figure {
 
     // ---------------------------------------------------------------- on the phone
 
-    static final class F { String key, says; int col; long at; float[][] v; List<String> names; long[] t; float[] pop; int best; long turn; Runnable open; }
+    static final class F { String key, says; int col; long at, made; float[][] v; List<String> names; long[] t; float[] pop; int best; long turn; int[] n; Runnable open; }
 
     private static volatile List<Long> opens = new ArrayList<Long>(); private static volatile List<List<long[]>> week; private static volatile long[] starts; private static volatile long weekAt; private static F now; private static long pickedAt;
     static boolean on(Context c) { return Prefs.of(c).getBoolean("hmFigure", true); }
@@ -98,17 +103,74 @@ final class Figure {
     static F now(final MetroStart ms) {
         final Context c = ms.l; long t = System.currentTimeMillis();
         if (!on(c)) return now = null;
-        if (now != null && t - pickedAt < 30 * M && !Adapt.unliked(c, "figure " + now.key)) return now;
+        if (now != null && t - now.made < M && !Adapt.unliked(c, "figure " + now.key)) return now;
+        if (now != null && t - pickedAt < 30 * M) { F f = make(ms, now.key, t); if (ok(c, f)) return now = f; }                    // the same one, with the minute's figures
         if (now == null && t - pickedAt < M) return null;
         pickedAt = t; now = null;
-        F f = rain(ms, t); if (ok(c, f)) return now = f;
-        f = pace(ms, t); if (ok(c, f)) return now = f;
-        f = evening(ms, t); if (ok(c, f)) return now = f;
-        f = week(ms, t); return now = ok(c, f) ? f : null;
+        for (String k : ORDER) { F f = make(ms, k, t); if (ok(c, f)) return now = f; }
+        return null;
+    }
+    static final String[] ORDER = {"go", "rain", "charge", "sleep", "pace", "evening", "slipped", "today", "week"};
+    private static F make(MetroStart ms, String k, long t) {
+        F f = null;
+        try { f = k.equals("go") ? go(ms, t) : k.equals("rain") ? rain(ms, t) : k.equals("charge") ? charge(ms, t) : k.equals("sleep") ? sleep(ms, t) : k.equals("pace") ? pace(ms, t) : k.equals("evening") ? evening(ms, t) : k.equals("slipped") ? slipped(ms, t) : k.equals("today") ? today(ms, t) : week(ms, t); }
+        catch (RuntimeException e) { Incidents.fail(ms.l, "figure " + k, e); }
+        if (f != null) f.made = t;
+        return f;
     }
     private static boolean ok(Context c, F f) { return f != null && !Adapt.unliked(c, "figure " + f.key); }
     static void again() { pickedAt = 0; now = null; }
 
+    private static F go(final MetroStart ms, long t) {
+        ArrayList<Transit.Dep> L = Transit.deps; if (L == null || L.isEmpty() || Transit.stop == null || t - Transit.fetchedAt > 6 * M || Transit.stopM > 1200) return null;
+        HomeData.Item e = Adapt.next(ms.l, t); boolean soon = Forecast.leaving() || e != null && e.at - t < 90 * M || Places.nowAt == null && Transit.stopM < 400; if (!soon) return null;
+        int walk = Transit.walkMin(Transit.stopM); ArrayList<Transit.Dep> D = new ArrayList<Transit.Dep>(); for (Transit.Dep d : L) if (d.at > t && d.at < t + 60 * M && D.size() < 6) D.add(d);
+        F f = new F(); f.key = "go"; f.at = t; f.t = new long[D.size()]; f.pop = new float[D.size()]; f.names = new ArrayList<String>(); int safe = -1;
+        for (int i = 0; i < D.size(); i++) { f.t[i] = D.get(i).at; f.pop[i] = (float) Answers.caught((D.get(i).at - t) / (double) M, walk, Odds.spread); f.names.add(String.valueOf(D.get(i).line)); if (safe < 0 && f.pop[i] >= 0.9f) safe = i; }
+        if (D.isEmpty()) return null;
+        int hope = -1; for (int i = 0; i < (safe < 0 ? D.size() : safe); i++) if (f.pop[i] >= 0.1f) hope = i;
+        if (safe < 0 && hope < 0) return null;
+        f.best = safe < 0 ? hope : safe; f.col = HomeData.CYAN; f.says = "the " + Day.hm(f.t[f.best]) + (safe < 0 ? " is " + Answers.chance(f.pop[hope]) : " is safe" + (hope >= 0 ? ", the " + Day.hm(f.t[hope]) + " " + Answers.chance(f.pop[hope]) : ""));
+        f.open = new Runnable() { public void run() { ms.setHomeView(HomeViews.WORLD); } };
+        return f;
+    }
+    private static List<long[]> chargeLog; private static String chargeOf;
+    private static F charge(final MetroStart ms, long t) {
+        HudRenderer.Data d = HudBus.data; android.content.SharedPreferences p = Prefs.of(ms.l); if (d == null || d.charging || d.battery <= 0 || Usual.minute(t) < 13 * 60 && d.battery > 30) return null;
+        long bed = Learn.bedtime(ms.l, Spend.dayStart(t - 5 * H)); if (bed - t < 90 * M || bed - t > 14 * H) return null;
+        String s = Prefs.str(ms.l, "btLog", ""); if (!s.equals(chargeOf)) { chargeLog = Smart.parse(s); chargeOf = s; }
+        float[][] v = Answers.evenings(chargeLog, d.battery, t, bed);
+        if (v.length < 5) { if (Learn.drainHours(ms.l) < 8) return null; float[] h = new float[24]; for (int i = 0; i < 24; i++) h[i] = Learn.drain(p, i); v = Answers.likely(h, d.battery, t, bed, 24); }
+        int n = v[0].length - 1; float mid = Answers.quantile(v, n, 0.5), low = Answers.quantile(v, n, 0.15); if (mid > 30 && low > 12) return null;                     // it lasts: nothing to say
+        F f = new F(); f.key = "charge"; f.at = t; f.turn = bed; f.v = v; f.col = low <= 3 ? HomeData.RED : HomeData.ORANGE; int empty = 0; for (float[] x : v) if (x[n] <= 1) empty++;
+        f.says = mid <= 1 ? "likely empty before " + Day.hm(bed) : "about " + Math.round(mid) + " % left at " + Day.hm(bed) + (empty * 5 >= v.length ? ", empty on " + Math.round(100f * empty / v.length) + " % of evenings" : "");
+        f.open = new Runnable() { public void run() { Actions.run(ms.l, "battery"); } };
+        return f;
+    }
+    private static F sleep(final MetroStart ms, long t) {
+        int[] s = Learn.sleep(ms.l, t); if (s == null || !"home".equals(Places.nowAt)) return null;
+        long eve = Spend.dayStart(t - 5 * H), bed = eve + (s[0] < 720 ? s[0] + 1440 : s[0]) * M; if (t < bed - 75 * M || t > bed + 4 * H) return null;
+        long al = Moments.nextAlarm(ms.l), up = al > t + 2 * H && al < t + 14 * H ? al : eve + D + s[1] % 1440 * M; ArrayList<float[]> N = new ArrayList<float[]>();
+        for (String x : Prefs.str(ms.l, "bdHist", "").split(";")) { String[] q = x.split(":"); if (q.length < 3) continue; float b = Float.parseFloat(q[1]), l = Float.parseFloat(q[2]); if (b >= 18 * 60 && l > 120 && l < 960) N.add(new float[]{b, b + l}); }
+        while (N.size() > 7) N.remove(0); if (N.size() < 3) return null;
+        N.add(new float[]{(t - eve) / (float) M, (up - eve) / (float) M}); F f = new F(); f.key = "sleep"; f.at = t; f.v = N.toArray(new float[0][]); f.col = HomeData.VIOLET;
+        f.says = Depart.span(Math.max(0, (up - t) / M / 5 * 5)) + " if you go to bed now" + (up == al ? ", until the alarm" : ""); f.open = new Runnable() { public void run() { Actions.run(ms.l, "orbit"); } };
+        return f;
+    }
+    private static F slipped(final MetroStart ms, long t) {
+        if (Usual.minute(t) < 9 * 60) return null;
+        ArrayList<Object[]> L = Answers.slipped(Prefs.str(ms.l, "tkMoved", ""), Tasks.open(ms.l), Days.day(t)); if (L.isEmpty() || (Integer) L.get(0)[1] < 4) return null;
+        F f = new F(); f.key = "slipped"; f.names = new ArrayList<String>(); int n = Math.min(4, L.size()); f.n = new int[n]; f.t = new long[n]; for (int i = 0; i < n; i++) { f.names.add((String) L.get(i)[0]); f.n[i] = (Integer) L.get(i)[1]; f.t[i] = Math.max(1, (Integer) L.get(i)[2]); }
+        f.col = HomeData.ORANGE; f.says = f.names.get(0) + ", moved " + f.n[0] + " times"; f.open = new Runnable() { public void run() { ms.setHomeView(HomeViews.FOCUS); } };
+        return f;
+    }
+    static final int[] SPENT = {Metro.LINE, HomeData.VIOLET, HomeData.BLUE, HomeData.ORANGE, HomeData.GREEN};
+    private static F today(final MetroStart ms, long t) {
+        int[] s = Look.spent; if (s == null || Look.busyDay != Spend.dayStart(t) || Usual.minute(t) < 20 * 60) return null;
+        int[] n = Answers.sum(s); int b = 1; for (int i = 2; i < 5; i++) if (n[i] > n[b]) b = i; if (n[1] + n[2] + n[3] + n[4] < 12) return null;
+        F f = new F(); f.key = "today"; f.n = n; f.best = b; f.says = "today was mostly " + Answers.SPENT[b] + ", " + Depart.span(n[b] * 15); f.open = new Runnable() { public void run() { Actions.run(ms.l, "score"); } };
+        return f;
+    }
     private static F rain(final MetroStart ms, long t) {
         HudRenderer.Data d = HudBus.data; if (d == null || d.hrT == null || d.hrPop == null) return null;
         long[] w = turn(d.hrT, d.hrPop, t); if (w == null) return null;
@@ -160,7 +222,30 @@ final class Figure {
         RectF box = new RectF(l, y - 8 * dp, r, y + (30 + HIGH + 26) * dp); float top = y + 34 * dp, foot = top + (HIGH - 18) * dp, w = r - l;
         tp.setTypeface(MetroShade.regular); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setColor(Metro.SUB); c.drawText(Metro.shrink(tp, f.says, w), l, y + 13 * dp, tp);
         p.setShader(null); p.setPathEffect(null); p.setStyle(Paint.Style.STROKE); p.setStrokeJoin(Paint.Join.ROUND);
-        if (f.key.equals("rain")) {
+        if (f.key.equals("go")) {
+            long b = f.at + 60 * M; p.setStrokeWidth(Math.max(1, 0.7f * dp)); p.setColor(Metro.LINE); c.drawLine(l, foot, r, foot, p); float free = l - 99 * dp;
+            for (int i = 0; i < f.t.length; i++) {
+                float X = l + w * (f.t[i] - f.at) / (float) (b - f.at), high = Math.max(2 * dp, f.pop[i] * (foot - top)); boolean best = i == f.best; p.setStrokeWidth((best ? 2.6f : 1.6f) * dp); p.setColor(best ? Metro.TEXT : HomeTimeline.withA(f.col, f.pop[i] < 0.1f ? 0x50 : 0xD0)); c.drawLine(X, foot, X, foot - high, p);
+                String at = Day.hm(f.t[i]); tp.setTextSize(11 * sd); float tw = tp.measureText(at); if (X - tw / 2 > free + 6 * dp && X + tw / 2 <= r + 2 * dp) { tick(c, tp, at, Math.max(l + tw / 2, X), foot, Paint.Align.CENTER, dp, sd); free = Math.max(l + tw / 2, X) + tw / 2; }
+            }
+        } else if (f.key.equals("charge")) {
+            int n = f.v[0].length; float m = 100; for (float[] x : f.v) m = Math.max(1, x[0]);
+            p.setStrokeWidth(Math.max(1, 0.7f * dp)); p.setColor(Metro.LINE); c.drawLine(l, foot, r, foot, p); p.setColor(HomeTimeline.withA(f.col, 0x38));
+            for (float[] x : f.v) { Path q = new Path(); for (int i = 0; i < n; i++) { float X = l + w * i / (n - 1f), v = foot - x[i] / m * (foot - top); if (i == 0) q.moveTo(X, v); else q.lineTo(X, v); } c.drawPath(q, p); }
+            Path q = new Path(); for (int i = 0; i < n; i++) { float X = l + w * i / (n - 1f), v = foot - Answers.quantile(f.v, i, 0.5) / m * (foot - top); if (i == 0) q.moveTo(X, v); else q.lineTo(X, v); } p.setStrokeWidth(2 * dp); p.setColor(f.col); c.drawPath(q, p);
+            hours(c, tp, f.at, f.turn, l, w - 34 * dp, foot, dp, sd); tick(c, tp, "bed", r, foot, Paint.Align.RIGHT, dp, sd);
+        } else if (f.key.equals("sleep")) {
+            float a = 1e9f, z = 0; for (float[] x : f.v) { a = Math.min(a, x[0]); z = Math.max(z, x[1]); } float lane = (foot - top) / f.v.length;
+            for (int i = 0; i < f.v.length; i++) { float v = top + (i + 0.5f) * lane; boolean now0 = i == f.v.length - 1; p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth((now0 ? 3 : 2) * dp); p.setColor(now0 ? Metro.TEXT : HomeTimeline.withA(f.col, 0x60 + 0x70 * i / f.v.length)); c.drawLine(l + w * (f.v[i][0] - a) / (z - a), v, l + w * (f.v[i][1] - a) / (z - a), v, p); p.setStrokeCap(Paint.Cap.BUTT); }
+            for (int h = (int) Math.ceil(a / 120) * 2; h * 60 < z; h += 2) tick(c, tp, String.valueOf(h % 24), l + w * (h * 60 - a) / (z - a), foot, Paint.Align.CENTER, dp, sd);
+        } else if (f.key.equals("slipped")) {
+            long most = 1; for (long x : f.t) most = Math.max(most, x); float lane = Math.min(26 * dp, (foot - top) / f.t.length);
+            for (int i = 0; i < f.t.length; i++) { float v = top + (i + 0.75f) * lane; tp.setTextSize(12 * sd); tp.setColor(i == 0 ? Metro.TEXT : Metro.SUB); c.drawText(Metro.shrink(tp, f.names.get(i), w * 0.5f), l, v, tp); float x0 = l + w * 0.54f, x1 = x0 + (w * 0.46f) * f.t[i] / most; p.setStrokeWidth(1.4f * dp); p.setColor(HomeTimeline.withA(f.col, i == 0 ? 0xF0 : 0x90)); c.drawLine(x0, v - 4 * dp, x1, v - 4 * dp, p); for (int k = 0; k < f.n[i]; k++) { float X = x0 + (x1 - x0) * k / Math.max(1, f.n[i] - 1f); c.drawLine(X, v - 7 * dp, X, v - dp, p); } }
+            tick(c, tp, "each mark a move, " + most + (most == 1 ? " day" : " days") + " in all", l, top + f.t.length * lane - 4 * dp, Paint.Align.LEFT, dp, sd);
+        } else if (f.key.equals("today")) {
+            int most = 1, k = 0; for (int i = 1; i < 5; i++) most = Math.max(most, f.n[i]);
+            for (int i = 1; i < 5; i++) { if (f.n[i] == 0) continue; float v = top + (k++ + 0.7f) * 22 * dp; tp.setTextSize(12 * sd); tp.setColor(i == f.best ? Metro.TEXT : Metro.SUB); c.drawText(Answers.SPENT[i], l, v, tp); float x0 = l + 62 * dp, x1 = x0 + (r - x0 - 62 * dp) * f.n[i] / most; p.setStrokeWidth(0.8f * dp); p.setColor(SPENT[i]); for (float X = x0; X <= x1; X += 3 * dp) c.drawLine(X, v - 9 * dp, X, v, p); tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.DIM); c.drawText(Depart.span(f.n[i] * 15), r, v, tp); tp.setTextAlign(Paint.Align.LEFT); }
+        } else if (f.key.equals("rain")) {
             long a = f.at, b = a + 9 * H; Path q = new Path(); boolean on = false; float half = foot - 0.5f * (foot - top);
             p.setStrokeWidth(Math.max(1, 0.7f * dp)); p.setColor(Metro.LINE); c.drawLine(l, foot, r, foot, p);
             for (int x = 0; x <= 90; x++) { long t = a + (b - a) * x / 90; float v = foot - at(f.t, f.pop, t) / 100 * (foot - top), X = l + w * x / 90; if (on) q.lineTo(X, v); else q.moveTo(X, v); on = true; }
