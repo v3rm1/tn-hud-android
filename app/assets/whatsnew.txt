@@ -2141,3 +2141,9 @@ New: search "service" for what you do every so often. Tell Ask "just descaled th
 
 699
 Fixed: the settings build with less work. Android complained about each row, over two hundred times on every opening.
+
+700
+New: each figure under the rows says what it is, and under it how to read it. Departures name the stop, the way there and each line.
+New: hold the Wi-Fi tile for "Trust this Wi-Fi", or tell Ask "add this wifi to known wifis".
+Changed: the thread's light rests 20 seconds after your last touch, not 45.
+Changed: less graphics memory while the lock screen is hidden and when the home is dimmed in the dark.

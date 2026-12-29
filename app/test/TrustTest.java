@@ -11,6 +11,7 @@ public class TrustTest {
     }
     static String of(String l) { return Arrays.toString(Trust.parse(l)); }
     public static void main(String[] a) {
+        is("in other words", of("add the current wifi to known wifis for the launcher") + of("add this wi-fi to trusted networks") + of("remember this wifi") + of("add this wifi as home"), "[wifi, , trusted][wifi, , trusted][wifi, , trusted][wifi, , home]");
         is("list", of("Trusted wifis?") + of("my trusted networks"), "[list][list]");
         is("this one", of("trust this wifi"), "[wifi, , trusted]");
         is("this one is home", of("This Wi-Fi is also my home."), "[wifi, , home]");

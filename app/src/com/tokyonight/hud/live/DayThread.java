@@ -107,7 +107,7 @@ final class DayThread {
 
     private ThreadLight chip;                                     // the graphics chip draws the light, where it can
     private boolean growing; private long from, woke = -1; private float top, foot;
-    static final long LIVES = 45000;                              // ms it stays lively after the last touch
+    static final long LIVES = 20000;                              // ms it stays lively after the last touch
     boolean near, quiet;                                          // near: something is due now; quiet: only swaying, a slower beat will do
     private float yOf(int i) { return top + (foot - top) * i / (N - 1); }
 

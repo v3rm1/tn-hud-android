@@ -63,6 +63,8 @@ final class WifiSheet {
                 } catch (Throwable ignored) { }
             } });
         }
+        final String net = !"Wi-Fi".equals(ssid) ? ssid : ip.isEmpty() ? null : Devices.wifiNow;
+        if (net != null && !Trust.wifi(c, net)) { labels.add("Trust this Wi-Fi"); acts.add(new Runnable() { public void run() { Trust.add(c, Trust.ONLY, net, Double.NaN, Double.NaN); Metro.toast(c, net + " is trusted"); } }); }
         labels.add("Reconnect Wi-Fi (Shizuku)");
         acts.add(new Runnable() { public void run() {
             if (!Priv.ready()) { Metro.toast(c, "Needs Shizuku"); return; }

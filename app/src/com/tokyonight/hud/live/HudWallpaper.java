@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,7 +27,26 @@ import android.view.SurfaceHolder;
 public class HudWallpaper extends WallpaperService {
     @Override public Engine onCreateEngine() { return new HudEngine(); }
 
+    /** What Surface.lockHardwareCanvas does, with a renderer of our own, because ours can let go: a wallpaper keeps four full-screen buffers
+     *  (70 MB) for as long as its surface lives, also behind an opaque home. Without a surface the renderer leaves it, and the
+     *  buffers go, but for the one on the screen; the next frame takes it up again. */
+    @android.annotation.TargetApi(29)
+    static final class Painter {
+        private android.graphics.HardwareRenderer hr; private android.graphics.RenderNode node; private Surface on;
+        Canvas begin(Surface s, int w, int h) {
+            if (hr == null) { node = new android.graphics.RenderNode("wallpaper"); node.setClipToBounds(false); hr = new android.graphics.HardwareRenderer(); hr.setContentRoot(node); hr.setOpaque(true); }
+            if (on != s) { hr.setSurface(s); on = s; }
+            node.setPosition(0, 0, w, h);
+            return node.beginRecording(w, h);
+        }
+        void end() { node.endRecording(); hr.createRenderRequest().setVsyncTime(System.nanoTime()).syncAndDraw(); }
+        void leave() { if (hr == null) return; hr.setSurface(null); hr.destroy(); hr = null; node = null; on = null; }
+    }
+
     class HudEngine extends Engine implements HudSampler.Host {
+        private final Painter painter = Build.VERSION.SDK_INT >= 29 ? new Painter() : null; private int sw, sh0;
+        /** hidden for a moment: the buffers go back */
+        private final Runnable rest = new Runnable() { public void run() { if (!visible && painter != null) painter.leave(); } };
         HudSampler s;
         HudRenderer.Data d;
 
@@ -108,7 +128,8 @@ public class HudWallpaper extends WallpaperService {
         }
 
         @Override public void onDestroy() {
-            h.removeCallbacks(tick);
+            h.removeCallbacks(tick); h.removeCallbacks(rest);
+            if (painter != null) painter.leave();
             s.listen(onData, false);
             s.release("wallpaper");
             if (registered) { try { unregisterReceiver(rx); } catch (Exception ignored) { } registered = false; }
@@ -125,6 +146,7 @@ public class HudWallpaper extends WallpaperService {
 
         @Override public void onVisibilityChanged(boolean v) {
             visible = v;
+            h.removeCallbacks(rest); if (!v) h.postDelayed(rest, 1500);
             if (v) { if (!isPreview()) s.host = this; s.acquire("wallpaper"); } else s.release("wallpaper");   // the data runs while this engine (the lock screen) shows
             if (!v) s.setPassive(false);                            // re-registered by prefs() on the next refresh
             if (!v) {
@@ -149,13 +171,15 @@ public class HudWallpaper extends WallpaperService {
 
         @Override public void onSurfaceChanged(SurfaceHolder sh, int format, int w, int hgt) {
             super.onSurfaceChanged(sh, format, w, hgt);
-            r.setSize(w, hgt); ready = true; frame();
+            if (painter != null) painter.leave();                  // the surface may be another one, or another size
+            sw = w; sh0 = hgt; r.setSize(w, hgt); ready = true; frame();
         }
 
         @Override public void onSurfaceRedrawNeeded(SurfaceHolder sh) { frame(); }
 
         @Override public void onSurfaceDestroyed(SurfaceHolder sh) {
-            ready = false; h.removeCallbacks(tick);
+            ready = false; h.removeCallbacks(tick); h.removeCallbacks(rest);
+            if (painter != null) painter.leave();
             super.onSurfaceDestroyed(sh);
         }
 
@@ -197,7 +221,7 @@ public class HudWallpaper extends WallpaperService {
             Canvas c = null;
             boolean usedHw = false;
             if (hw) {
-                try { c = sf.lockHardwareCanvas(); usedHw = c != null; }
+                try { c = painter != null ? painter.begin(sf, sw, sh0) : sf.lockHardwareCanvas(); usedHw = c != null; }
                 catch (Throwable e) { hw = false; c = null; }
             }
             if (c == null) { try { c = sh.lockCanvas(); } catch (Throwable e) { c = null; } }
@@ -212,7 +236,7 @@ public class HudWallpaper extends WallpaperService {
             }
             finally {
                 s.frameNs += System.nanoTime() - ft; s.frames++;
-                try { if (usedHw) sf.unlockCanvasAndPost(c); else sh.unlockCanvasAndPost(c); }
+                try { if (usedHw && painter != null) { painter.end(); if (!visible) { h.removeCallbacks(rest); h.postDelayed(rest, 1500); } } else if (usedHw) sf.unlockCanvasAndPost(c); else sh.unlockCanvasAndPost(c); }
                 catch (Throwable ignored) { }
             }
         }

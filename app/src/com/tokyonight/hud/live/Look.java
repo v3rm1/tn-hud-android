@@ -173,12 +173,13 @@ final class Look {
         };
         sm.registerListener(eye, s, android.hardware.SensorManager.SENSOR_DELAY_NORMAL);
     }
-    /** every colour of the home times so much; black stays black, and as it is made nothing is laid over it */
+    /** every colour of the home times so much; black stays black, and at 1 nothing is laid over it */
     private static void strength(HudLauncher l, float g) {
         android.view.View v = l.start == null ? null : l.start.homeBox;
         if (v == null || Math.abs(g - shown) < 0.03f && !(Math.abs(g - 1) < 0.03f && shown != 1)) return;
         shown = Math.abs(g - 1) < 0.03f ? 1 : g;
-        if (shown == 1) { v.setLayerType(android.view.View.LAYER_TYPE_NONE, null); return; }
+        l.start.view.setForeground(shown < 1 ? new android.graphics.drawable.ColorDrawable(Math.round(255 * (1 - shown)) << 24) : null);            // on black, so much black over it is the same as each colour times so much, and needs no layer
+        if (shown <= 1) { v.setLayerType(android.view.View.LAYER_TYPE_NONE, null); return; }                  // only above 1, in the sun, does it take one: a full-screen buffer, and everything drawn twice
         Paint p = new Paint(); p.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{g, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, 1, 0}));
         v.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, p);
     }

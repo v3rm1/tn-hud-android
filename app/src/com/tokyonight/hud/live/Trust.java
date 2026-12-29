@@ -26,9 +26,11 @@ final class Trust {
         if (l.matches("(?:show |list )?(?:my )?trusted(?: (?:wi-?fis?|networks|places|addresses))?")) return new String[]{"list"};
         Matcher m = Pattern.compile("^(?:forget|remove) trusted (\\d{1,2})$").matcher(l);
         if (m.find()) return new String[]{"forget", m.group(1)};
-        if (l.matches("trust (?:this|the) wi-?fi")) return new String[]{"wifi", "", ONLY};
+        if (l.matches("(?:trust|add|save|remember) (?:this|the|the current|current|my current) wi-?fi(?: (?:to|as|in) (?:the |my )?(?:known|trusted)(?: (?:wi-?fis?|networks?|ones?|places|list))?)?(?: (?:for|of|in) (?:the )?launcher)?")) return new String[]{"wifi", "", ONLY};
         m = Pattern.compile("(?i)^trust (?:the )?wi-?fi (.{1,32})$").matcher(s);
         if (m.find()) return new String[]{"wifi", m.group(1).trim(), ONLY};
+        m = Pattern.compile("(?i)^add (?:this|the current|my current) wi-?fi as (?:a |another |my )?(.{2,24})$").matcher(s);
+        if (m.find()) return new String[]{"wifi", "", m.group(1).trim().toLowerCase(Locale.ROOT)};
         m = Pattern.compile("(?i)^this wi-?fi is (?:also )?(?:my |at )?(.{2,24})$").matcher(s);
         if (m.find()) return new String[]{"wifi", "", m.group(1).trim().toLowerCase(Locale.ROOT)};
         m = Pattern.compile("(?i)^(?:the )?wi-?fi (.{1,32}?) is (?:also )?(?:my |at )?(home|work)$").matcher(s);
