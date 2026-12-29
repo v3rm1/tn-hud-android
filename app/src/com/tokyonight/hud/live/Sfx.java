@@ -183,6 +183,24 @@ final class Sfx {
         }
     }
 
+    /** the unlock's tone of a day: a walk along the ringtones' five notes, each step drawn from where it stands (a Markov chain), home at the end; the fuller the day (0..1), the more notes */
+    static int[] walk(long day, float full) {
+        java.util.Random r = new java.util.Random(day * 6151L + 3); int n = 2 + Math.round(3 * Math.max(0, Math.min(1, full))), at = 1 + r.nextInt(3); int[] m = new int[n]; double[][] step = {{0.15, 0.55, 0.3}, {0.35, 0.4, 0.25}};       // on by one, by two, back
+        boolean up = true;
+        for (int i = 0; i < n - 1; i++) {
+            m[i] = LADDER[at] - 12; double x = r.nextDouble(); double[] s = step[up ? 0 : 1];
+            int by = x < s[0] ? 1 : x < s[0] + s[1] ? 2 : -1; up = by > 0;
+            at = Math.max(0, Math.min(6, at + by));
+        }
+        m[n - 1] = m[Math.max(0, n - 2)] >= A5 ? D6 : A5;
+        return m;
+    }
+    static short[] unlock(long day, float full) {
+        int[] m = walk(day, full); double[] x = glass(0.10, m[0], 0.6, 0);
+        for (int i = 1; i < m.length; i++) x = then(x, i * 0.055, glass(i == m.length - 1 ? 0.34 : 0.12, m[i], 0.5, 0), i == m.length - 1 ? 1 : 0.8);
+        return at(room(x, 0.4), MID);
+    }
+
     /** a tick for each segment of tape, higher further into the track (0..1) */
     static short[] seek(float at) { return at(glass(0.035, LADDER[Math.max(0, Math.min(LADDER.length - 1, (int) (at * LADDER.length)))], 0.5, 0), FAINT); }
 }

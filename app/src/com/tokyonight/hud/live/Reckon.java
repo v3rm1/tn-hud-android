@@ -105,6 +105,9 @@ final class Reckon {
 
     // ---------------------------------------------------------------- on the phone
 
+    /** the midnight before the evening a night began in: it is noted on the morning after, as the year times 1000 and the day in it (Moments.dayKey) */
+    static long evening(int key) { Calendar k = Calendar.getInstance(); k.clear(); k.set(Calendar.YEAR, key / 1000); k.set(Calendar.DAY_OF_YEAR, key % 1000); k.add(Calendar.DAY_OF_YEAR, -1); return k.getTimeInMillis(); }
+
     /** the evenings kept: when you came home to stay and when you were in bed (Body, 60 days) */
     static ArrayList<double[]> nights(Context c, List<Ahead.Stay> stays) {
         ArrayList<double[]> R = new ArrayList<double[]>();
@@ -113,7 +116,7 @@ final class Reckon {
             if (f.length < 3) continue;
             double bed = Double.parseDouble(f[1]);
             if (bed < 18 * 60) continue;                                   // none kept
-            long day = Days.start((int) Double.parseDouble(f[0]) - 1);       // the night is noted on the morning after
+            long day = evening((int) Double.parseDouble(f[0]));
             for (Ahead.Stay s : stays) if (s.place.equals("home") && s.at < day + (long) bed * M && s.end > day + 20 * 3600000L) { R.add(new double[]{Math.max(0, (s.at - day) / (double) M), bed}); break; }
         }
         return R;

@@ -66,6 +66,7 @@ final class TimelinePlain {
     }
     private String chosen; private Options.Opts opts = new Options.Opts(); private String optsOf = "";
 
+    private Settle settle; private long settledAt = -1;           // the rows on their way to their places as the home opens
     private android.graphics.BlurMaskFilter blur; private float blurOf;
     private android.graphics.BlurMaskFilter blur(float r) { if (blur == null || Math.abs(r - blurOf) > 0.05f) { blur = new android.graphics.BlurMaskFilter(r, android.graphics.BlurMaskFilter.Blur.NORMAL); blurOf = r; } return blur; }
 
@@ -156,6 +157,12 @@ final class TimelinePlain {
             t.hs[i] = (o ? e.line().isEmpty() && ways() == 0 ? 10 + head() : head() + (e.line().isEmpty() ? 0 : SAYS) + ways() * Options.STEP + TAIL : under(e) ? 54 : Stale.small(t.ms.l, e, System.currentTimeMillis()) ? 26 : 36) * dp * k;
             y += t.hs[i] + 2 * dp * t.dens;
         }
+        if (n > 0 && t.dayOff == 0 && t.about == null && !t.push.busy()) {                                        // the room that is left goes between them (Settle)
+            float[] may = new float[n]; float top = t.tops[0], room = t.own == null ? 0 : t.own.getHeight() - top;
+            for (int i = 0; i + 1 < n; i++) may[i] = Settle.stretch(t.items.get(i + 1).at - Math.max(t.items.get(i).at, t.items.get(i).end < t.items.get(i + 1).at ? t.items.get(i).end : 0)) * dp;
+            t.tops = Settle.glue(t.hs, may, 2 * dp * t.dens, top, room, 20 * dp);
+            y = t.tops[n - 1] + t.hs[n - 1];
+        }
         return y + 28 * dp;
     }
 
@@ -185,9 +192,16 @@ final class TimelinePlain {
         float[] place = t.tops;
         if (ring >= 0) { long[] ats = new long[t.items.size()]; for (int i = 0; i < ats.length; i++) ats[i] = t.items.get(i).at; place = order(ats, t.hs, ring, to, t.tops[0], 2 * dp * t.dens); }
         if (Math.abs(litQ - (litOn ? 1 : 0)) > 0.02f) { litQ += ((litOn ? 1 : 0) - litQ) * 0.22f; t.postInvalidateOnAnimation(); } else litQ = litOn ? 1 : 0;
+        if (Motion.booting() && Motion.bootAt != settledAt && Motion.on(t.getContext()) && t.dayOff == 0 && t.about == null && t.tops.length > 1 && t.tops.length == t.items.size()) {
+            settledAt = Motion.bootAt; long[] times = new long[t.tops.length];
+            for (int i = 0; i < times.length; i++) times[i] = t.items.get(i).allDay ? t.items.get(0).at : t.items.get(i).at;
+            settle = new Settle(t.tops, t.hs, times);
+        }
+        if (settle != null && (!settle.of(t.tops) || ring >= 0 || t.push.busy() || !settle.step(Motion.now()))) settle = null;
+        if (settle != null) { place = settle.y; t.postInvalidateOnAnimation(); }
         for (int i = 0; i < t.items.size(); i++) {
             HomeData.Item e = t.items.get(i); boolean o = i == open, small = !o && t.dayOff == 0 && t.about == null && !under(e) && Stale.small(t.ms.l, e, System.currentTimeMillis()), slim = HomeData.slim(e.kind), past = t.about == null && t.dayOff == 0 && !(t.shaped() && Density.level == Density.ONE) && (e.done || over(e, now)); String key = HomeSeen.key(e);
-            float[] f = flow.go(t, key, place[i], dp); keys.add(key); Object[] says = t.push.says(i);
+            float[] f = flow.go(t, key, place[i], dp); if (settle != null) f[0] = place[i]; keys.add(key); Object[] says = t.push.says(i);
             if (o) openTop = f[0] + t.push.offset(i); float top = f[0] + t.push.offset(i), sw = i == t.swipeIdx && t.swipeX > 0 ? Math.min(96 * dp, t.swipeX) : 0, mid = top + (o ? 22 + Math.max(0, big() - 24) * 0.65f : small ? 13 : 18) * dp * k;
             boolean dim = t.push.busy() && e.kind != HomeData.EVENT;
             long late = t.ms.comes(t, t.tops[i], i);

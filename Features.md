@@ -111,6 +111,9 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **The day fits the moment.** On foot the next three things, larger; winding down at home what is left and tomorrow's first event; unlocked for a glance, one answer (who wrote, the way out, what comes next). It changes only while the screen is off or as you unlock; a tap on the line above brings the whole day back. The glance starts only once your unlocks could be told apart reliably. *Switch:* Settings › Home › Home › The day fits the moment.
 - **The next step.** Back home from an app, the likely next one stands above the keys at the foot, on the side you last touched; unsure, there is nothing. It goes after ten seconds.
 - **Not like this.** Hold one of the rows that need you and push it down: it stays down at this place and in this phase of the day, for a while. Also in the menu of every figure. Alerts can't be pushed away.
+- **The week as a weave.** A thread for each day through the hours; they lie together where two days were at the same place. *Way in:* search `weave`.
+- **Growth rings.** The last year as a trunk: a ring for each day, wide when much was going on. *Way in:* search `rings`.
+- **The river of places.** How your time at each place widened and narrowed over up to thirteen weeks. *Way in:* search `river`.
 - **Phases of the day.** What your days are made of, along a line, joined by strokes as thick as you usually pass that way; tap one for how long it lasts and what follows. *Way in:* search `phases`.
 - **The last hour, large.** When something begins or you have to leave within the hour, the ring turns from the whole day into that hour: the moment on top, the minutes left at each quarter, the mark at now running towards it. *Way in:* by itself; touch the ring for the whole day, the hour comes back after a minute. *Switch:* Settings › Home › Home › The last hour, large.
 - **Rows that ripen.** An event more than three hours away is a line like the others; then its place shows, an hour and a half ahead the way there and what can be done, and in the last twenty minutes it is the largest thing on the thread. *Way in:* by itself; a tap opens any row in full.
@@ -242,6 +245,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Music.** The words under the track act at once; a finger along its line seeks. Lyrics run along with the song.
 - **Owner card.** For whoever finds the phone. *Way in:* hold the date; text in Settings › Lock screen.
 - **Situations.** Navigating, a running timer, a stop with its departures, a meeting, the night: each changes what leads. *Way in:* by itself.
+- **Music behind the lock.** While music plays, the faint field behind the lock is the figure sand would draw on a plate that sounds with it; it moves on every twenty seconds. *Switch:* Settings › Look › Colour.
 - **Background.** The hills around you as ridgelines, or a faint field drawn from the day. *Switch:* Settings › Lock screen.
 - **Failed unlocks.** Notes failed attempts (off by default). *Switch:* Settings › Lock screen › Layout.
 
@@ -249,7 +253,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 
 - **While charging.** At night a dim clock with the alarm, the sleep you would get and tomorrow's first event; by day a desk with what is next. *Way in:* Android's screen saver setting › TN-HUD; also Settings › System › TN-HUD screen saver.
 - **Gestures.** Tap for full brightness for ten seconds, swipe sideways for another face, swipe up to leave.
-- **Faces.** *Nightstand & desk*, *Life* (each notification drops a glider; tap to drop one), *Paths* (three searches race home over your own streets; tap for another).
+- **Faces.** *Nightstand & desk*, *Life* (each notification drops a glider; tap to drop one), *Paths* (three searches race home over your own streets; tap for another), *Plant* (it grows through the night until the alarm; its crown has the shape of the day before, the morning at the left, the evening at the right).
 
 ## Calls and people
 
@@ -475,6 +479,10 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Strength by the light.** The home is stronger in the sun and softer in the dark; at night also by how long you usually look. *Switch:* Settings › Look › Colour.
 - **Sure is sharp.** The less likely a guess, the softer its letters; it firms up as it becomes certain. *Way in:* by itself.
 - **The clock's weight and the light's pace.** The clock is thin by day and heavier in the dark. The light runs down the thread more often before you leave, seldom in the last two hours before bed. *Way in:* by itself.
+- **Rows that settle.** The room that is left goes between the rows, more where more time lies between them, so free hours open up; when not all fit, the last one in sight ends at the foot instead of being cut. As the home opens they begin nearer to their times, push each other apart and come to rest. *Way in:* by itself; Reduce motion leaves the movement out.
+- **Apps told apart.** Two apps with notifications at the same time never have the same colour: the one known for less long takes another of the palette and keeps it. *Switch:* Settings › Look › Colour.
+- **Ink that dries.** *chats* stands in the colour of the app that wrote last and dries to plain text at the pace you usually answer that person. *Way in:* by itself.
+- **A tone for the day.** The unlock's sound is a short tune in the ringtones' key, another each day, longer on a full one. *Needs:* Settings › Look › Haptics & sounds › Sounds.
 - **Taste, tried out.** One thing of the look at a time in two variants (space, strength, the thread's light), the day's drawn by lot; the one you find things faster with stays, once ten days of each show a clear difference. *Say:* `taste`, `forget my taste`. *Switch:* Settings › Look › Colour.
 - **Night mode.** *Way in:* Settings › Look › Display.
 - **Haptics and sounds, ringtones.** *Way in:* Settings › Look › Haptics & sounds.
@@ -525,6 +533,9 @@ Each of these opens or runs in the same ways: its name in the search bar, Ask (`
 | Backlog roulette | a game from your Steam library for tonight's free time | `roulette` |
 | Isochrones | how far you get in 15, 30 and 45 minutes on foot and by tram, bus and train | `iso` |
 | Room sense | which room you're in, from the Wi-Fi; what each room does | `rooms` |
+| The week as a weave | a thread for each day through the hours: together where two days were at the same place | `weave` |
+| Growth rings | the last year as a trunk: a ring for each day, wide when much was going on | `rings` |
+| The river of places | how your time at each place widened and narrowed over thirteen weeks | `river` |
 | Phases of the day | what your days are made of, how long each part lasts and what follows | `phases` |
 | Signal map | mobile signal where you've been; the best spot for a call | `signal` |
 | Max square | the largest square of explored cells, and the cells that make it bigger | `square` |
@@ -686,6 +697,8 @@ Every switch and choice in the settings with its default, group by group, in the
 | Colour | Calm on a full day | on | The fuller the rest of the day, the less colour; only the next thing keeps its own. |
 | Colour | Strength by the light | on | Stronger in the sun, softer in the dark; the light sensor runs only while the home is in front. |
 | Colour | The past as fine strokes | on | What is over of the ring, dense where much was going on. |
+| Colour | Apps told apart | on | Two apps with notifications at the same time never have the same colour. |
+| Colour | Music behind the lock | on | While music plays, a standing wave's figure is the faint field behind the lock. |
 | Colour | Taste, tried out | on | One thing of the look at a time in two variants; the one you find things faster with stays. |
 | Colour | Sky tint | on | The accent follows the real sky: pink at dawn, teal in the morning, cyan at midday, amber in the golden hour, blue at dusk, violet at night, and grey under a thick overcast. |
 | Colour | Day / night cycle | on | The accent follows the sun: cyan by day with a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn. |

@@ -100,7 +100,7 @@ final class MetroIcons {
     }
 
     /** an app's colour for a line or a word on black: its icon's, as the Tokyo Night colour of that hue */
-    static int app(Context c, String pkg) { int k = colour(c, pkg); return k == Metro.TILE_BG ? Metro.SUB : tokyo(k); }
+    static int app(Context c, String pkg) { int own = Hues.of(c, pkg); if (own != 0) return own; int k = colour(c, pkg); return k == Metro.TILE_BG ? Metro.SUB : tokyo(k); }
     /** the Tokyo Night colour nearest in hue, whatever its shade, so that it can be read on black; a grey is the text's grey (pure) */
     static int tokyo(int k) {
         int hi = Math.max(k >> 16 & 255, Math.max(k >> 8 & 255, k & 255));

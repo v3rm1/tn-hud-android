@@ -63,6 +63,7 @@ final class MetroFx {
     //      They follow Sounds (msSound) and their own switch (msSndMotion, on), and stay quiet in silent and vibrate mode.
     static final int KEY = 30, SEEK = 31, WIPE = 32, PING = 33, WAKE = 34, FOLD = 35, UNFOLD = 36, TYPE = 37, TAPE = 38, TOUCH = 39, UNLOCK = 40;
     static final String[] CUES = {"Player key", "Seek", "View switch", "Alert ping", "Wake", "Fold", "Unfold", "Typing", "Tape loading", "Touch", "Unlock"};
+    private static long unlockOf;                                 // the day and how full it was, of the unlock's tone (Sfx.unlock)
     private static final short[][] cuePcm = new short[CUES.length][];
     private static final long[] cueAt = new long[11];
     private static final long[] CUE_GAP = {60, 35, 300, 500, 1500, 200, 200, 40, 600, 70, 1500};   // the least time between two of a kind
@@ -92,7 +93,8 @@ final class MetroFx {
     static void previewCue(Context c, final int i) {
         if (!audible(c)) return;
         final Context a = c.getApplicationContext(); final boolean often = i == KEY - KEY || i == TYPE - KEY || i == TOUCH - KEY;
-        H.S.post(new Runnable() { public void run() { if (cuePcm[i] == null) cuePcm[i] = Sfx.cue(i); playPcm(a, often ? Sfx.again(cuePcm[i], turn++) : cuePcm[i]); } });
+        H.S.post(new Runnable() { public void run() { if (i == UNLOCK - KEY) { long d = Days.day(System.currentTimeMillis()); int f = Math.round(3 * Look.calm); if (cuePcm[i] == null || unlockOf != d * 10 + f) { cuePcm[i] = Sfx.unlock(d, f / 3f); unlockOf = d * 10 + f; } }
+            if (cuePcm[i] == null) cuePcm[i] = Sfx.cue(i); playPcm(a, often ? Sfx.again(cuePcm[i], turn++) : cuePcm[i]); } });
     }
 
     /** a note of the ladder (0 low .. 7 high), for a step that lies somewhere: a stop on the dial, a bead, five per cent */

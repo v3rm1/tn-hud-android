@@ -234,9 +234,10 @@ final class MetroLock implements HudRenderer.LockPainter {
         size(c.getWidth(), c.getHeight());
         tfit.begin(u(6), c.getWidth() - u(6));                       // a new frame: no text placed yet
         if (Senses.inPocket()) { c.drawColor(0xFF000000); d.lockFrameMs = 1000; return; }   // in a pocket: nothing to see, nothing drawn
-        boolean topo = (prefs == null || prefs.getBoolean("lkTopo", true)) && ctx != null && Topo.drawLock(ctx, c, c.getWidth(), c.getHeight(), Metro.ACCENT);   // the terrain around you
+        boolean sand = ctx != null && Chladni.on(ctx), topo = !sand && (prefs == null || prefs.getBoolean("lkTopo", true)) && ctx != null && Topo.drawLock(ctx, c, c.getWidth(), c.getHeight(), Metro.ACCENT);   // the terrain around you
         if (topo) schedule(250);                                   // the pulse where you are (4 frames a second)
-        if (!topo && (prefs == null || prefs.getBoolean("lkSignature", true))) Signature.draw(c, d, c.getWidth(), c.getHeight(), Metro.ACCENT);   // the day's flow field, faint
+        if (sand) schedule(Chladni.draw(ctx, c, c.getWidth(), c.getHeight(), Stage.trackCol(ctx)));       // the figure of what plays
+        else if (!topo && (prefs == null || prefs.getBoolean("lkSignature", true))) Signature.draw(c, d, c.getWidth(), c.getHeight(), Metro.ACCENT);   // the day's flow field, faint
         long now = d.wallMs;
         float H = h / k;                                          // screen height in design units
         float x = 16, wd = 358;

@@ -51,6 +51,9 @@ final class Actions {
             new A(PAGE, "roulette", "Backlog roulette", "a game from your Steam library for tonight's free time", "steam pc games"),
             new A(PAGE, "iso", "Isochrones", "how far you get in 15, 30 and 45 minutes on foot and by tram, bus and train", "reach transit"),
             new A(PAGE, "rooms", "Room sense", "which room you're in, from the Wi-Fi; what each room does", "rooms wifi"),
+            new A(PAGE, "weave", "The week as a weave", "a thread for each day through the hours: together where two days were at the same place", "week routine pattern threads places"),
+            new A(PAGE, "rings", "Growth rings", "the last year as a trunk: a ring for each day, wide when much was going on", "year tree days picture"),
+            new A(PAGE, "river", "The river of places", "how your time at each place widened and narrowed over thirteen weeks", "streamgraph places weeks picture"),
             new A(PAGE, "phases", "Phases of the day", "what your days are made of, how long each part lasts and what follows", "markov habits routine map"),
             new A(PAGE, "signal", "Signal map", "mobile signal where you've been; the best spot for a call", "coverage reception"),
             new A(PAGE, "square", "Max square", "the largest square of explored cells, and the cells that make it bigger", "explored cells"),
@@ -204,6 +207,9 @@ final class Actions {
             case "gamenight": k = GameNightAct.class; break; case "roulette": k = RouletteAct.class; break; case "iso": k = IsoAct.class; break;
             case "rooms": k = RoomsAct.class; break; case "phases": k = PhasesAct.class; break; case "signal": k = SignalAct.class; break; case "square": k = SquareAct.class; break;
             case "errands": k = ErrandAct.class; break;
+            case "weave": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.WEAVE);
+            case "rings": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.RINGS);
+            case "river": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.RIVER);
             case "groceries": return new Intent(c, KitchenAct.class).putExtra("page", "groceries");
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;
             case "scan": k = ScanAct.class; break; case "dialler": k = DialerAct.class; break;

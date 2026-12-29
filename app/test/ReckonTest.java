@@ -33,6 +33,7 @@ public class ReckonTest {
         double[] e = Reckon.evening(N, 1380, 0.8); is("home by about seven for bed by eleven: " + e[0], e[0] >= 1080 && e[0] <= 1200 && e[1] >= 0.8, true);
         is("never that early", Reckon.evening(N, 1300, 0.8)[1] < 0.8, true);
         is("too few evenings", Reckon.evening(N.subList(0, 2), 1380, 0.8), null);
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(Reckon.evening(2027 * 1000 + 1)); is("the evening before New Year's morning", k.get(Calendar.YEAR) + " " + k.get(Calendar.MONTH) + " " + k.get(Calendar.DAY_OF_MONTH) + " " + k.get(Calendar.HOUR_OF_DAY), "2026 11 31 0");
         is("routed", Extra.route("chance I'm home by 18:00") + " " + Forecast.asked("which week is this") + " " + Forecast.asked("pauses"), "FORECAST 6 5");
         System.out.println(fails == 0 ? "ReckonTest ok" : "ReckonTest: " + fails + " failures");
         if (fails > 0) System.exit(1);
