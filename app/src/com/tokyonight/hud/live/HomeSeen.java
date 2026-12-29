@@ -18,7 +18,7 @@ final class HomeSeen {
     static final HashMap<Integer, HashSet<String>> itemsC = new HashMap<Integer, HashSet<String>>();
 
     static String key(HomeData.Item it) {
-        return it.kind == HomeData.LIVE ? "live|" + it.note0 : it.kind == HomeData.SCRIPT ? "script|" + it.script : it.kind + "|" + it.title + "|" + (it.at / 60000);
+        return it.kind == HomeData.GUESS ? "guess|" + it.title : it.kind == HomeData.LIVE ? "live|" + it.note0 : it.kind == HomeData.SCRIPT ? "script|" + it.script : it.kind + "|" + it.title + "|" + (it.at / 60000);
     }
 
     static synchronized HashMap<String, String> rows(Context c, int view) {

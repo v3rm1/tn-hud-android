@@ -95,7 +95,10 @@ final class HomeClean {
 
         void feed(ArrayList<HomeData.Row> all, boolean lowCell, java.util.Set<String> told) {
             ArrayList<HomeData.Row> L = pick(all, HomeMenu.set(Prefs.of(ms.l), "hmPin_" + HomeViews.of(ms.l)), facts, lowCell);
-            for (int i = L.size() - 1; i >= 0; i--) if (told.contains(L.get(i).key) || L.get(i).stage) L.remove(i);
+            for (int i = L.size() - 1; i >= 0; i--) {
+                HomeData.Row r = L.get(i); boolean calm = !r.alert && !r.stage && !facts;
+                if (told.contains(r.key) || r.stage || calm && (Adapt.unliked(ms.l, r.key) || Density.level != Density.FULL)) L.remove(i);
+            }
             int was = height(), yours = 0; for (HomeData.Row x : L) if (Said.is(x.key)) yours++; int most = Math.max(MOST, yours + 1); more = facts ? 0 : Math.max(0, L.size() - most);
             rows = facts || more == 0 ? L : new ArrayList<HomeData.Row>(L.subList(0, most));
             if (chosen != null) {
@@ -161,10 +164,12 @@ final class HomeClean {
                     float[] f = flow.go(this, r.key, topOf(i), dp);
                     keys.add(r.key);
                     long late = ms.comes(this, topOf(i), i);
-                    int a = Math.round(255 * f[1] * Motion.boot(late, 320));
+                    int a = Math.round(255 * f[1] * Motion.boot(late, 320) * (i == pushed ? 1 - 0.75f * push / (56 * dp) : pushed >= 0 && push > 0 ? 0.35f : 1));      // the pushed one fades as it goes, over the others dimmed
                     if (Motion.booting()) postInvalidateOnAnimation();
                     int sv = c.save();
                     c.translate(-(1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp, 0);
+                    if (i > pushed && pushed >= 0) c.translate(0, push);          // those below make room
+                    else if (i == pushed) c.translate(0, push);
                     tp.setTextSize(13 * sd); base = Metro.mid(tp, f[0] + row() / 2);
                     boolean acts = Said.is(r.key) && r.keys != null;
                     String side = acts ? r.keys[0] : i == rows.size() - 1 && more > 0 ? more + " more" : r.right;
@@ -218,22 +223,43 @@ final class HomeClean {
 
         private final Runnable hold = new Runnable() { public void run() {
             int i = at(x0, y0); if (i < 0) return;
-            longDone = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); HomeMenu.row(ms, term, rows.get(i), HomeViews.of(ms.l));
+            longDone = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            if (facts) { HomeMenu.row(ms, term, rows.get(i), HomeViews.of(ms.l)); return; }
+            pushed = i;                                            // let go: its menu; pushed down: not like this (Adapt.unlike)
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
         } };
+        private int pushed = -1; private float push; private static final float ENOUGH = 40;
+        private void release(boolean menu) {
+            int i = pushed; boolean far = push >= ENOUGH * dp;
+            pushed = -1;
+            push = 0;
+            invalidate();
+            if (i < 0 || i >= rows.size() || !menu) return;
+            HomeData.Row r = rows.get(i);
+            if (!far || r.alert || r.stage) { HomeMenu.row(ms, term, r, HomeViews.of(ms.l)); return; }
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            HomeMenu.unlike(ms, term, r, 1);
+        }
 
         @Override boolean emptyAt(float x, float y) { return at(x, y) < 0; }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); longDone = false; postDelayed(hold, ViewConfiguration.getLongPressTimeout()); return true;
-                case MotionEvent.ACTION_MOVE: if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+                case MotionEvent.ACTION_MOVE: if (pushed >= 0) {
+                    float was = push; push = Math.max(0, Math.min(56 * dp, e.getY() - y0));
+                    if (was < ENOUGH * dp != push < ENOUGH * dp) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    invalidate();
+                    return true;
+                }
+                if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
                     removeCallbacks(hold);
                     longDone = true;
                 }
                 return true;
-                case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); return true;
+                case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); release(false); return true;
                 case MotionEvent.ACTION_UP: {
-                    removeCallbacks(hold); if (longDone) return true;
+                    removeCallbacks(hold); if (pushed >= 0) { release(true); return true; } if (longDone) return true;
                     int i = at(x0, y0); if (i < 0) return true;
                     HomeData.Row r = rows.get(i); MetroFx.both(this, MetroFx.TICK); HomeViews.tapped(ms.l, r.key);
                     boolean last = i == rows.size() - 1 && more > 0 && x0 > getWidth() * 0.7f;

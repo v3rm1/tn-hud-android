@@ -42,6 +42,9 @@ final class Forecast {
 
     // ---------------------------------------------------------------- the model, pure
 
+    /** a phase as the map of the day shows it (PhasesAct): when it usually begins, how long it lasts, its share of all time, and how often each other one follows */
+    static final class Place { int phase, minutes; float hour; double share; String name; double[] to; }
+
     static final class Model {
         final List<Open> opens; final ArrayList<Ahead.Stay> stays; final List<long[]> events, walks; final long now;
         final ArrayList<String> apps = new ArrayList<String>(), places = new ArrayList<String>();
@@ -96,8 +99,41 @@ final class Forecast {
             for (int k = 0; k < loss.length; k++) loss[k] /= Math.max(1, judged);
             int seen = new java.util.HashSet<Integer>(on).size();
             sure = seen < 5 ? 0 : Chance.better(L, on, 2000, new Random(1));
+            if (days >= 5 && phases != null) map = map(Arrays.copyOfRange(x, Math.max(0, x.length - 21 * 96), x.length));
             return this;
         }
+        private ArrayList<Place> map = new ArrayList<Place>();
+        ArrayList<Place> map() { return map; }
+
+        private ArrayList<Place> map(int[][] x) {
+            int[] path = phases.split(x); ArrayList<Place> R = new ArrayList<Place>(); ArrayList<String> names = new ArrayList<String>(); int[] of = new int[PHASES];
+            for (int s = 0; s < PHASES; s++) { String n = name(s); if (!names.contains(n)) names.add(n); of[s] = names.indexOf(n); }       // two that read the same are one here
+            double[][] go = new double[names.size()][names.size()]; ArrayList<ArrayList<int[]>> runs = new ArrayList<ArrayList<int[]>>();
+            for (int s = 0; s < names.size(); s++) runs.add(new ArrayList<int[]>());
+            for (int t = 0; t < path.length; ) { int b = t; while (t < path.length && of[path[t]] == of[path[b]]) t++; runs.get(of[path[b]]).add(new int[]{b, t - b}); if (t < path.length) go[of[path[b]]][of[path[t]]]++; }
+            for (int s = 0; s < names.size(); s++) {
+                if (runs.get(s).size() < 2) continue;
+                Place p = new Place(); ArrayList<Integer> len = new ArrayList<Integer>(); ArrayList<Float> begin = new ArrayList<Float>(); int all = 0;
+                for (int[] r : runs.get(s)) { len.add(r[1] * 15); all += r[1]; begin.add(hourOf(now - (path.length - r[0]) * Q)); }
+                java.util.Collections.sort(len);
+                p.phase = s; p.minutes = len.get(len.size() / 2); p.share = all / (double) path.length; p.hour = usual(begin); p.name = names.get(s);
+                R.add(p);
+            }
+            java.util.Collections.sort(R, new java.util.Comparator<Place>() { public int compare(Place a, Place b) { return Float.compare((a.hour + 19) % 24, (b.hour + 19) % 24); } });      // the day begins at five
+            for (Place p : R) {
+                double n = 0; p.to = new double[R.size()];
+                for (int i = 0; i < R.size(); i++) n += p.to[i] = go[p.phase][R.get(i).phase];
+                if (n > 0) for (int i = 0; i < p.to.length; i++) p.to[i] /= n;
+            }
+            return R;
+        }
+        /** the hour most of them lie near: a mean of morning and evening would be noon */
+        static float usual(List<Float> h) {
+            float best = 0; int most = -1;
+            for (float a : h) { int n = 0; for (float b : h) { float d = Math.abs(a - b); if (Math.min(d, 24 - d) <= 1) n++; } if (n > most) { most = n; best = a; } }
+            return best;
+        }
+        private static float hourOf(long t) { return Usual.minute(t) / 60f; }
         boolean good() { return sure >= 0.9; }
 
         private int day(long t) { return (int) Math.round((Spend.dayStart(t) - first) / (double) D); }
@@ -228,7 +264,7 @@ final class Forecast {
         String name(int s) {
             int p = phases.typical(s, 2), g = phases.typical(s, 3); double none = phases.share(s, 3, 15);
             String where = p == SIZES[2] - 1 ? "out" : p < places.size() ? "at " + places.get(p) : "elsewhere";
-            return where + (none > 0.75 ? ", the phone aside" : g < AppGroups.NAMES.length ? ", " + AppGroups.NAMES[g] : "") + (phases.share(s, 4, 1) > 0.5 ? ", an event on" : "") + (phases.share(s, 5, 1) > 0.5 ? ", on foot" : "");
+            return where + (none > 0.75 ? ", the phone aside" : g < AppGroups.NAMES.length && g != AppGroups.SAMSUNG && g != AppGroups.TOOLS && g != AppGroups.OTHER && g != AppGroups.TNHUD ? ", " + AppGroups.NAMES[g] : "") + (phases.share(s, 4, 1) > 0.5 ? ", an event on" : "") + (phases.share(s, 5, 1) > 0.5 ? ", on foot" : "");
         }
     }
 
@@ -300,11 +336,12 @@ final class Forecast {
             for (Ahead.Stay s : m.stays) if (!s.place.equals("out")) left.add(s.end);
             synchronized (hazards) { hazards.clear(); for (String k : rows.keySet()) if (rows.get(k).size() >= 4) hazards.put(k, Ahead.hazard(rows.get(k), left, rows.get(k).get(0))); }
             model = m;
+            Visit.build(c);
         } catch (IOException e) { Incidents.fail(c, "forecast", e); } catch (RuntimeException e) { Incidents.fail(c, "forecast", e); }
     }
 
     /** now: the phase, the last apps, the plays of the day */
-    static void refresh(Context c) {
+    static void refresh(final Context c) {
         Model m = model;
         if (m == null || m.phases == null) return;
         long now = System.currentTimeMillis(), since = now; String at = place();
@@ -325,9 +362,18 @@ final class Forecast {
             for (long[] e : m.events) if (e[2] == 1 && e[0] > now && e[0] < now + D) must.add(new long[]{e[0], LEAD * M});
             long night = Spend.dayStart(now + D + 2 * 3600000L);
             Ahead.Plays a = Ahead.play(done, at, since, now, night, must, new Random(now / Q));
-            leave = Ahead.until(done, at, since, now, must);
+            all = a;
+            stayed = done.size();
+            Ahead.Plays b = choice != null && choiceAt > now ? a.keep(choice, choiceAt) : a;
+            leave = b == a ? Ahead.until(done, at, since, now, must) : b.steps();
+            ArrayList<Long> opened = new ArrayList<Long>();
+            for (Open o : m.opens) if (o.at < now - 2 * D) opened.add(o.at);
+            for (Open o : O) opened.add(o.at);
+            differs = Differs.gone(done, at, since, now);
+            if (differs == null) differs = Differs.pace(opened, now);
             chances = m.next(now, at, p.soon(), n.chain(O.size(), now), leave);
-            here = at; phase = p; plays = a; readAt = now;
+            here = at; phase = p; plays = b; readAt = now;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { NextWord.read(); } });
         } catch (RuntimeException e) { Incidents.fail(c, "forecast now", e); }
     }
 
@@ -341,6 +387,39 @@ final class Forecast {
         final Context a = c.getApplicationContext();
         Bg.run(new Runnable() { public void run() { try { if (build) build(a); refresh(a); } finally { busy = false; } } });
     }
+
+    private static volatile Ahead.Plays all; private static volatile int stayed; private static volatile String choice, differs; private static volatile long choiceAt;
+    private static boolean fresh() { return System.currentTimeMillis() - readAt < 20 * M; }
+
+    /** the plays of today once enough stays are known to draw from (a week, a dozen stays), else null */
+    static Ahead.Plays plays() { Model m = model; return m == null || !fresh() || m.days < 8 || stayed < 12 ? null : plays; }
+    static String here() { return here; }
+
+    /** counts on being at a place at a time today: the plays that go another way are left out; null: undecided again */
+    static void choose(String place, long at) {
+        Ahead.Plays p = all;
+        choice = place;
+        choiceAt = at;
+        if (p == null) return;
+        plays = place == null ? p : p.keep(place, at);
+        leave = plays.steps();
+    }
+    static String chosen() { return choice != null && choiceAt > System.currentTimeMillis() ? choice : null; }
+
+    /** what is different today, or null */
+    static String differs(Context c) { return Ghosts.on(c) && fresh() ? differs : null; }
+
+    /** the app that comes next, when the mix has proved itself and this one is clearly ahead; else null */
+    static String sure() {
+        Model m = model; HashMap<String, Double> p = chances; String b = null; double first = 0, second = 0;
+        if (m == null || p == null || !m.good() || !fresh()) return null;
+        for (String k : p.keySet()) { double v = p.get(k); if (v > first) { second = first; first = v; b = k; } else second = Math.max(second, v); }
+        return first >= 0.3 && first >= 1.5 * second ? b : null;
+    }
+
+    /** the phase that is on, by name (Adapt's corrections are kept by it), or null; and its place on the map, -1 */
+    static String phaseName() { Model m = model; Phases.Now p = phase; return m == null || p == null || m.days < 5 || !fresh() ? null : m.name(p.best()); }
+    static int phaseNow() { Model m = model; Phases.Now p = phase; if (m != null && p != null && fresh()) for (int i = 0; i < m.map().size(); i++) if (m.map().get(i).name.equals(m.name(p.best()))) return i; return -1; }
 
     /** the likeliest of these apps, or null while the mix has not proved itself */
     static ArrayList<String> best(ArrayList<String> keys, int max) {
@@ -369,7 +448,8 @@ final class Forecast {
         synchronized (Forecast.class) { File f = file(c); if (f.exists() && !f.delete()) Incidents.fail(c, "forecast forget", new IOException("not deleted")); }
         Prefs.of(c).edit().putLong("fcSince", System.currentTimeMillis()).apply();
         synchronized (hazards) { hazards.clear(); }
-        model = null; chances = null; phase = null; plays = null; leave = null; builtAt = 0;
+        model = null; chances = null; phase = null; plays = null; all = null; leave = null; choice = null; differs = null; builtAt = 0;
+        Visit.forget();
     }
 
     // ---------------------------------------------------------------- Ask
@@ -436,6 +516,7 @@ final class Forecast {
         b.append("\nall mixed: ").append(Math.round(Math.exp(-m.loss[WAYS.length]) * 100)).append(" %");
         b.append("\n").append(m.good() ? "The mix clearly beats counting (" + Math.round(m.sure * 100) + " % sure), so it chooses the likely apps." : "The mix is not clearly better than counting (" + Math.round(m.sure * 100) + " %, 90 are needed), so it moves nothing yet.");
         if (m.cuts.length > 1) b.append("\nLife changed last on ").append(new java.text.SimpleDateFormat("d MMMM", Locale.UK).format(new java.util.Date(m.start(m.cuts[m.cuts.length - 1])))).append("; days like the ones since then count most.");
+        if (Visit.said() != null) b.append('\n').append(Visit.said());
         return b.toString();
     }
 }

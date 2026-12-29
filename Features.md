@@ -104,6 +104,14 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **It guesses what comes next.** Five ways of guessing the next app (by place and hour, by the phase of your day, by the last four apps, by days from the same stretch of life, by how soon you leave) are tested on your own last nine days, and the mix chooses the likely apps only once it clearly beats plain counting. It notices when life changed, such as a trip, and then leans on the days like now. *Say:* `how good are your guesses`.
 - **The rest of the day, played ahead.** 400 plays of the day drawn from your own stays, with events that have a place: when you leave, where you will be, when you are home. If you usually leave within half an hour, the home turns to *world*. *Say:* `how does my day go`, `where will I be at 18:00`.
 - **Calmer rows.** A row moves only when that is worth it, one that repeats what a row above says gives way, one you open before leaving comes up shortly before, and now and then one stands third for two hours as a trial. Hold a row for why it is there.
+- **The guessed day.** Below what is planned the thread goes on with what your days suggest: when you leave, where you will be, with how likely that is; a guess is always dimmer than something planned. The ring glows just outside where you usually leave: short and bright for a habit, long and faint when it is open. *Way in:* by itself after about a week. Hold a guess to make it an event, tap it for an alarm, swipe it left if it is wrong. *Switch:* Settings › Home › Home › The guessed day.
+- **Two evenings.** When your evenings go two ways, both stand there at 20:00. Tap one to count on it: the time you leave, the free time and, for home or work, the departures follow. *undecided again* takes it back.
+- **What is different today.** A few words at the right above the rows: "usually gone by now", "quietest Tuesday in 4 weeks".
+- **The day fits the moment.** On foot the next three things, larger; winding down at home what is left and tomorrow's first event; unlocked for a glance, one answer (who wrote, the way out, what comes next). It changes only while the screen is off or as you unlock; a tap on the line above brings the whole day back. The glance starts only once your unlocks could be told apart reliably. *Switch:* Settings › Home › Home › The day fits the moment.
+- **The next step.** Back home from an app, the likely next one stands above the keys at the foot, on the side you last touched; unsure, there is nothing. It goes after ten seconds.
+- **Not like this.** Hold one of the rows that need you and push it down: it stays down at this place and in this phase of the day, for a while. Also in the menu of every figure. Alerts can't be pushed away.
+- **Phases of the day.** What your days are made of, along a line, joined by strokes as thick as you usually pass that way; tap one for how long it lasts and what follows. *Way in:* search `phases`.
+- **A pause in a loop.** After five short visits in a row to the same two or three feeds, chats, videos or games, the next one opened from TN-HUD takes a second longer and says what usually ended such rounds. *Switch:* Settings › Home › Home › A pause in a loop.
 - **All figures.** Every figure of a view, a line each. *Way in:* tap the bright view's name. **Settings › Home › Home › Terminal below the ring** makes them the rule (off by default).
 - **Two rows put together.** Rain onto the next event says whether you get wet on the way. A pair without a meaning of its own goes to Ask. *Way in:* in the figures, hold a row and drag it onto another.
 - **A row carried over apps.** A small live chip; two at most. *Way in:* in the figures, drag a row out of the top, or its menu › *carry it over your apps*. Flick it up to be rid of it.
@@ -494,6 +502,7 @@ Each of these opens or runs in the same ways: its name in the search bar, Ask (`
 | Backlog roulette | a game from your Steam library for tonight's free time | `roulette` |
 | Isochrones | how far you get in 15, 30 and 45 minutes on foot and by tram, bus and train | `iso` |
 | Room sense | which room you're in, from the Wi-Fi; what each room does | `rooms` |
+| Phases of the day | what your days are made of, how long each part lasts and what follows | `phases` |
 | Signal map | mobile signal where you've been; the best spot for a call | `signal` |
 | Max square | the largest square of explored cells, and the cells that make it bigger | `square` |
 | Errands | the quickest walk to every errand while it's open | `errands` |
@@ -600,6 +609,9 @@ Every switch and choice in the settings with its default, group by group, in the
 | Card | Switch | Default | What it does |
 |---|---|---|---|
 | Home | Views follow the situation | on | The home and the lock choose the view from what you do, where you are and what is planned, rows you open here come up, the words under the home you have not chosen become the apps you use here, and the forecast learns from the apps you open and the places you are at (90 days, kept on the phone). |
+| Home | The guessed day | on | The thread goes on with what your days suggest, the ring glows where you usually leave, and a few words say when today is different. |
+| Home | The day fits the moment | on | Fewer, larger lines on foot, only what is left when winding down, one answer for a glance. |
+| Home | A pause in a loop | on | After five short visits in a row to the same feeds, chats or games the next one takes a second longer and says what usually ended such rounds. |
 | Home | What matters leads | on | The home's figures put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row. |
 | Home | Moments on the timeline | on | Just below NOW when they matter: a film recipe in good light, the week's photo assignment, golden hour, peaks in view, the skyline. A tap opens its page. |
 | Home | Odds | on | Each event you have to get to shows how likely you are to be there in time: the rest of the day played a thousand times, with your trips' own spread. A row warns under 85 %. |

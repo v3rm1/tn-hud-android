@@ -48,6 +48,8 @@ final class TransitDest {
         int w = k.get(java.util.Calendar.DAY_OF_WEEK);
         long now = System.currentTimeMillis(); HomeData.Item e = Adapt.next(c, now); double[] at = e == null || e.at - now > 3 * 3600000L ? null : Moments.geocode(c, e.loc);
         if (at != null && within(at)) { plan = at; planned = e.title; return PLAN; }
+        String to = Forecast.chosen();
+        if (to != null && !to.equals(Places.nowAt) && (to.equals("home") || to.equals("work")) && within(Places.near(c, to, Places.fix))) return to;      // the evening you count on (Ghosts)
         String d = autoDest(k.get(java.util.Calendar.HOUR_OF_DAY), w != java.util.Calendar.SATURDAY && w != java.util.Calendar.SUNDAY, Places.nowAt);
         return d == null || !within(Places.near(c, d, Places.fix)) ? "" : d;                       // from another country nobody rides home
     }

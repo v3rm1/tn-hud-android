@@ -31,6 +31,20 @@ final class Ahead {
         double stays() { int n = 0; for (long l : leave) if (l == Long.MAX_VALUE) n++; return n / (double) leave.length; }
         long homeBy(double part) { long[] s = home.clone(); Arrays.sort(s); long v = s[(int) Math.min(s.length - 1, part * s.length)]; return v == Long.MAX_VALUE ? 0 : v; }
 
+        /** only the plays that are at a place at a time; the same when none is */
+        Plays keep(String place, long t) {
+            int q = (int) ((t - now) / (15 * M)); ArrayList<Integer> k = new ArrayList<Integer>(); Plays p = new Plays();
+            for (int i = 0; i < at.size(); i++) if (q >= 0 && q < at.get(i).length && place.equals(at.get(i)[q])) k.add(i);
+            if (k.isEmpty()) return this;
+            p.now = now; p.leave = new long[k.size()]; p.home = new long[k.size()]; p.to = new String[k.size()];
+            for (int i = 0; i < k.size(); i++) { p.leave[i] = leave[k.get(i)]; p.home[i] = home[k.get(i)]; p.to[i] = to[k.get(i)]; p.at.add(at.get(k.get(i))); }
+            return p;
+        }
+        /** the share of plays that leave in each ten minutes from now on, for the ring */
+        float[] glow() { float[] g = new float[144]; for (long l : leave) if (l != Long.MAX_VALUE) { int k = (int) ((l - now) / (STEP * M)); if (k >= 0 && k < g.length) g[k] += 1f / leave.length; } return g; }
+        /** how likely it leaves in each of the hazard's steps, the last: later */
+        double[] steps() { double[] r = new double[STEPS + 1]; for (long l : leave) r[l == Long.MAX_VALUE ? STEPS : (int) Math.min(STEPS, Math.max(0, l - now) / (STEP * M))] += 1.0 / leave.length; return r; }
+
         /** {place, how likely} at a time, the likeliest first */
         ArrayList<Object[]> where(long t) {
             int q = (int) ((t - now) / (15 * M)); HashMap<String, Integer> n = new HashMap<String, Integer>(); ArrayList<Object[]> R = new ArrayList<Object[]>();
@@ -43,7 +57,7 @@ final class Ahead {
         Object[] next() {
             HashMap<String, Integer> n = new HashMap<String, Integer>(); String b = null; int all = 0;
             for (String w : to) if (w != null) { Integer k = n.get(w); n.put(w, k == null ? 1 : k + 1); all++; if (b == null || n.get(w) > n.get(b)) b = w; }
-            return b == null ? null : new Object[]{b, n.get(b) / (double) PLAYS};
+            return b == null ? null : new Object[]{b, n.get(b) / (double) to.length};
         }
     }
 

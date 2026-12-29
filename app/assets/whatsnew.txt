@@ -2060,3 +2060,11 @@ New: the launcher guesses what comes next in five ways and tests them on your ow
 New: the rest of the day, played ahead 400 times from your own days. Ask "how does my day go" or "where will I be at 18:00".
 New: when you usually leave within half an hour, the home turns to World, and rows you open before leaving come up in time.
 Changed: rows move only when it is worth it, and one that repeats what a row above says gives way. Now and then a row you don't use stands third for two hours, as a trial.
+
+688
+New: the thread goes on with what your days suggest, and the ring glows where you usually leave. Hold a guess to make it an event, swipe it left if it is wrong.
+New: when your evenings go two ways, both stand there. Tap one to count on it.
+New: the home fits the moment: three large lines on foot, only what is left when winding down, and one answer when you unlock for a glance.
+New: back home from an app, the likely next one stands above the keys.
+New: hold a row that needs you and push it down: not like this, here. Search "phases" for a map of your day.
+New: a pause in a loop of feeds and chats, and a few words when today is different.

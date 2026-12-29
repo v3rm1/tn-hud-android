@@ -622,6 +622,7 @@ OverThread.open(this);
     View lockView;
     Runnable lockHold;                                           // the lock layer's pending long press: dropped with the layer
     final android.os.Handler hh = new android.os.Handler(android.os.Looper.getMainLooper());
+    private long presentAt;                                       // when the phone was unlocked, 0 while it is off
     final android.content.BroadcastReceiver screenRx = new android.content.BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             hh.removeCallbacks(retry); hh.postDelayed(retry, 300);
@@ -641,6 +642,8 @@ OverThread.open(this);
             // the morning briefing starts at the first unlock
             if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) {
                 Ask.screenOn(true);
+                presentAt = System.currentTimeMillis();
+                Density.unlocked(ShadeService.this);
                 Carry.sync();
                 MetroLock.markSeen(ShadeService.this);
                 MetroLock.lockView = -1;
@@ -654,7 +657,10 @@ OverThread.open(this);
                 Ask.screenOff();
                 Carry.sync();
                 layersOffUntil = 0;
+                Visit.ended(presentAt, System.currentTimeMillis());
+                presentAt = 0;
                 Learn.screen(ShadeService.this, false);
+                Density.set(ShadeService.this);
                 Senses.stopPocket(ShadeService.this);
                 timeTouch(true);
             }
@@ -666,6 +672,7 @@ OverThread.open(this);
                 Senses.startPocket(ShadeService.this);
                 Habits.back(Learn.sp(ShadeService.this).getLong("lnOffAt", 0));
                 Learn.screen(ShadeService.this, true);
+                Density.set(ShadeService.this);
             }
             // SystemUI may have dropped the takeovers; batched steps arrive
             if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) {

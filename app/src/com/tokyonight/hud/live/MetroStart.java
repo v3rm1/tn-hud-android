@@ -289,11 +289,11 @@ final class MetroStart {
         LinearLayout foot = new LinearLayout(l);
         foot.setOrientation(LinearLayout.VERTICAL);
         foot.setGravity(Gravity.BOTTOM);
-        foot.setPadding(px(16), px(18), px(16), px(6));
+        foot.setPadding(px(16), px(4), px(16), px(6));
         foot.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
             int b = in.getSystemWindowInsetBottom();                 // the navigation bar, or the gesture handle's strip
             if (Build.VERSION.SDK_INT >= 29) b = Math.max(b, in.getMandatorySystemGestureInsets().bottom);   // the strip where a swipe up always means home
-            v.setPadding(px(16), px(18), px(16), px(6) + b);
+            v.setPadding(px(16), px(4), px(16), px(6) + b);
             return in;
         } });
         // a short fade, then solid black under the hint and the app bar (nothing showing through behind the buttons)
@@ -304,6 +304,8 @@ final class MetroStart {
         hintText();
         // the bottom edge: five names; tap the left one for shortcut A, the middle for the
         // app list, the right one for shortcut B (hold a side to change it)
+        nextWord = new NextWord(this);
+        foot.addView(nextWord, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(30)));
         tray = new Edge();
         foot.addView(tray, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(46)));
         view.addView(foot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
@@ -341,7 +343,7 @@ final class MetroStart {
         }
     }
 
-    Edge tray;
+    Edge tray; NextWord nextWord;
 
     /** Ask, listening, with what the home's view shows as context */
     void askHere() {

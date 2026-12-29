@@ -204,6 +204,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         }
         super.onResume();
         resumed = true; Carry.home = true; Carry.sync();
+        back = launchedAt > 0 && System.currentTimeMillis() - launchedAt < 30 * 60000L;
+        launchedAt = 0;
         Forecast.tick(this, true);
         Unfold.back(this);                                         // a page that grew out of a row folds back into it
         Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
@@ -212,6 +214,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (start != null) start.view.post(new Runnable() { public void run() { if (start != null) start.bootFx(); } });   // the home boots in
     }
 
+    boolean back; private long launchedAt;                          // home again from an app opened here: the next step may be named (NextWord)
     App holdApp;
 
     /** every tap's side is counted (reach); a held app in the list opens its menu once the finger lifts */
@@ -240,7 +243,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     @Override protected void onPause() {
         resumed = false; Carry.home = false; Carry.sync();
         try { HomeSeen.mark(this); } catch (Throwable ignored) { }   // what the home shows now is what you have seen
-        if (start != null) start.sensors(false);
+        if (start != null) { start.sensors(false); if (start.nextWord != null) start.nextWord.clear(); }
         super.onPause();
     }
 
@@ -461,7 +464,14 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
 
     /** from v's rect r (an app-list row or a start tile): the app grows out of it (clip reveal). A split pick or a
      *  paused app goes its own way first */
-    void launch(final App a, View v, Rect r) {
+    void launch(final App a, final View v, final Rect r) {
+        final String round = Rut.round(this, a.cn.getPackageName());
+        if (round == null) { launch1(a, v, r); return; }
+        toast(round);                                                // the fourth, fifth time round: a second longer
+        h.postDelayed(new Runnable() { public void run() { if (resumed) launch1(a, v, r); } }, 1200);
+    }
+
+    private void launch1(final App a, View v, Rect r) {
         if (splitFrom != null) {
             final App f = splitFrom;
             splitFrom = null;
@@ -526,6 +536,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     }
 
     void launch0(App a, View v, Rect rr) {
+        launchedAt = System.currentTimeMillis();
         try {
             Rect r = new Rect();
             Bundle opts = null;

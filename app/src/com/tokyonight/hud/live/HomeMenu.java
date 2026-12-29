@@ -114,6 +114,11 @@ final class HomeMenu {
                 java.util.Set<String> h = set(sp, "hmHide_" + view); h.remove(x.key); put(sp, "hmHide_" + view, h); owner.refresh(true); } });
             owner.refresh(true);
         } });
+        if (!x.alert && !x.stage) {
+            final boolean off = Adapt.unliked(ms.l, x.key);
+            items.add(off ? "it may come up here again" : "not like this here");
+            does.add(new Runnable() { public void run() { unlike(ms, owner, x, off ? -1 : 1); } });
+        }
         items.add("snooze\u2026"); does.add(new Runnable() { public void run() { snoozeMenu(ms, owner, x.key, x.value, x.key); } });
         final boolean carried = Carry.has(ms.l, view, x.key);
         items.add(carried ? "stop carrying it over apps" : "carry it over your apps");
@@ -127,6 +132,13 @@ final class HomeMenu {
         ms.l.glass().list(x.key + " \u00b7 " + HomeViews.why(ms.l, ms, HudBus.data, x), "WHY IT IS HERE", items.toArray(new String[0]), -1, new Glass.Pick() { public void on(int w) {
             if (w >= 0 && does.get(w) != null) does.get(w).run();
         } }).show();
+    }
+
+    /** a row pushed down at this place and in this phase of the day, or that taken back */
+    static void unlike(final MetroStart ms, final HomeView owner, final HomeData.Row x, final int by) {
+        Adapt.unlike(ms.l, x.key, by);
+        owner.refresh(true);
+        Undo.offer(ms, x.label() + (by > 0 ? " stays down here" : " may come up here"), new Runnable() { public void run() { Adapt.unlike(ms.l, x.key, -by); owner.refresh(true); } });
     }
 
     /** the rows hidden from this view, one list: a pick brings that row back (with an undo to hide it again) */
@@ -146,6 +158,7 @@ final class HomeMenu {
 
     /** hold on a timeline card */
     static void card(final MetroStart ms, final HomeView owner, final HomeData.Item it) {
+        if (it.kind == HomeData.GUESS) { Ghosts.event(ms.l, it); return; }
         String why = it.kind == HomeData.MOMENT ? (it.sub.isEmpty() ? "a moment worth it now" : it.sub)
                 : it.id != 0 ? "on your calendar" : it.due || it.deadline > 0 ? "a task that is due" : "part of your day";
         String[] items = {it.open != null ? "open" : "open (nothing to open)", "snooze…"};

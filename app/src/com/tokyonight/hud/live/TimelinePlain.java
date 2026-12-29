@@ -95,7 +95,8 @@ final class TimelinePlain {
         boolean ops = t.view == HomeViews.OPS, fold = t.dayOff == 0 && t.view != HomeViews.WORLD && t.about == null; int[] n = new int[1]; long now = System.currentTimeMillis();
         String w = t.view + "#" + t.dayOff + (t.about == null ? "" : "#" + HomeSeen.key(t.about.of));
         if (!w.equals(where)) { where = w; unfolded = false; chosen = null; full = false; flow.restart(); }
-        ArrayList<HomeData.Item> R = pick(L, now, fold, unfolded, ops, n);
+        boolean one = t.shaped() && Density.level == Density.ONE;
+        ArrayList<HomeData.Item> R = pick(L, now, fold && !one, unfolded, ops, n);
         if (t.about == null && t.ms.term != null && t.ms.term.now != null) for (NowPick.Subject q : t.ms.term.now.now.all) if (q.key.equals("chat")) for (int i = R.size() - 1; i >= 0; i--) if (R.get(i).kind == HomeData.CHAT && R.get(i).title.equals(q.title)) R.remove(i);      // said on top already
         // one that is done with is drawn into the thread first, and runs off down it; the rest close up after that
         HomeThread th = t.getParent() == null ? null : HomeThread.of(t.ms); String at = w + "#" + unfolded;
@@ -113,7 +114,7 @@ final class TimelinePlain {
         }
         shownAt = at;
         done = n[0];
-        open = fold && !ops ? opens(R, now) : -1;
+        open = one && !R.isEmpty() ? 0 : fold && !ops ? opens(R, now) : -1;
         if (chosen != null) {
             int k = -1;
             for (int i = 0; i < R.size(); i++) if (HomeSeen.key(R.get(i)).equals(chosen)) k = i;
@@ -153,7 +154,10 @@ final class TimelinePlain {
         if (Motion.booting()) t.postInvalidateOnAnimation();
         tp.setTypeface(mono); tp.setTextSize(13 * sd); tp.setTextAlign(Paint.Align.LEFT); tp.setColor(t.dayOff == 0 || t.about != null ? Metro.DIM : Metro.ACCENT);
         float col0 = Threaded.TIME * dp * k;
-        c.drawText(t.about != null ? t.about.looking ? "looking for what belongs to it" : "all about it" : t.dayOff != 0 ? t.dayLabel().toLowerCase(java.util.Locale.UK) : done > 0 ? done + " done" + (unfolded ? ", tap to fold" : free(now)) : t.items.isEmpty() ? "nothing more today" : "today" + free(now), col0, Metro.mid(tp, t.nowY), tp);
+        String shape = t.shaped() ? Density.head(t.items.size()) : null, head = shape != null ? shape : t.about != null ? t.about.looking ? "looking for what belongs to it" : "all about it" : t.dayOff != 0 ? t.dayLabel().toLowerCase(java.util.Locale.UK) : done > 0 ? done + " done" + (unfolded ? ", tap to fold" : free(now)) : t.items.isEmpty() ? "nothing more today" : "today" + free(now);
+        c.drawText(head, col0, Metro.mid(tp, t.nowY), tp);
+        String differs = t.dayOff != 0 || t.about != null || t.shaped() ? null : Forecast.differs(t.ms.l);
+        if (differs != null && col0 + tp.measureText(head) + 14 * dp + tp.measureText(differs) < w) { tp.setTextAlign(Paint.Align.RIGHT); tp.setColor(Metro.ACCENT); c.drawText(differs, w, Metro.mid(tp, t.nowY), tp); tp.setTextAlign(Paint.Align.LEFT); }
         if (t.dayOff != 0 || t.about != null) {
             tp.setTextAlign(Paint.Align.RIGHT);
             tp.setColor(t.about != null ? Metro.ACCENT : Metro.DIM);
@@ -166,14 +170,14 @@ final class TimelinePlain {
         if (ring >= 0) { long[] ats = new long[t.items.size()]; for (int i = 0; i < ats.length; i++) ats[i] = t.items.get(i).at; place = order(ats, t.hs, ring, to, t.tops[0], 2 * dp * t.dens); }
         if (Math.abs(litQ - (litOn ? 1 : 0)) > 0.02f) { litQ += ((litOn ? 1 : 0) - litQ) * 0.22f; t.postInvalidateOnAnimation(); } else litQ = litOn ? 1 : 0;
         for (int i = 0; i < t.items.size(); i++) {
-            HomeData.Item e = t.items.get(i); boolean o = i == open, slim = HomeData.slim(e.kind), past = t.about == null && t.dayOff == 0 && (e.done || over(e, now)); String key = HomeSeen.key(e);
+            HomeData.Item e = t.items.get(i); boolean o = i == open, slim = HomeData.slim(e.kind), past = t.about == null && t.dayOff == 0 && !(t.shaped() && Density.level == Density.ONE) && (e.done || over(e, now)); String key = HomeSeen.key(e);
             float[] f = flow.go(t, key, place[i], dp); keys.add(key); Object[] says = t.push.says(i);
             if (o) openTop = f[0] + t.push.offset(i); float top = f[0] + t.push.offset(i), sw = i == t.swipeIdx && t.swipeX > 0 ? Math.min(96 * dp, t.swipeX) : 0, mid = top + (o ? 22 : 18) * dp * k;
             boolean dim = t.push.busy() && e.kind != HomeData.EVENT;
             long late = t.ms.comes(t, t.tops[i], i);
             float gone = key.equals(leaving) ? Math.min(1, (Motion.now() - leaveAt) / (OUT * 0.8f)) : 0, g = e.id != 0 && e.id == lit ? litQ : 0;
             if (gone > 0) t.postInvalidateOnAnimation();
-            float al = f[1] * (1 - gone) * Motion.boot(late, 320) * (dim ? 0.22f : ring >= 0 && i != ring ? 0.5f : past ? 0.5f : 1);
+            float al = f[1] * (1 - gone) * Motion.boot(late, 320) * (dim ? 0.22f : ring >= 0 && i != ring ? 0.5f : past ? 0.5f : e.kind == HomeData.GUESS ? 0.36f + 0.36f * e.sure : 1);
             if (al <= 0) continue;
             int sc = al < 1 ? c.saveLayerAlpha(0, top - 4 * dp, w, top + t.hs[i] + 4 * dp, Math.round(255 * al)) : c.save();
             if (sw > 4 * dp) {                                              // swiped right: what letting go does
@@ -208,7 +212,7 @@ final class TimelinePlain {
             tp.setStrikeThruText(false);
             tp.setTypeface(mono);
             // since you last looked
-            if (t.seenKeys != null && !t.seenKeys.isEmpty() && !past && !slim && !t.seenKeys.contains(HomeSeen.flat(key))) {
+            if (t.seenKeys != null && !t.seenKeys.isEmpty() && !past && !slim && e.kind != HomeData.GUESS && !t.seenKeys.contains(HomeSeen.flat(key))) {
                 tp.setTextSize(12 * sd);
                 tp.setColor(Metro.ACCENT);
                 if (nw + 10 * dp + tp.measureText("new") < w - rw - 6 * dp) c.drawText("new", nw + 10 * dp, Metro.mid(tp, mid), tp);
@@ -254,6 +258,8 @@ final class TimelinePlain {
     private String free(long now) {
         if (t.view != HomeViews.NOW) return "";
         for (HomeData.Item e : t.items) if (e.kind == HomeData.EVENT && !e.allDay && !over(e, now)) return e.at > now ? ", free until " + Day.hm(e.at) : "";
+        Ahead.Plays p = Forecast.chosen() == null ? null : Forecast.plays();                                                      // the evening is chosen: free until it takes you there
+        if (p != null && p.leaves(0.5) > now) return ", free until " + Day.hm(p.leaves(0.5));
         return ", free for the rest of it";
     }
 
@@ -298,6 +304,7 @@ final class TimelinePlain {
     /** a tap on row i: it unfolds with what can be done, one under the other; again: the home is about it (Gather); one that can only be opened opens */
     void row(int i) {
         HomeData.Item e = t.items.get(i); t.performHapticFeedback(1); MetroFx.sound(t.getContext(), MetroFx.TICK);
+        if (e.kind == HomeData.GUESS && e.open != null) { e.open.run(); return; }                                                 // one of two evenings
         if ((i != open || !full) && (Options.item(t.ms, t, e).size() > 1 || e.open == null)) { unfold(e); return; }
         if (i == open && t.about == null && Options.about(e.kind) && e.kind != HomeData.TASK) { t.about(e); return; }
         if (t.about != null || e.kind == HomeData.TASK) { chosen = ""; full = false; t.refresh(true); return; }                 // (opening a task would tick it off: that is a word)

@@ -206,6 +206,14 @@ final class HomeDial extends HomeView {
     private void drawDay(Canvas c, long now, float sweep) {
         boolean other = scrubAt >= 0 || zoom; long a = ringFrom(), b = a + ringSpan(); ring.at(cx(), cy(), 68 * dp, dp, a, b - a, turn());
         if (other) stretch(c, 1.2f, 0xC0, 0, a, b, sweep); else { stretch(c, 1, 0x50, 0, a, now, sweep); stretch(c, 1.2f, 0xFF, 0, now, b, sweep); }
+        Ahead.Plays pl = other || !day() || plans.crowded() || shownView != HomeViews.NOW || !Ghosts.on(ms.l) ? null : Forecast.plays();
+        if (pl != null) {                                                          // where the plays leave: narrow and bright for a habit, wide and faint when it is open
+            float[] g = pl.glow();
+            for (int i = 0; i < g.length * 5; i++) {                               // two minutes a piece, from the middle of one ten to the next: no steps
+                int k = i / 5; float q = i % 5 / 5f, v = g[k] * (1 - q) + (k + 1 < g.length ? g[k + 1] : 0) * q; long t = pl.now + 300000L + i * 120000L;
+                if (v >= 0.01f && t >= now && t < b) arcT(c, 73, 1.8f, HomeTimeline.withA(DayThread.ink(DayThread.hour(t)), Math.round(255 * Math.min(1, 2.4f * v))), t, t + 130000L, sweep);
+            }
+        }
         if (day() || plans.crowded()) for (HomeData.Item e : other ? ringEvents() : events) {
             if (e.allDay) continue;
             boolean mine = e.id != 0 && e.id == shiftId && shiftAt > 0;

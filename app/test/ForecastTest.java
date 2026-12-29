@@ -40,6 +40,7 @@ public class ForecastTest {
         is("after chat comes mail", top, "mail");
         is("the chances add up to one at most", all <= 1.000001 && all > 0.9, true);
         is("nothing known", model(0.8, 1, 99, 1).judged + " " + new Forecast.Model(new ArrayList<Forecast.Open>(), new ArrayList<Ahead.Stay>(), new ArrayList<long[]>(), new ArrayList<long[]>(), 0).learn().good(), "0 false");
+        is("morning and evening are not noon", Forecast.Model.usual(Arrays.asList(7f, 7.5f, 19f, 6.8f, 20f)), 7.0);
         is("asked", Forecast.asked("How will my day go?") + " " + Forecast.asked("where will i be at 18:30?") + " " + Forecast.asked("how good are your guesses") + " " + Forecast.asked("where is my car") + " " + Forecast.asked("when do i leave"), "1 2 3 0 0");
         if (a.length > 0) System.out.println("habits" + loss(h) + " " + ms + " ms; moved" + loss(model(0.8, 24, 16, 1)) + "; chance" + b);
         System.out.println(fails == 0 ? "ForecastTest ok" : "ForecastTest: " + fails + " failures");

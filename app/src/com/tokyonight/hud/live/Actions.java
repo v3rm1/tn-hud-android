@@ -51,6 +51,7 @@ final class Actions {
             new A(PAGE, "roulette", "Backlog roulette", "a game from your Steam library for tonight's free time", "steam pc games"),
             new A(PAGE, "iso", "Isochrones", "how far you get in 15, 30 and 45 minutes on foot and by tram, bus and train", "reach transit"),
             new A(PAGE, "rooms", "Room sense", "which room you're in, from the Wi-Fi; what each room does", "rooms wifi"),
+            new A(PAGE, "phases", "Phases of the day", "what your days are made of, how long each part lasts and what follows", "markov habits routine map"),
             new A(PAGE, "signal", "Signal map", "mobile signal where you've been; the best spot for a call", "coverage reception"),
             new A(PAGE, "square", "Max square", "the largest square of explored cells, and the cells that make it bigger", "explored cells"),
             new A(PAGE, "errands", "Errands", "the quickest walk to every errand while it's open", "route shops"),
@@ -200,7 +201,7 @@ final class Actions {
             case "summits": k = SummitAct.class; break; case "align": k = AlignAct.class; break; case "kitchen": k = KitchenAct.class; break;
             case "ferments": k = FermentAct.class; break; case "musiclib": k = MusicAct.class; break; case "terrain": k = SoundMapAct.class; break; case "rewind": k = RewindAct.class; break;
             case "gamenight": k = GameNightAct.class; break; case "roulette": k = RouletteAct.class; break; case "iso": k = IsoAct.class; break;
-            case "rooms": k = RoomsAct.class; break; case "signal": k = SignalAct.class; break; case "square": k = SquareAct.class; break;
+            case "rooms": k = RoomsAct.class; break; case "phases": k = PhasesAct.class; break; case "signal": k = SignalAct.class; break; case "square": k = SquareAct.class; break;
             case "errands": k = ErrandAct.class; break;
             case "groceries": return new Intent(c, KitchenAct.class).putExtra("page", "groceries");
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;

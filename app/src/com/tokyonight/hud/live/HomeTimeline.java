@@ -20,7 +20,8 @@ import java.util.Locale;
  */
 final class HomeTimeline extends HomeView {
     final MetroStart ms;
-    final float dp, sd;
+    final float dp;
+    float sd;                                                     // larger for the few lines of a shape (Density)
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final android.text.TextPaint tp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);   // a TextPaint, so ellipsizing needs no copy each frame
     final Path path = new Path();
@@ -157,6 +158,9 @@ final class HomeTimeline extends HomeView {
         th.told(e.kind != HomeData.EVENT || e.allDay ? TimelinePlain.calm(e.title) : e.at > now ? e.title + " in " + Depart.span((e.at - now + 59999L) / 60000L) : e.title + " until " + Day.hm(e.end));
     }
 
+    /** less than the whole day is shown, for the moment's sake (Density) */
+    boolean shaped() { return Density.level != Density.FULL && dayOff == 0 && about == null && (view == HomeViews.NOW || view == HomeViews.WORLD); }
+
     /** read the day again; the view relays out only when something changed */
     void refresh(boolean force) {
         if (push != null && push.busy()) return;                    // the cards hold still under a dragged one
@@ -170,12 +174,17 @@ final class HomeTimeline extends HomeView {
             about = Gather.start(ms, this, of, new Runnable() { public void run() { if (about != null) refresh(true); } });
         }
         ArrayList<HomeData.Item> L = about != null ? new ArrayList<HomeData.Item>(about.rows) : dayOff == 0 ? HomeMenu.arrangeItems(ms.l, HomeViews.items(ms.l, ms, d, view)) : HomeData.dayOff(ms.l, dayOff);
+        if (dayOff == 0 && about == null) {
+            if (view == HomeViews.NOW) L = Ghosts.among(ms, this, L);
+            if (view == HomeViews.NOW || view == HomeViews.WORLD) L = Density.shape(ms.l, L);
+        }
+        sd = ms.sd * (shaped() ? Density.scale() : 1);
         L = plain.items(L);
         long now = System.currentTimeMillis();
         seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;
         StringBuilder b = new StringBuilder();
-        for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.title).append('|').append(it.line()).append('|').append(Odds.today.get(it.id)).append('|').append(it.done).append(';');
-        b.append(about == null ? 0 : about.looking ? 1 : 2).append(now / 60000).append('#').append(view).append('#').append(dayOff);
+        for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.side).append('|').append(it.title).append('|').append(it.line()).append('|').append(Odds.today.get(it.id)).append('|').append(it.done).append(';');
+        b.append(about == null ? 0 : about.looking ? 1 : 2).append(now / 60000).append('#').append(view).append('#').append(dayOff).append('#').append(Density.level).append(Forecast.differs(ms.l));
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; items = L;
@@ -367,6 +376,7 @@ final class HomeTimeline extends HomeView {
                     if (about == null && Math.abs(dx) > 50 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) { stepDay(dx < 0 ? 1 : -1); return true; }
                     if (Math.hypot(dx, dy) <= slop) {
                         if (about != null) { about(null); return true; }
+                        if (shaped()) { performHapticFeedback(1); Density.full(); return true; }
                         if (dayOff != 0) {
                             dayOff = 0;
                             refresh(true);

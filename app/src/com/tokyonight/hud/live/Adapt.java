@@ -146,7 +146,7 @@ final class Adapt {
         final MetroStart ms = MetroStart.self;
         if (ms == null || !on(c)) return;
         ms.view.post(new Runnable() { public void run() {
-            if (ms.l.hasWindowFocus()) return;                                  // in front it looks after itself (MetroStart.hud)
+            if (ms.l.hasWindowFocus()) { if (ms.homeView != null) ms.homeView.refresh(false); return; }      // in front it looks after itself (MetroStart.hud)
             ms.autoView(HudBus.data);
             words(ms.l, ms);
             ms.fillTray();
@@ -157,7 +157,7 @@ final class Adapt {
         android.content.SharedPreferences p = Prefs.of(c);
         if (line.trim().toLowerCase(Locale.ROOT).startsWith("forget")) {
             Morph.load(p);
-            synchronized (Morph.class) { for (java.util.Iterator<String> i = Morph.use.keySet().iterator(); i.hasNext(); ) { String k = i.next(); if (k.startsWith("V") || k.startsWith("T") || k.startsWith("X")) i.remove(); } Morph.totals.clear(); }
+            synchronized (Morph.class) { for (java.util.Iterator<String> i = Morph.use.keySet().iterator(); i.hasNext(); ) { String k = i.next(); if (k.startsWith("V") || k.startsWith("T") || k.startsWith("X") || k.startsWith("N")) i.remove(); } Morph.totals.clear(); }
             Morph.save(p);
             Forecast.forget(c);
             o.text("Forgotten: the views and rows you pick, by place and time, and what the forecast knew. The apps you open are still known to the app list.");
@@ -177,6 +177,22 @@ final class Adapt {
         o.text(b.toString());
     }
 
+    // ---------------------------------------------------------------- not like this
+
+    /** where a correction holds: the place and the phase of the day, or its part while the phase is not known */
+    private static String spot(Context c) { String p = Forecast.phaseName(); return "N" + (p == null ? Morph.ctx(c, HudBus.data)[2] : p.replace('|', ' ')); }
+
+    /** pushed away here (by 1), or that taken back (-1) */
+    static void unlike(Context c, String what, int by) {
+        android.content.SharedPreferences p = Prefs.of(c); String k = spot(c);
+        Morph.load(p);
+        synchronized (Morph.class) { if (by > 0) Morph.bump(k, what, Morph.today()); else Morph.use.put(k + "|" + what, new float[]{Math.max(0, Morph.count(k, what) - 1), Morph.today()}); }
+        Morph.save(p);
+    }
+
+    /** pushed away here, and not long ago */
+    static boolean unliked(Context c, String what) { Morph.load(Prefs.of(c)); return Morph.count(spot(c), what) >= 0.5f; }
+
     // ---------------------------------------------------------------- one row tried
 
     private static long triedAt = -1; private static String tried;
@@ -192,7 +208,7 @@ final class Adapt {
         triedAt = now;
         tried = null;
         for (String k : rows) {
-            if (row(c, ctx, k) >= 0.2f) continue;                               // stands on its own feet
+            if (row(c, ctx, k) >= 0.2f || unliked(c, k)) continue;                               // stands on its own feet
             float yes = Morph.count("T" + at, k), shown = Morph.count("X" + at, k); double v = Chance.beta(1 + yes, 4 + Math.max(0, shown - yes), r);
             if (v > best) { best = v; tried = k; }
         }

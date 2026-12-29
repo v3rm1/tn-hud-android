@@ -394,6 +394,7 @@ final class HomeViews {
             facts.add(Chance.facts(x.value + " " + x.right));
             if (!x.stage && !x.alert && !x.value.isEmpty()) quiet.add(x.key);
         }
+        for (int i = 0; i < n; i++) if (!R.get(i).stage && !R.get(i).alert && Adapt.unliked(c, R.get(i).key)) score[i] *= 0.1;
         double[] told = Chance.spread(score, facts, 0.5);                       // a row that says what one above says gives way; an alert never does
         for (int i = 0; i < n; i++) if (R.get(i).stage || R.get(i).alert) told[i] = score[i];
         ArrayList<HomeData.Row> L = new ArrayList<HomeData.Row>(); ArrayList<String> order = new ArrayList<String>();
@@ -420,6 +421,7 @@ final class HomeViews {
         if (use >= 1) w.add("opened about " + Math.round(use) + " times lately");
         if (Adapt.row(c, Morph.ctx(c, d), x.key) >= 0.4f) w.add("you open it here around this time");
         if (Forecast.soon(x.key) >= 0.3f) w.add("you open it before you leave");
+        if (Adapt.unliked(c, x.key)) w.add("pushed down here by you");
         if (Adapt.trying(x.key)) w.add("on trial for two hours");
         if (w.isEmpty()) w.add(sp.getBoolean("hmRank", true) ? "a standing row, nothing pushes it up" : "a standing row");
         StringBuilder b = new StringBuilder();
