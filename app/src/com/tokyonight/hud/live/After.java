@@ -57,7 +57,7 @@ final class After {
 
     static ArrayList<HomeData.Item> among(final MetroStart ms, final HomeTimeline tl, ArrayList<HomeData.Item> L) {
         final Context c = ms.l; long now = System.currentTimeMillis(); HomeData.Item last = null;
-        if (!Prefs.of(c).getBoolean("hmAfter", true)) return L;
+        if (!Prefs.of(c).getBoolean("hmAfter", true) || Keep.out(c, "after")) return L;
         for (HomeData.Item e : HomeData.events(c)) { if (!e.allDay && e.at <= now && e.end > now) return L; if (!e.allDay && e.end <= now && now - e.end < FOR && (last == null || e.end > last.end)) last = e; }      // another one is on: nothing between
         if (last == null || gone.contains(HomeSeen.key(last))) return L;
         final HomeData.Item was = last; Options.Opts o = new Options.Opts(); String pkg = next.get(name(was.title));
@@ -69,11 +69,11 @@ final class After {
         } });
         o.add("a note", new Runnable() { public void run() { ScratchSheet.show(c); } });
         for (final HomeData.Item t : L) if (t.kind == HomeData.PLAN || t.kind == HomeData.TASK && !t.done) { o.add("next: " + t.title, new Runnable() { public void run() { Options.focus(c, 25); } }); break; }
-        Options.Opts s = Wont.sort(c, "after", o);
+        Options.Opts s = Wont.sort(c, "after", o); Keep.shown(c, "after"); for (int i = 0; i < s.size(); i++) { final Runnable r = s.does.get(i); s.does.set(i, new Runnable() { public void run() { Keep.used(c, "after"); r.run(); } }); }
         HomeData.Item e = new HomeData.Item();
         e.kind = HomeData.SCRIPT; e.as = HomeSeen.key(was); e.script = "after"; e.at = was.end; e.end = was.end + FOR; e.col = Metro.ACCENT;
         e.title = s.word.get(0).substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.word.get(0).substring(1); e.sub = "now that " + was.title + " is over"; e.side = "then"; e.own = s;
-        e.clear = new Runnable() { public void run() { gone.add(HomeSeen.key(was)); } };
+        e.clear = new Runnable() { public void run() { gone.add(HomeSeen.key(was)); Keep.away(c, "after"); } };
         ArrayList<HomeData.Item> R = new ArrayList<HomeData.Item>(L); int i = 0;
         while (i < R.size() && (R.get(i).allDay || R.get(i).at <= e.at)) i++;
         R.add(i, e);

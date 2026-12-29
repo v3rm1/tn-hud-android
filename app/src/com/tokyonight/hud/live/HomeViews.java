@@ -28,7 +28,7 @@ final class HomeViews {
         ArrayList<HomeData.Item> day = HomeData.day(c, ms, d);
         if (view == NOW) {                                        // a parcel's delivery window and active kitchen cues join the day
             ArrayList<HomeData.Item> pc, ck, on = new ArrayList<HomeData.Item>(); try { on = Live.items(c, ms); } catch (Throwable t) { Incidents.fail(c, "live", t); }
-            on.addAll(Snoozed.items(c, ms)); on.addAll(CtlDo.items(c)); on.addAll(Asked.items(c, ms)); on.addAll(OneAsk.items(c, ms));
+            on.addAll(Snoozed.items(c, ms)); on.addAll(CtlDo.items(c)); on.addAll(Asked.items(c, ms)); on.addAll(OneAsk.items(c, ms)); on.addAll(Keep.items(c));
             on.addAll(Awaited.items(c, ms)); on.addAll(Begun.items(c, ms)); on.addAll(SendLater.items(c)); on.addAll(Ntfy.items(c)); on.addAll(Hindsight.items(c));
             try { pc = Parcels.items(c, ms); } catch (Throwable t) { pc = new ArrayList<HomeData.Item>(); }
             ck = HomeData.cookItems(c);

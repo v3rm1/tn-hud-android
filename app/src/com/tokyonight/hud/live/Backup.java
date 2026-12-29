@@ -16,11 +16,11 @@ import java.util.Map;
 final class Backup {
     static final String[] SKIP_EXACT = {"city", "cityQuery", "lat", "lon", "liveloc", "obsLat", "obsLon", "swUpd", "kp", "bz", "swV", "xr", "xrMax",
             "xrMaxAt", "scR", "scS", "scG", "kpSeries", "kpFc", "kpFcAt", "cloudT", "cloudV", "cmdTap", "vPage", "uiTab", "uiTabV", "lastUnlock", "unlCount", "unlDay", "wgId", "wgLabel", "wgLabelPending"};
-    static final String[] SKIP_PREFIX = {"pl_", "plL_", "plDay_", "plNow", "plNamed", "plLog", "plW", "plAcc_", "pfWas", "wk", "cmStop", "cmLeftAt", "ltList", "askQs", "askQlast", "awQs", "bgTexts", "slList", "trPast", "nfLog", "igLog", "rtMade", "dg_", "asked_", "alLast", "steps", "lc_", "lf_", "lt_", "oqDone", "oqRest", "oqNo", "fcChoice", "gsDay", "fsDay_", "psDay", "psN", "psWait", "hmStale", "rsLog", "tsLog", "tsDay", "tsWon", "lkLen", "dsPlant", "btLog"};
+    static final String[] SKIP_PREFIX = {"pl_", "plL_", "plDay_", "plNow", "plNamed", "plLog", "plW", "plAcc_", "pfWas", "wk", "cmStop", "cmLeftAt", "ltList", "askQs", "askQlast", "awQs", "bgTexts", "slList", "trPast", "nfLog", "igLog", "rtMade", "dg_", "asked_", "alLast", "steps", "lc_", "lf_", "lt_", "oqDone", "oqRest", "oqNo", "fcChoice", "gsDay", "fsDay_", "psDay", "psN", "psWait", "hmStale", "rsLog", "tsLog", "tsDay", "tsWon", "lkLen", "dsPlant", "btLog", "nmLog", "nmAt"};
 
     static final String[] LEARNT = {"lnAB", "lnAcc", "lnBat", "lnBed", "lnWake", "lnSleepN", "lnOffAt", "lnDrain", "lnLeft", "lnTrip_", "lnNo_", "lnNx_", "lnTapX",
             "lnQ_", "mfUse", "mfLast", "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lfDwell_", "lfVisits_", "lfLast_", "lfRhythm_", "lfPlaces", "lfTrips",
-            "snCells_", "snCellPlaces", "snDead", "flWifi_", "flWifiPlaces", "flSaved", "flMiss_", "trElev", "trHcElev_", "stepLog", "plVisits", "plLeave_", "psSeen", "dnLog"};
+            "snCells_", "snCellPlaces", "snDead", "flWifi_", "flWifiPlaces", "flSaved", "flMiss_", "trElev", "trHcElev_", "stepLog", "plVisits", "plLeave_", "psSeen", "dnLog", "kpLog"};
 
     /** the app's own data files (not caches): people, money, focus, notes log, plays, rooms, summits, explored places, Steam and BGG lists, key library, signal log */
     static final String[] DATA_FILES = {"people.tsv", "people_pulse.tsv", "money.txt", "focus.tsv", "notelog.tsv", "plays.tsv", "rooms.tsv", "summits.txt", "explored.txt", "steam.tsv", "bgg.tsv", "keylib.tsv", "signal.tsv"};

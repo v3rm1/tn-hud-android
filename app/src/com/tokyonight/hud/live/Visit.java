@@ -68,6 +68,8 @@ final class Visit {
     }
 
     static void forget() { model = null; }
+    /** {sure calls so far, how many of them held} (KnownAct) */
+    static int[] known() { Model m = model; return m == null ? new int[]{0, 0} : new int[]{m.said, m.held}; }
 
     /** the visit that ended when the screen went off is not in the model until it is built again: only what it was counts */
     static void ended(long at, long end) { Model m = model; if (m != null && at > 0) m.last = new One(at, end, ""); }

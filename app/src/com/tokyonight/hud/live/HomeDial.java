@@ -251,10 +251,14 @@ final class HomeDial extends HomeView {
             for (int i = 0; i < G.size(); i++) for (long[] s : G.get(i)) arcT(c, 63.5f - 2.5f * i, 1, HomeTimeline.withA(Metro.SUB, 0xB0 - 0x28 * i), a + s[0], a + s[1], 360);
         }
         if (!other && day() && near() == 0) for (long[] g : usable(now)) arcT(c, 63.5f, 1.3f, HomeTimeline.withA(HudFrame.TEAL, 0xB0), g[0], g[1], sweep);           // inside: the time that is really free
+        if (may1 > may0 && day() && !other) for (long s = may0; s < may1; s += 12 * 60000L) arcT(c, 68, 5, Metro.TEXT, s, Math.min(may1, s + 7 * 60000L), sweep);
         if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 61, 75, Metro.TEXT, 1.4f, 360);
         else if (moving == null) tickT(c, zoom ? zoomFrom : near() > 0.99f && Motion.on(ms.l) ? Travel.beat(now) : now, 62.5f, 73.5f, Metro.TEXT, 1.4f, sweep);
     }
 
+    private static long may0, may1;
+    /** an event you think about (NewEvent): broken on the ring while its sheet is open; 0: none */
+    static void maybe(long a, long b) { may0 = a; may1 = b; HomeDial d = last == null ? null : last.get(); if (d != null) d.postInvalidate(); }
     private ArrayList<long[]> free = new ArrayList<long[]>(); private long freeAt;
     /** free time between the events ahead less the ways and what they usually run over (Answers.usable); none on a day without events ahead */
     private ArrayList<long[]> usable(long now) {

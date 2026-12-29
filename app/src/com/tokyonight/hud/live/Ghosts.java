@@ -74,7 +74,7 @@ final class Ghosts {
     /** the day's items with the guesses among them, in order */
     static ArrayList<HomeData.Item> among(final MetroStart ms, final HomeTimeline tl, ArrayList<HomeData.Item> L) {
         final Ahead.Plays p = Forecast.plays(); final Context c = ms.l;
-        if (p == null || !on(c)) return L;
+        if (p == null || !on(c) || Keep.out(c, "guess")) return L;
         long now = System.currentTimeMillis();
         Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 20); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
         ArrayList<Guess> G = path(p, Forecast.here()); Guess[] two = fork(p, k.getTimeInMillis(), HomeData.dayAt(1));
@@ -96,6 +96,7 @@ final class Ghosts {
             if (g.either) e.open = new Runnable() { public void run() { choose(ms, tl, g.place, g.at); } };
             else e.own = options(ms, tl, g, e);
             R.add(e);
+            Keep.shown(c, "guess");
         }
         java.util.Collections.sort(R, new java.util.Comparator<HomeData.Item>() { public int compare(HomeData.Item a, HomeData.Item b) { return a.allDay != b.allDay ? (a.allDay ? -1 : 1) : Long.compare(a.at, b.at); } });
         return R;
@@ -120,15 +121,17 @@ final class Ghosts {
     }
 
     /** the calendar opens with it filled in */
-    static void event(Context c, HomeData.Item e) { DayPlan.block(c, e.title.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + e.title.substring(1), e.at, e.at + 3600000L); }
+    static void event(Context c, HomeData.Item e) { Keep.used(c, "guess"); DayPlan.block(c, e.title.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + e.title.substring(1), e.at, e.at + 3600000L); }
 
     private static void unlike(final MetroStart ms, final HomeTimeline tl, final String what) {
         Adapt.unlike(ms.l, "guess " + what, 1);
+        Keep.away(ms.l, "guess");
         tl.refresh(true);
         Undo.offer(ms, "\u201c" + what + "\u201d is not guessed here for a while", new Runnable() { public void run() { Adapt.unlike(ms.l, "guess " + what, -1); tl.refresh(true); } });
     }
 
     private static void choose(final MetroStart ms, final HomeTimeline tl, String place, long at) {
+        if (place != null) Keep.used(ms.l, "guess");
         Forecast.choose(place, at);
         tl.refresh(true);
         HomeDial d = HomeDial.last == null ? null : HomeDial.last.get();

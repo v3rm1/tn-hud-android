@@ -2130,3 +2130,11 @@ New: a line inside the ring marks the free time you can really use. The end of a
 New: under a chat, how long they have waited by how you usually answer them.
 New: in the inbox a long chat shows where something is asked of you. Slide along it.
 New: search "score" for your month day by day, with a bracket where two things move together.
+
+698
+New: search "learnt": everything the launcher has learnt, how far it is, and a switch for each. Once a month it names what you never use.
+New: hold steps, charge or screen time: is this normal? It shows your own days at this hour.
+New: search "changes" for the day a habit shifted, and what shifted with it.
+New: while you put in an event, it says what it costs the day. An unanswered invitation says so too.
+New: search "develop" and the day comes up like a print. You can keep it in the vault.
+New: search "service" for what you do every so often. Tell Ask "just descaled the machine".

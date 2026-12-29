@@ -118,6 +118,9 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **The delta of your walks.** A year of paths as one river system: the more often you went a way, the wider it is. *Way in:* search `delta`.
 - **The orbit of your sleep.** Each night a point by bedtime and wake-up, joined to a curve; tight when steady. *Way in:* search `orbit`.
 - **Focus figures.** Each focus session leaves the figure two pendulums draw: finer for a long one, broken where you unlocked the phone. *Way in:* search `figures`.
+- **When it changed.** The day from which on a habit lay elsewhere (sleep, steps, screen, bedtime and more), and what else shifted that week; only steps that chance would hardly give. *Way in:* search `changes`. Needs eighteen days.
+- **The day developed.** Photos, people and places of a day on one sheet that comes up like a print, the busy hours first. *keep it* saves it to Pictures/TN-HUD and, with Termux, into the vault's `phone/Days.md`. *Way in:* search `develop`.
+- **Service intervals.** What you do every so often, each with the time you usually leave between: tasks of the same words ticked three times, people you are in touch with by a rhythm, and what you tell Ask: `just descaled the machine`. The line runs empty at your own pace. *Way in:* search `service`.
 - **The month as a score.** Sleep, steps, focus, meetings, screen, music and daylight day by day, a line each; a bracket joins two that move together, with how surely. *Way in:* search `score`.
 - **The true sun.** How far the sun is from the clock today, when it stands highest here, and the figure of eight it draws over a year. *Way in:* search `sundial` or `true sun`.
 - **Contact sheet.** The photos of a day in frames with their numbers. Tap a picture to open it, its number to mark it with a red pencil. A day of fifteen photos or more has a light leak at the edge. *Way in:* search `contact`.
@@ -145,6 +148,10 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Yesterday, guessed and real.** A past day shows the morning's guesses beside the time it really was; what went differently is orange. *Way in:* swipe the line above the rows to the right. The first row says whether the day counts for the guesses: swipe it left to leave the day out, or tap it for *ill*, *a holiday*, *not a usual day*.
 - **Different lives.** Working from home for a week, days off and trips are told from the ordinary life within two or three days, or at once by an all-day event such as "Urlaub". The guesses then go by the days like it, and a week away doesn't spoil the ordinary ones. *Say:* `which week is this`.
 - **A task where you usually do it.** Open tasks stand in the free time at the hour you ticked similar ones off, and where you are likely to be; the day slips, they move. *Way in:* by itself after five tasks ticked off.
+- **What it has learnt.** One page for all of it: each thing the launcher learns from you, how far it is ("12 of 20 unlocks"), and its switch. *Way in:* search `learnt`.
+- **What might go.** Of what the launcher shows by itself it counts the days shown, the uses and how often you sent it away. After four weeks the page above, and once a month a row, names what you never use or mostly send away; *leave it out* is yours to tap, *bring back* undoes it.
+- **Is this normal.** Steps, charge, screen time and spending now, beside the middle half of your days like this one at this hour. *Way in:* hold the figure › *is this normal?*, or search `normal`. Needs six such days.
+- **The cost of a yes.** While you put in an event, the sheet says what it does to the day (free time, the longest stretch, the way, the next event's odds) and it stands broken on the ring. An invitation you have not answered says *invited*: tap it › *what a yes costs*. *Say:* `what would 19:00 for 2 h cost`.
 - **A pause in a loop.** After five short visits in a row to the same two or three feeds, chats, videos or games, the next one opened from TN-HUD takes a second longer and says what usually ended such rounds. *Switch:* Settings › Home › Home › A pause in a loop.
 - **All figures.** Every figure of a view, a line each. *Way in:* tap the bright view's name. **Settings › Home › Home › Terminal below the ring** makes them the rule (off by default).
 - **Two rows put together.** Rain onto the next event says whether you get wet on the way. A pair without a meaning of its own goes to Ask. *Way in:* in the figures, hold a row and drag it onto another.
@@ -572,6 +579,11 @@ Each of these opens or runs in the same ways: its name in the search bar, Ask (`
 | The orbit of your sleep | each night a point by bedtime and wake-up, joined to a curve | `orbit` |
 | Focus figures | the figure two pendulums draw for each focus session | `figures` |
 | The true sun | how far the sun is from the clock today, and the figure of eight it draws over a year | `sundial` |
+| What it has learnt | each thing the launcher learns from you, how far it is, its switch, and what might go | `learnt` |
+| Is this normal | steps, charge, screen time and spending now, beside your own days at this hour | `normal` |
+| When it changed | the day a habit shifted, and what else shifted that week | `changes` |
+| Develop the day | photos, people and places of a day as a print that comes up, to keep in the vault | `develop` |
+| Service intervals | what you do every so often, by the time you usually leave between | `service` |
 | The month as a score | sleep, steps, focus, meetings and screen day by day, with a bracket where two move together | `score` |
 | Contact sheet | the photos of a day in frames with their numbers; tap a number to mark one in red | `contact` |
 | Phases of the day | what your days are made of, how long each part lasts and what follows | `phases` |

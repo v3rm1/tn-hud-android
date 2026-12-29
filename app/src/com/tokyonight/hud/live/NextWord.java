@@ -34,6 +34,8 @@ final class NextWord extends View {
         ms.l.back = false;
         String pkg = Forecast.sure(Math.max(0.3, Ghosts.least(ms.l))); HudLauncher.App a = pkg == null || AppCap.isDefaultDoomscroll(pkg) ? null : ms.byPkg(pkg);
         for (int i = 0; i < 3 && a != null; i++) if (a.key.equals(ms.tray(i))) a = null;
+        if (Keep.out(ms.l, "next")) a = null;
+        if (a != null) Keep.shown(ms.l, "next");
         ms.nextWord.x = Metro.touchX;
         ms.nextWord.show(a);
     }
@@ -58,6 +60,7 @@ final class NextWord extends View {
         super.performClick();
         HudLauncher.App a = app;
         if (a == null) return true;
+        Keep.used(ms.l, "next");
         MetroFx.both(this, MetroFx.TICK);
         show(null);
         Morph.record(ms.l, "a:" + a.key);

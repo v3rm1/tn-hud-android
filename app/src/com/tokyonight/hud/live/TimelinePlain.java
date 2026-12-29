@@ -275,6 +275,7 @@ final class TimelinePlain {
             }
             c.restoreToCount(sc);
         }
+        if (t.figures()) Keep.shown(t.getContext(), "figure " + t.figure.key);
         if (t.figures()) t.figureBox.set(Figure.draw(c, p, tp, t.figure, col, w, Math.min(t.total + 6 * dp, t.getHeight() - Figure.ROOM * dp), dp, sd));
         flow.drawn(keys); t.push.springs(c, t.axisX() - 4 * dp, p);
         if (t.marker >= 0) {                                                  // the dial's hand, scrubbed

@@ -119,6 +119,8 @@ final class HomeMenu {
             items.add(off ? "it may come up here again" : "not like this here");
             does.add(new Runnable() { public void run() { unlike(ms, owner, x, off ? -1 : 1); } });
         }
+        final int norm = x.key.equals("steps") ? Norm.STEPS : x.key.equals("cell") ? Norm.CHARGE : x.key.equals("screen") ? Norm.SCREEN : x.key.equals("spend") || x.key.equals("spent") ? Norm.SPENT : -1;
+        if (norm >= 0) { items.add(0, "is this normal?"); does.add(0, new Runnable() { public void run() { ms.l.startActivity(new android.content.Intent(ms.l, KnownAct.class).putExtra("which", KnownAct.NORMAL).putExtra("figure", norm)); } }); }
         items.add("snooze\u2026"); does.add(new Runnable() { public void run() { snoozeMenu(ms, owner, x.key, x.value, x.key); } });
         final boolean carried = Carry.has(ms.l, view, x.key);
         items.add(carried ? "stop carrying it over apps" : "carry it over your apps");

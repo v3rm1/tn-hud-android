@@ -38,7 +38,12 @@ final class NewEvent {
         final TextView w = ms.l.tv(when(st[0], dur[0]), 14, Metro.ACCENT);
         w.setPadding(ms.px(18), ms.px(12), ms.px(18), ms.px(6));
         body.addView(w);
-        final Runnable upd = new Runnable() { public void run() { w.setText(when(st[0], dur[0])); } };
+        final TextView cost = ms.l.tv("", 12, Metro.SUB); cost.setPadding(ms.px(18), 0, ms.px(18), ms.px(6)); body.addView(cost); final int[] turn = {0};
+        final Runnable upd = new Runnable() { public void run() {
+            w.setText(when(st[0], dur[0])); final int mine = ++turn[0]; final long a = st[0], b = a + dur[0] * 60000L; HomeDial.maybe(a, b);                          // what it does to the day, in words and on the ring
+            Bg.run(new Runnable() { public void run() { final String s = Norm.of(ms.l, a, b, null, 0); cost.post(new Runnable() { public void run() { if (mine == turn[0]) cost.setText(s == null ? "" : s); } }); } });
+        } };
+        upd.run();
         body.addView(chips(ms, new String[]{"-1 H", "-15", "+15", "+1 H"}, new int[]{-60, -15, 15, 60}, new Chip() { public void on(int v) { st[0] += v * 60000L; upd.run(); } }));
         body.addView(chips(ms, new String[]{"30 MIN", "1 H", "2 H"}, new int[]{30, 60, 120}, new Chip() { public void on(int v) { dur[0] = v; upd.run(); } }));
         android.app.Dialog d = g.sheet("New event", "TIMELINE", body, new String[]{"Calendar", "Cancel", "Add"}, new Glass.Pick() { public void on(int which) {
@@ -66,7 +71,17 @@ final class NewEvent {
             owner.refresh(true);
         } });
         if (d.getWindow() != null) d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) { HomeDial.maybe(0, 0); } });
         d.show();
+    }
+
+    /** an invitation not answered yet: what a yes does to the day, in words and on the ring */
+    static void cost(final MetroStart ms, final HomeData.Item e) {
+        HomeDial.maybe(e.at, e.end);
+        Bg.run(new Runnable() { public void run() { final String s = Norm.of(ms.l, e.at, e.end, e.loc, e.id); ms.view.post(new Runnable() { public void run() {
+            android.app.Dialog d = ms.l.glass().message(e.title, s == null ? "It is over." : s, new String[]{"Calendar", "OK"}, new Glass.Pick() { public void on(int w) { if (w == 0) EventSheet.openInCal(ms.l, e); } });
+            d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) { HomeDial.maybe(0, 0); } }); d.show();
+        } }); } });
     }
 
     interface Chip { void on(int v); }

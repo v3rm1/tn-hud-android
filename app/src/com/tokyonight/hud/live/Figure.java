@@ -118,7 +118,7 @@ final class Figure {
         if (f != null) f.made = t;
         return f;
     }
-    private static boolean ok(Context c, F f) { return f != null && !Adapt.unliked(c, "figure " + f.key); }
+    private static boolean ok(Context c, F f) { return f != null && !Keep.out(c, "figure " + f.key) && !Adapt.unliked(c, "figure " + f.key); }
     static void again() { pickedAt = 0; now = null; }
 
     private static F go(final MetroStart ms, long t) {

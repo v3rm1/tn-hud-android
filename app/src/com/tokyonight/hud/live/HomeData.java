@@ -52,6 +52,7 @@ final class HomeData {
         Runnable open, clear;
         String note0;                                             // a conversation's notification key
         String script;                                            // the name a script gave its row
+        boolean invited;                                          // an invitation not answered yet
         String as;                                                // stands in for the row with this key (After)
         float sure = 1;                                           // how likely a guess is
         String when, side; Options.Opts own;                      // said by the thread and at the right in place of the time and how long until; its own options
@@ -200,7 +201,7 @@ final class HomeData {
                 ContentUris.appendId(bu, a - 14 * 3600000L); ContentUris.appendId(bu, b + 14 * 3600000L);
                 q = c.getContentResolver().query(bu.build(), new String[]{CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE,
                         CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION,
-                        CalendarContract.Instances.DISPLAY_COLOR},
+                        CalendarContract.Instances.DISPLAY_COLOR, CalendarContract.Instances.SELF_ATTENDEE_STATUS},
                         null, null, CalendarContract.Instances.BEGIN);
                 while (q != null && q.moveToNext() && L.size() < 20) {
                     long bg = q.getLong(2), en = q.getLong(3);
@@ -218,6 +219,8 @@ final class HomeData {
                     it.at = bg;
                     String loc = q.getString(5);
                     it.end = en; it.loc = loc; it.allDay = all; it.id = id;
+                    it.invited = !q.isNull(7) && q.getInt(7) == CalendarContract.Attendees.ATTENDEE_STATUS_INVITED;
+                    if (it.invited) it.side = "invited";
                     if (all) { it.at = a + 7 * 3600000L; it.end = b; }    // an all-day event: a marker early in the morning
                     it.sub = (all ? "all day" : Day.hm(it.at) + "-" + Day.hm(en)) + (loc == null || loc.isEmpty() ? "" : " \u00b7 " + loc.replace('\n', ' '));
                     Lengths.tell(c, it);

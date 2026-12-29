@@ -423,9 +423,9 @@ final class HomeTimeline extends HomeView {
                 int i = hit(y0);
                 if (i < 0 && figures() && figureBox.contains(x0, y0)) {                          // the figure: a tap opens what it is about, to the left it goes for a while
                     if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {
-                        final String k = "figure " + figure.key; performHapticFeedback(1); Adapt.unlike(ms.l, k, 1); Figure.again(); refresh(true);
+                        final String k = "figure " + figure.key; performHapticFeedback(1); Keep.away(getContext(), k); Adapt.unlike(ms.l, k, 1); Figure.again(); refresh(true);
                         Undo.offer(ms, "not shown here for a while", new Runnable() { public void run() { Adapt.unlike(ms.l, k, -1); Figure.again(); refresh(true); } });
-                    } else if (Math.hypot(dx, dy) <= slop && figure.open != null) { performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK); figure.open.run(); }
+                    } else if (Math.hypot(dx, dy) <= slop && figure.open != null) { performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK); Keep.used(getContext(), "figure " + figure.key); figure.open.run(); }
                     return true;
                 }
                 if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {                 // swiped to the left: clear it

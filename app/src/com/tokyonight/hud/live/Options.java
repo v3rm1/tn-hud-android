@@ -155,6 +155,7 @@ final class Options {
         switch (e.kind) {
             case HomeData.EVENT: {
                 final String url = TimelineSwipe.meetingUrl(e); final boolean place = EventSheet.isPhysicalLoc(e.loc);
+                if (e.invited && !e.allDay) o.add("what a yes costs", new Runnable() { public void run() { NewEvent.cost(ms, e); } });
                 Twice.offer(ms, e, o);                                 // something else at the same time: the way out comes first
                 for (final String w : event(url != null, place, (e.at - now) / 60000L, (e.end - now) / 60000L, e.id != 0, Odds.today.get(e.id) != null)) {
                     o.add(w.equals("odds") ? "odds " + Odds.say(Odds.today.get(e.id)) : w, w.equals("open") ? e.open : new Runnable() { public void run() {

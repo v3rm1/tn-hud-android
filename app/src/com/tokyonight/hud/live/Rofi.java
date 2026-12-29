@@ -145,7 +145,8 @@ final class Rofi {
         l.rofi = this;
         d.show();
         in.requestFocus();
-        ahead = Wont.ahead(l);
+        if (!Keep.out(l, "ahead")) ahead = Wont.ahead(l);
+        if (!ahead.isEmpty()) Keep.shown(l, "ahead");
         refresh();
     }
 
@@ -369,6 +370,7 @@ final class Rofi {
 
     void pick(Object o) {
         Wont.searched(l, o);
+        if (raw().trim().isEmpty()) Keep.used(l, "ahead");
         if (o instanceof Row) { pickRow((Row) o); return; }
         if (o instanceof HudLauncher.App) { l.typed = HudLauncher.norm(raw().trim()); d.dismiss(); l.launch((HudLauncher.App) o); }
     }

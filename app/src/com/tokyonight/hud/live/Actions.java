@@ -59,6 +59,11 @@ final class Actions {
             new A(PAGE, "figures", "Focus figures", "the figure two pendulums draw for each focus session, finer for a long one, broken where you unlocked", "harmonograph focus reward picture"),
             new A(PAGE, "sundial", "The true sun", "how far the sun is from the clock today, and the figure of eight it draws over a year", "equation of time analemma watch"),
             new A(DO, "repeater", "Strike the time", "as a minute repeater: low for the hours, high and low for the quarters, high for the minutes; again: stop", "chime repeater watch clock"),
+            new A(PAGE, "learnt", "What it has learnt", "each thing the launcher learns from you, how far it is, its switch, and what might go", "knows model referee switches keep unused"),
+            new A(PAGE, "normal", "Is this normal", "steps, charge, screen time and spending now, beside your own days at this hour", "usual range compare"),
+            new A(PAGE, "changes", "When it changed", "the day a habit shifted, and what else shifted that week", "shift habit since trend"),
+            new A(PAGE, "develop", "Develop the day", "photos, people and places of a day as a print that comes up, to keep in the vault", "darkroom film diary picture evening"),
+            new A(PAGE, "service", "Service intervals", "what you do every so often, by the time you usually leave between", "maintenance due often regular people"),
             new A(PAGE, "score", "The month as a score", "sleep, steps, focus, meetings and screen day by day, with a bracket where two move together", "month habits links figures days"),
             new A(PAGE, "contact", "Contact sheet", "the photos of a day in frames with their numbers; tap a number to mark one in red", "photos film camera day"),
             new A(PAGE, "phases", "Phases of the day", "what your days are made of, how long each part lasts and what follows", "markov habits routine map"),
@@ -220,6 +225,11 @@ final class Actions {
             case "orbit": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.ORBIT);
             case "figures": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.FIGURES);
             case "sundial": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.SUNDIAL);
+            case "learnt": return new Intent(c, KnownAct.class).putExtra("which", KnownAct.LEARNT);
+            case "normal": return new Intent(c, KnownAct.class).putExtra("which", KnownAct.NORMAL);
+            case "changes": return new Intent(c, KnownAct.class).putExtra("which", KnownAct.CHANGES);
+            case "develop": return new Intent(c, KnownAct.class).putExtra("which", KnownAct.DEVELOP);
+            case "service": return new Intent(c, KnownAct.class).putExtra("which", KnownAct.SERVICE);
             case "score": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.SCORE);
             case "contact": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.CONTACT);
             case "river": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.RIVER);

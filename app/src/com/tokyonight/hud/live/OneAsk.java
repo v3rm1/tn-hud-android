@@ -73,7 +73,8 @@ final class OneAsk {
 
     static ArrayList<HomeData.Item> items(final Context c, final MetroStart ms) {
         ArrayList<HomeData.Item> R = new ArrayList<HomeData.Item>(); final Q q = now; long t = System.currentTimeMillis();
-        if (q == null || !on(c) || !free(c, t)) return R;
+        if (q == null || !on(c) || !free(c, t) || Keep.out(c, "ask")) return R;
+        Keep.shown(c, "ask");
         HomeData.Item e = new HomeData.Item(); boolean tomorrow = q.at >= HomeData.dayAt(1);
         e.kind = HomeData.SCRIPT; e.script = "one question"; e.at = t; e.end = HomeData.dayAt(1); e.col = Metro.ACCENT; e.side = "a question"; e.when = "";
         e.title = word(q.a) + " or " + word(q.b) + (tomorrow ? " tomorrow?" : "?");
@@ -82,11 +83,12 @@ final class OneAsk {
         e.own = new Options.Opts();
         for (final String p : new String[]{q.a, q.b}) e.own.add(word(p), new Runnable() { public void run() {
             done(c, true);
+            Keep.used(c, "ask");
             Forecast.choose(p, q.at);
             Prefs.of(c).edit().putString("fcChoice", q.at + "|" + p).apply();
             if (ms != null && ms.homeView != null) ms.homeView.refresh(true);
         } });
-        e.clear = new Runnable() { public void run() { done(c, false); } };
+        e.clear = new Runnable() { public void run() { done(c, false); Keep.away(c, "ask"); } };
         e.own.add("not today", e.clear);
         R.add(e);
         return R;
