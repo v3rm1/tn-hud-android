@@ -275,7 +275,7 @@ final class TimelinePlain {
             }
             c.restoreToCount(sc);
         }
-        if (t.tiles()) Penrose.draw(c, p, tx, t.total - 8 * dp, w, t.getHeight() - 22 * dp, Usual.minute(now) / 1440f, DayThread.ink(DayThread.hour(now)), dp);
+        if (t.figures()) t.figureBox.set(Figure.draw(c, p, tp, t.figure, col, w, Math.min(t.total + 6 * dp, t.getHeight() - Figure.ROOM * dp), dp, sd));
         flow.drawn(keys); t.push.springs(c, t.axisX() - 4 * dp, p);
         if (t.marker >= 0) {                                                  // the dial's hand, scrubbed
             float my = t.yAt(t.marker);

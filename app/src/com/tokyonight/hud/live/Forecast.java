@@ -395,6 +395,7 @@ final class Forecast {
             for (Open o : m.opens) if (o.at < now - 2 * D) opened.add(o.at);
             for (Open o : O) opened.add(o.at);
             Look.day(opened, m.events, m.walks, now);
+            Figure.opened(opened);
             differs = Differs.gone(done, at, since, now);
             if (differs == null) differs = Differs.pace(opened, now);
             chances = m.next(now, at, p.soon(), n.chain(O.size(), now), leave);

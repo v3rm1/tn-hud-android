@@ -2116,3 +2116,7 @@ New: the ring's colours follow the light outside, as if you loaded a film for it
 New: behind the lock today's way over that of the same weekday last week.
 New: search "sundial" for how far the sun is from your clock. Tap the watch movement for a tourbillon.
 New: a contact sheet of fifteen photos or more has a light leak.
+
+695
+Removed: the tiling under the rows on free days. It meant nothing and distracted.
+New: in that room stands a figure when it has something to say, with its words above: until when it is dry, a day far from your usual pace, where the evening goes, or the freest evening of the week. Tap it for more, swipe it left to send it away.

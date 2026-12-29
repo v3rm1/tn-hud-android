@@ -182,13 +182,14 @@ final class HomeTimeline extends HomeView {
             if (view == HomeViews.NOW || view == HomeViews.WORLD) L = Density.shape(ms.l, L);
         }
         sd = ms.sd * (shaped() ? Density.scale() : 1);
-        if (dayOff == 0 && about == null) { int things = 0; long n = System.currentTimeMillis(); for (HomeData.Item it : L) if (!it.done && !it.allDay && !TimelinePlain.over(it, n) && !HomeData.slim(it.kind) && it.kind != HomeData.GUESS) things++; boolean none = Look.pref(ms.l, "hmTiles") && things <= 2; if (none) for (HomeData.Item it : HomeData.events(ms.l)) none &= it.allDay; freeDay = none; Look.calm = Look.calms ? Look.load(things) : 0; }
+        if (dayOff == 0 && about == null) { int things = 0; long n = System.currentTimeMillis(); for (HomeData.Item it : L) if (!it.done && !it.allDay && !TimelinePlain.over(it, n) && !HomeData.slim(it.kind) && it.kind != HomeData.GUESS) things++; Look.calm = Look.calms ? Look.load(things) : 0; }
+        Figure.F had = figure; figure = dayOff == 0 && about == null && view == HomeViews.NOW ? Figure.now(ms) : null;
         L = plain.items(L);
         long now = System.currentTimeMillis();
         seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;
         StringBuilder b = new StringBuilder();
         for (HomeData.Item it : L) b.append(it.at / 60000).append('|').append(it.side).append('|').append(it.title).append('|').append(it.line()).append('|').append(Odds.today.get(it.id)).append('|').append(it.done).append(';');
-        b.append(about == null ? 0 : about.looking ? 1 : 2).append(now / 60000).append('#').append(view).append('#').append(dayOff).append('#').append(Density.level).append(Forecast.differs(ms.l));
+        b.append(about == null ? 0 : about.looking ? 1 : 2).append(now / 60000).append('#').append(view).append('#').append(dayOff).append('#').append(Density.level).append(Forecast.differs(ms.l)).append(figure == null ? "" : figure.says).append(figure == had);
         String s = b.toString();
         if (!force && s.equals(sig)) return;
         sig = s; items = L;
@@ -198,12 +199,11 @@ final class HomeTimeline extends HomeView {
     @Override protected void onMeasure(int ws, int hs0) {
         total = layout();
         if (zoomLvl > 0) { setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(zoomLvl == 1 ? (34 + 7 * 56 + 16) * dp : (40 + 6 * 52 + 16) * dp)); return; }
-        setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(Math.max(Math.max(total, 120 * dp), tiles() && own != null ? own.getHeight() : 0)));
+        setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(Math.max(Math.max(total, 120 * dp), figures() ? own.getHeight() : 0)));
     }
 
-    private boolean freeDay;
-    /** a day with nothing planned and little to do: a tiling grows in the empty room (Penrose) */
-    boolean tiles() { return freeDay && dayOff == 0 && about == null && view == HomeViews.NOW && !shaped() && zoomLvl == 0; }
+    Figure.F figure; final RectF figureBox = new RectF();         // what stands in the room under the last row (Figure), and where
+    boolean figures() { return figure != null && dayOff == 0 && about == null && view == HomeViews.NOW && !shaped() && zoomLvl == 0 && own != null && own.getHeight() - total >= Figure.ROOM * dp; }
 
     float axisX() { return 50 * k() * dp; }
 
@@ -421,6 +421,13 @@ final class HomeTimeline extends HomeView {
                 }
                 if (Math.hypot(dx, dy) <= slop && plain.tap(x0, y0)) return true;
                 int i = hit(y0);
+                if (i < 0 && figures() && figureBox.contains(x0, y0)) {                          // the figure: a tap opens what it is about, to the left it goes for a while
+                    if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {
+                        final String k = "figure " + figure.key; performHapticFeedback(1); Adapt.unlike(ms.l, k, 1); Figure.again(); refresh(true);
+                        Undo.offer(ms, "not shown here for a while", new Runnable() { public void run() { Adapt.unlike(ms.l, k, -1); Figure.again(); refresh(true); } });
+                    } else if (Math.hypot(dx, dy) <= slop && figure.open != null) { performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK); figure.open.run(); }
+                    return true;
+                }
                 if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {                 // swiped to the left: clear it
                     if (i >= 0 && items.get(i).clear != null) { items.get(i).clear.run(); performHapticFeedback(1); postDelayed(new Runnable() { public void run() { refresh(true); } }, 500); }
                     return true;
@@ -433,7 +440,7 @@ final class HomeTimeline extends HomeView {
         }
     }
 
-    @Override boolean emptyAt(float x, float y) { return y >= stripH() && hit(y) < 0 && Math.abs(y - nowY) > 22 * dp; }
+    @Override boolean emptyAt(float x, float y) { return y >= stripH() && hit(y) < 0 && Math.abs(y - nowY) > 22 * dp && !(figures() && figureBox.contains(x, y)); }
 
     /** where a time falls on the axis: between the cards either side of it, in proportion */
     float yAt(long t) {

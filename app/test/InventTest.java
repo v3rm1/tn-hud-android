@@ -2,7 +2,7 @@ package com.tokyonight.hud.live;
 
 import java.util.*;
 
-/** Flowing digits, travelling rows, the coat, the tiling, the circles, the movement, the delta, the orbit, the figures, the photos' colours. */
+/** Flowing digits, travelling rows, the coat, the circles, the movement, the delta, the orbit, the figures, the photos' colours. */
 public class InventTest {
     static int fails;
     static void is(String what, Object got, Object want) {
@@ -21,7 +21,6 @@ public class InventTest {
         long t0 = System.nanoTime(); Turing.Coat c = Turing.grow(5); long ms = (System.nanoTime() - t0) / 1000000; int on = 0; boolean fin = true; for (float v : c.v) { if (v > 0.12f) on++; fin &= !Float.isNaN(v) && !Float.isInfinite(v); }
         is("a coat in time: " + ms + " ms, cells " + on, fin && on > 500 && on < Turing.W * Turing.H * 3 / 4 && ms < 15000, true); int l1 = Turing.outline(c, 0.2f).length, l2 = Turing.outline(c, 0.6f).length, l3 = Turing.outline(c, 1).length; is("it grows with the charge " + l1 + " " + l2 + " " + l3, l1 > 0 && l1 < l2 && l2 < l3, true);
         for (int s = 0; s < 6; s++) { Turing.Coat k = Turing.grow(s * 131L); int z = 0; for (float v : k.v) if (v > 0.13f) z++; is("it lives, whichever day " + s + ": " + z, z > 300, true); }
-        float[] e = Penrose.tiles(4); double lo = 9, hi = 0; for (int i = 0; i < e.length; i += 4) { double d = Math.hypot(e[i] - e[i + 2], e[i + 1] - e[i + 3]); lo = Math.min(lo, d); hi = Math.max(hi, d); } is("two lengths of edge, in the golden ratio or alike: " + hi / lo, Math.abs(hi / lo - 1) < 0.01 || Math.abs(hi / lo - 1.618) < 0.01, true); is("the middle first", Math.hypot(e[0] + e[2], e[1] + e[3]) < Math.hypot(e[e.length - 4] + e[e.length - 2], e[e.length - 3] + e[e.length - 1]), true);
         ArrayList<double[]> W = walk(49.5, 8.4, new double[]{0, 0}, new double[]{500, 0}, new double[]{500, 800}, new double[]{100, 900}); double[][] ev = WheelFace.even(W), ci = WheelFace.circles(ev); double off = 0, few = 0; for (int i = 0; i < WheelFace.N; i++) { double[] v = WheelFace.turn(ci, WheelFace.N, i / (double) WheelFace.N), f = WheelFace.turn(ci, 4, i / (double) WheelFace.N); off = Math.max(off, Math.hypot(v[0] - ev[i][0], v[1] - ev[i][1])); few += Math.hypot(f[0] - ev[i][0], f[1] - ev[i][1]) / WheelFace.N; }
         is("all circles draw the walk, four nearly: " + few, off < 1e-6 && few > 0.001 && few < 0.15, true);
         is("the movement's periods", Math.round(MovementFace.period(4) * 10) + " " + Math.round(MovementFace.period(3)) + " " + Math.round(MovementFace.period(2)) + " " + Math.round(MovementFace.period(1)) + " " + Math.round(MovementFace.period(0)), "50 60 450 3600 28800");

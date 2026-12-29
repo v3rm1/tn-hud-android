@@ -127,6 +127,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Seen rows shrink.** Three looks at a row without doing anything about it, and it is only its name until something about it changes. What is due, alerts and events never shrink. *Switch:* Settings › Home › Home › Seen rows shrink.
 - **Your order.** The words under an open row stand in the order you choose them in, and a swipe to the right on a row does what you usually do with such a row; its name shows before you let go. Pull further for the usual swipe. *Way in:* by itself after three or four times; "forget what the launcher learnt" clears it.
 - **How sure a guess must be.** Draw a guess to the right, or hold it and slide either way: less likely ones go or come as the finger moves. The likeliest always stays, to slide back by. It also holds for the next app above the keys.
+- **A figure under the rows.** Where there is room under the last row, one figure when it has something to say, with its words above it: *rain*, until when it is dry or when it stops; *pace*, apps opened today against the middle half of your days like this one, only when today lies outside it; *evening*, where the rest of the day goes, each place as wide as it is likely, while that is open; *week*, the coming seven days as hills, the freest evening bright. *Way in:* by itself; tap it for what it is about, swipe it left to be rid of it here for a while. *Switch:* Settings › Home › Home › A figure under the rows.
 - **One question a day.** In the morning about today, from six in the evening about tomorrow: "Work or home tomorrow?". Asked only when the answer settles much of what is open; the guesses then go by it. *Way in:* by itself; tap the row for the two answers, swipe it left for "not today". Three passed over in a row: a week of silence. *Switch:* Settings › Home › Home › One question a day.
 - **Yesterday, guessed and real.** A past day shows the morning's guesses beside the time it really was; what went differently is orange. *Way in:* swipe the line above the rows to the right. The first row says whether the day counts for the guesses: swipe it left to leave the day out, or tap it for *ill*, *a holiday*, *not a usual day*.
 - **Different lives.** Working from home for a week, days off and trips are told from the ordinary life within two or three days, or at once by an all-day event such as "Urlaub". The guesses then go by the days like it, and a week away doesn't spoil the ordinary ones. *Say:* `which week is this`.
@@ -499,7 +500,6 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **The film of the hour.** The ring's and the thread's colours are graded a little by the light outside: portrait film while the sun is low, slide film in clear daylight, a soft one under cloud, tungsten at night. *Say:* `which film`. *Switch:* Settings › Look › Colour.
 - **Minute repeater.** The time struck: low for the hours, high and low for the quarters, high for the minutes; on vibrate or silent hours and quarters are felt. *Way in:* tap the ring with two fingers, or search `strike the time`; again: stop. Also for a gesture or a rule.
 - **Colours of today's photos.** From 17:00 the main colours of the photos you took today, moved to the nearest of the palette, tint the ring and the thread. Read on the phone. *Switch:* Settings › Look › Colour.
-- **A tiling for free days.** With nothing planned and at most two things to do, a Penrose tiling grows in the empty room under the last row as the day goes on. *Switch:* Settings › Look › Colour.
 - **Taste, tried out.** One thing of the look at a time in two variants (space, strength, the thread's light), the day's drawn by lot; the one you find things faster with stays, once ten days of each show a clear difference. *Say:* `taste`, `forget my taste`. *Switch:* Settings › Look › Colour.
 - **Night mode.** *Way in:* Settings › Look › Display.
 - **Haptics and sounds, ringtones.** *Way in:* Settings › Look › Haptics & sounds.
@@ -672,6 +672,7 @@ Every switch and choice in the settings with its default, group by group, in the
 | Home | The last hour, large | on | Within an hour of an event or of leaving, the ring shows that hour instead of the day. |
 | Home | What follows an event | on | For twenty minutes after an event its row turns into what usually comes next. |
 | Home | Seen rows shrink | on | A row looked at three times without doing anything about it shrinks to its name until it changes. |
+| Home | A figure under the rows | on | One figure when it has something to say: rain, your pace, the evening, the week ahead. |
 | Home | One question a day | on | In the morning about today or in the evening about tomorrow, a row asks the one thing that would settle most of what is open. |
 | Home | A pause in a loop | on | After five short visits in a row to the same feeds, chats or games the next one takes a second longer and says what usually ended such rounds. |
 | Home | What matters leads | on | The home's figures put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row. |
@@ -724,7 +725,6 @@ Every switch and choice in the settings with its default, group by group, in the
 | Colour | Music behind the lock | on | While music plays, a standing wave's figure is the faint field behind the lock. |
 | Colour | Colours of today's photos | on | From 17:00 the main colours of today's photos tint the ring and the thread. |
 | Colour | The charge as a coat | on | While charging, a pattern grows behind the lock as far as the battery is full. |
-| Colour | A tiling for free days | on | With nothing planned, a tiling that never repeats grows in the empty room under the last row. |
 | Colour | The film of the hour | on | The ring's and the thread's colours are graded a little by the light outside. |
 | Colour | Double exposure | on | Behind the lock today's way over that of the same weekday a week ago. |
 | Colour | The moon by the date | on | The lit edge of the moon beside the lock's date. |
