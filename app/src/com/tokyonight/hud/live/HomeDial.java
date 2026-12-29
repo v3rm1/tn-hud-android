@@ -297,14 +297,6 @@ final class HomeDial extends HomeView {
         }
         if (near() > 0.99f && now % 60000L < 700 && Motion.on(ms.l)) postInvalidateOnAnimation();             // the mark steps on, as a hand does
         answer(); drawDay(c, now, sweep); drawLight(c, now);
-        if (day() && Motion.booting() && Motion.bootAt != ms.switchedAt) {                                         // an iris stops down from outside; the ring is what it leaves open
-            float iq = Motion.clamp((Motion.now() - Motion.bootAt) / 620f), a = 86 - 17 * Motion.out(iq);
-            if (iq < 1) for (int i = 0; i < 9; i++) {
-                double t = i * 2 * Math.PI / 9 + 0.9 * (1 - iq), s = Math.sin(t), k = Math.cos(t); float mx = cx + (float) k * a * dp, my = cy + (float) s * a * dp, l = 0.8f * a * dp;
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(HomeTimeline.withA(DayThread.ink(DayThread.hour(now)), Math.round(150 * (float) Math.sin(Math.PI * iq))));
-                c.drawLine(mx + (float) s * l * 0.36f, my - (float) k * l * 0.36f, mx - (float) s * l, my + (float) k * l, p);
-            }
-        }
         if (day() && !zoom && scrubDay == 0 && !plans.crowded()) cookClock(c, sweep);
         if (moving != null) arcT(c, 68, 7, HomeTimeline.withA(Metro.ACCENT, 0x90), moveBegin, moveEnd, 360);      // the event being moved or stretched: where it would go
         plans.draw(c, cx, cy, sweep);

@@ -496,7 +496,7 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Digits that flow.** When the minute changes, the points of the old digit's outline move into the new one by the shortest way. *Way in:* by itself on the home; Reduce motion leaves it out.
 - **Rows that travel.** From one view to another each row goes to the place of the one it is most like; only what is new appears. *Way in:* by itself.
 - **From watches.** In the ring's last hour the mark steps on once a minute like a hand driven by an escapement: on, a little too far, back.
-- **From cameras.** As the home opens, nine blades stop down from outside, and the ring is what they leave open. A row you hold is in focus, the others blur the further away they stand.
+- **In focus.** A row you hold is sharp, the others blur the further away they stand, as a lens has it. *Way in:* hold a row and drag it.
 - **The film of the hour.** The ring's and the thread's colours are graded a little by the light outside: portrait film while the sun is low, slide film in clear daylight, a soft one under cloud, tungsten at night. *Say:* `which film`. *Switch:* Settings › Look › Colour.
 - **Minute repeater.** The time struck: low for the hours, high and low for the quarters, high for the minutes; on vibrate or silent hours and quarters are felt. *Way in:* tap the ring with two fingers, or search `strike the time`; again: stop. Also for a gesture or a rule.
 - **Colours of today's photos.** From 17:00 the main colours of the photos you took today, moved to the nearest of the palette, tint the ring and the thread. Read on the phone. *Switch:* Settings › Look › Colour.

@@ -2120,3 +2120,6 @@ New: a contact sheet of fifteen photos or more has a light leak.
 695
 Removed: the tiling under the rows on free days. It meant nothing and distracted.
 New: in that room stands a figure when it has something to say, with its words above: until when it is dry, a day far from your usual pace, where the evening goes, or the freest evening of the week. Tap it for more, swipe it left to send it away.
+
+696
+Removed: the blades that closed in as the home opened. They said nothing.
