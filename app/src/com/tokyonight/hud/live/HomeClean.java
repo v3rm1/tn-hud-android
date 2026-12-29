@@ -75,6 +75,11 @@ final class HomeClean {
         }
         private static Spring[] make(float y, float a) { return new Spring[]{new Spring(y, 260, 22), new Spring(a, 200, 28)}; }
 
+        /** things that stand in for others: each begins where the one it comes from was (new key, old key); the rest come in new */
+        void take(java.util.Map<String, String> from) {
+            HashMap<String, Spring[]> was = new HashMap<String, Spring[]>(at); at.clear(); first = false;
+            for (java.util.Map.Entry<String, String> e : from.entrySet()) { Spring[] s = was.get(e.getValue()); if (s != null) at.put(e.getKey(), s); }
+        }
         /** drawn once: from now on things move; those no longer in the list are forgotten */
         void drawn(java.util.Collection<String> keys) { first = false; at.keySet().retainAll(keys); }
         void restart() { at.clear(); first = true; }

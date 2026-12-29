@@ -15,10 +15,11 @@ import java.util.List;
  * Three pictures of your days, in lines only. The week as a weave (search "weave"): a thread for each day, running through the hours; where two
  * days were at the same place at the same hour they lie together, elsewhere they part. Growth rings (search "rings"): every day of the last
  * year a ring round the ones before, wide for a full day, narrow for a quiet one. The river (search "river"): how the time at each place
- * widened and narrowed over the last weeks. lanes, widths and river are pure (PicturesTest).
+ * widened and narrowed over the last weeks. Works has four more: the delta of your walks, the orbit of your sleep, a figure for each focus
+ * session, and the contact sheet of a day's photos. lanes, widths and river are pure (PicturesTest).
  */
 public class PicturesAct extends Activity {
-    static final int WEAVE = 0, RINGS = 1, RIVER = 2;
+    static final int WEAVE = 0, RINGS = 1, RIVER = 2, DELTA = 3, ORBIT = 4, FIGURES = 5, CONTACT = 6;
     private static final long M = 60000L, H = 3600000L, D = 86400000L;
 
     // ---------------------------------------------------------------- pure
@@ -65,6 +66,7 @@ public class PicturesAct extends Activity {
         final V v = new V(this, getIntent().getIntExtra("which", WEAVE)); PageView.host(this, v);
         final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
         Bg.run(new Runnable() { public void run() {
+            if (v.which >= DELTA) { v.load(); return; }
             if (Forecast.model == null) Forecast.build(PicturesAct.this);
             final float[] f = v.which == RINGS ? year(PicturesAct.this) : null;
             h.post(new Runnable() { public void run() { v.read = true; v.full = f; v.invalidate(); } });
@@ -84,12 +86,89 @@ public class PicturesAct extends Activity {
         V(Context c, int which) { super(c); this.which = which; }
 
         @Override float draw(Canvas c, float w) {
-            float m = 16 * dp, y = header(c, which == WEAVE ? "THE WEEK" : which == RINGS ? "GROWTH RINGS" : "THE RIVER") + 22 * dp; Forecast.Model f = Forecast.model;
+            float m = 16 * dp, y = header(c, which == WEAVE ? "THE WEEK" : which == RINGS ? "GROWTH RINGS" : which == DELTA ? "THE DELTA" : which == ORBIT ? "THE ORBIT" : which == FIGURES ? "FOCUS FIGURES" : which == CONTACT ? "CONTACT SHEET" : "THE RIVER") + 22 * dp; Forecast.Model f = Forecast.model;
             if (!read) return wrap(c, "Looking\u2026", m, y, w - 2 * m, 15, Metro.SUB, false);
             if (which == RINGS) return rings(c, w, m, y);
+            if (which == DELTA) return delta(c, w, m, y);
+            if (which == ORBIT) return orbit(c, w, m, y);
+            if (which == FIGURES) return figures(c, w, m, y);
+            if (which == CONTACT) return contact(c, w, m, y);
             if (f == null || f.stays.size() < 6) return wrap(c, "Too little is known yet: this needs a few days of places visited.", m, y, w - 2 * m, 15, Metro.SUB, false);
             return which == WEAVE ? weave(c, w, m, y, f.stays) : river(c, w, m, y, f.stays);
         }
+        // ---- the later ones: what they need is read off the main thread
+        private ArrayList<float[]> ways = new ArrayList<float[]>(), nights = new ArrayList<float[]>(); private ArrayList<long[]> focus = new ArrayList<long[]>(); private ArrayList<float[]> drawn = new ArrayList<float[]>(); private ArrayList<Trace.Bit> photos = new ArrayList<Trace.Bit>(); private ArrayList<android.graphics.Bitmap> small = new ArrayList<android.graphics.Bitmap>(); private int walks, asked;
+        /** on a worker thread */
+        void load() {
+            final Context c = getContext(); final long now = System.currentTimeMillis(); final int mine = ++asked;
+            final ArrayList<float[]> W = new ArrayList<float[]>(), N = new ArrayList<float[]>(), F = new ArrayList<float[]>(); final ArrayList<long[]> S = new ArrayList<long[]>(); final ArrayList<Trace.Bit> P = new ArrayList<Trace.Bit>(); final ArrayList<android.graphics.Bitmap> T = new ArrayList<android.graphics.Bitmap>(); int n = 0;
+            if (which == DELTA) { ArrayList<ArrayList<double[]>> L = new ArrayList<ArrayList<double[]>>(); for (Tracker.Track t : Tracker.tracks(c)) if (now - t.start < 366 * D && !"RIDE".equals(t.kind)) L.add(t.pts); n = L.size(); W.addAll(Works.delta(L, 30)); java.util.Collections.sort(W, new java.util.Comparator<float[]>() { public int compare(float[] a, float[] b) { return Float.compare(a[4], b[4]); } }); }
+            if (which == ORBIT) for (String x : Prefs.str(c, "bdHist", "").split(";")) { String[] f = x.split(":"); if (f.length < 3) continue; float bed = Float.parseFloat(f[1]), len = Float.parseFloat(f[2]); if (bed >= 18 * 60 && len > 120 && len < 960) N.add(new float[]{bed, bed + len - 1440}); }
+            if (which == FIGURES) { ArrayList<long[]> L = FocusTimer.sessions(c); for (int i = L.size() - 1; i >= 0 && S.size() < 40; i--) { long[] s = L.get(i); S.add(s); F.add(Works.figure(s[0], (int) ((s[1] - s[0]) / M), (int) s[3])); } }
+            if (which == CONTACT) { long a = HomeData.dayAt(-back); ArrayList<Trace.Bit> L = Trace.read(c, Trace.PHOTO, a, HomeData.dayAt(1 - back)); for (int i = 0; i < L.size() && i < 36; i++) { P.add(L.get(i)); T.add(Chronicle.thumb(c, L.get(i).id, Math.round(110 * dp))); } }
+            final int k = n;
+            post(new Runnable() { public void run() { if (mine != asked) return; ways = W; nights = N; focus = S; drawn = F; photos = P; small = T; walks = k; read = true; invalidate(); } });
+        }
+
+        private float delta(Canvas c, float w, float m, float y) {
+            if (ways.isEmpty()) return wrap(c, "No walk is kept yet. Paths are recorded by themselves: Settings, Places, Paths.", m, y, w - 2 * m, 15, Metro.SUB, false);
+            y = wrap(c, walks + (walks == 1 ? " walk" : " walks") + " of the last year as one river system. The more often you went a way, the wider it is.", m, y, w - 2 * m, 13, Metro.SUB, false) + 18 * dp;
+            float half = (w - 2 * m) / 2, cx = w / 2, cy = y + half * 1.25f, r = Works.reach(ways), s = half / r, most = ways.get(ways.size() - 1)[4];
+            c.save(); c.clipRect(m, y, w - m, y + half * 2.5f); q.setStyle(Paint.Style.STROKE); q.setStrokeCap(Paint.Cap.ROUND);
+            for (float[] e : ways) { float k = (float) (Math.log(e[4]) / Math.log(Math.max(2, most))); q.setStrokeWidth((0.8f + 4.2f * k) * dp); q.setColor(HomeTimeline.withA(SkyTint.blend(Look.SLEEP, Metro.blend(HomeData.CYAN, 0xFFFFFFFF, 0.25f), k), 0x90 + Math.round(0x6F * k))); c.drawLine(cx + e[0] * s, cy + e[1] * s, cx + e[2] * s, cy + e[3] * s, q); }
+            q.setStrokeCap(Paint.Cap.BUTT); c.restore();
+            return wrap(c, String.format(java.util.Locale.UK, "%.1f km across. The most walked stretch: %d times.", 2 * r / 1000, Math.round(most)), m, y + half * 2.5f + 28 * dp, w - 2 * m, 14, Metro.TEXT, false);
+        }
+
+        private float orbit(Canvas c, float w, float m, float y) {
+            int n = nights.size(); if (n < 5) return wrap(c, "This needs five nights with the time you were in bed.", m, y, w - 2 * m, 15, Metro.SUB, false);
+            float[] mid = Works.middle(nights); y = wrap(c, "Each night by when you went to bed and got up, joined in order, the last ones bright. A steady rhythm circles tightly.", m, y, w - 2 * m, 13, Metro.SUB, false) + 20 * dp;
+            float side = w - 2 * m - 44 * dp, x0 = m + 44 * dp, far = 60; for (float[] a : nights) far = Math.max(far, Math.max(Math.abs(a[0] - mid[0]), Math.abs(a[1] - mid[1]))); far = Math.min(240, far * 1.1f); float s = side / 2 / far, cx = x0 + side / 2, cy = y + side / 2;
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, 0.7f * dp)); q.setColor(Metro.LINE); c.drawLine(x0, cy, x0 + side, cy, q); c.drawLine(cx, y, cx, y + side, q);
+            for (int i = 0; i + 1 < n; i++) {                                                  // through every night, round the corners (Catmull and Rom)
+                float[] a = nights.get(Math.max(0, i - 1)), b = nights.get(i), d = nights.get(i + 1), e = nights.get(Math.min(n - 1, i + 2)); Path p = new Path(); p.moveTo(cx + (b[0] - mid[0]) * s, cy + (b[1] - mid[1]) * s);
+                p.cubicTo(cx + (b[0] + (d[0] - a[0]) / 6 - mid[0]) * s, cy + (b[1] + (d[1] - a[1]) / 6 - mid[1]) * s, cx + (d[0] - (e[0] - b[0]) / 6 - mid[0]) * s, cy + (d[1] - (e[1] - b[1]) / 6 - mid[1]) * s, cx + (d[0] - mid[0]) * s, cy + (d[1] - mid[1]) * s);
+                float u = (i + 1) / (float) (n - 1); q.setStyle(Paint.Style.STROKE); q.setStrokeWidth((0.8f + 1.2f * u) * dp); q.setColor(HomeTimeline.withA(SkyTint.blend(Look.SLEEP, HomeData.VIOLET, u), 0x30 + Math.round(0xCF * u * u))); c.drawPath(p, q);
+            }
+            float[] z = nights.get(n - 1); q.setStrokeWidth(1.6f * dp); q.setColor(Metro.TEXT); c.drawCircle(cx + (z[0] - mid[0]) * s, cy + (z[1] - mid[1]) * s, 4 * dp, q);
+            text(c, Trace.clock((mid[1] + 1440) % 1440), m, cy + 4 * dp, 12, Metro.DIM, Paint.Align.LEFT, false); text(c, "up", m, cy - 12 * dp, 12, Metro.DIM, Paint.Align.LEFT, false); text(c, "to bed " + Trace.clock(mid[0]), cx, y + side + 18 * dp, 12, Metro.DIM, Paint.Align.CENTER, false);
+            return wrap(c, "In the middle: to bed at " + Trace.clock(mid[0]) + ", up at " + Trace.clock((mid[1] + 1440) % 1440) + ". Your nights lie " + Math.round(mid[2]) + " min from it on average.", m, y + side + 50 * dp, w - 2 * m, 14, Metro.TEXT, false);
+        }
+
+        private float figures(Canvas c, float w, float m, float y) {
+            if (focus.isEmpty()) return wrap(c, "Each focus session leaves a figure here. Start one with \u201cfocus 25\u201d.", m, y, w - 2 * m, 15, Metro.SUB, false);
+            y = wrap(c, "What two pendulums draw while you focus: the longer, the finer; broken where you unlocked the phone.", m, y, w - 2 * m, 13, Metro.SUB, false) + 16 * dp;
+            int cols = 2; float cell = (w - 2 * m) / cols; java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("d MMM", java.util.Locale.UK); int[] col = {HomeData.CYAN, HomeData.VIOLET, HomeData.BLUE, HudFrame.TEAL, HomeData.ORANGE};
+            for (int i = 0; i < focus.size(); i++) {
+                float cx = m + (i % cols + 0.5f) * cell, cy = y + (i / cols) * (cell + 34 * dp) + cell / 2, s = cell * 0.9f; float[] o = drawn.get(i); Path p = new Path(); boolean on = false;
+                for (int k = 0; k + 1 < o.length; k += 2) { if (Float.isNaN(o[k])) { on = false; continue; } if (on) p.lineTo(cx + o[k] * s, cy + o[k + 1] * s); else p.moveTo(cx + o[k] * s, cy + o[k + 1] * s); on = true; }
+                q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, 0.7f * dp)); q.setColor(HomeTimeline.withA(col[(int) (focus.get(i)[0] / 60000 % col.length)], 0xC0)); c.drawPath(p, q);
+                text(c, f.format(new java.util.Date(focus.get(i)[0])) + ", " + (focus.get(i)[1] - focus.get(i)[0]) / M + " min", cx, cy + cell / 2 + 14 * dp, 12, Metro.SUB, Paint.Align.CENTER, false);
+            }
+            return y + ((focus.size() + cols - 1) / cols) * (cell + 34 * dp);
+        }
+
+        private float contact(Canvas c, float w, float m, float y) {
+            java.util.Set<String> marks = HomeMenu.set(Prefs.of(getContext()), "ctMarks"); String day = back == 0 ? "today" : back == 1 ? "yesterday" : new java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.UK).format(new java.util.Date(HomeData.dayAt(-back)));
+            text(c, "the day before", m, y + 8 * dp, 15, Metro.ACCENT, Paint.Align.LEFT, false); tap(m, y - 18 * dp, m + 140 * dp, y + 26 * dp, new Runnable() { public void run() { turn(1); } });
+            if (back > 0) { text(c, "the day after", w - m, y + 8 * dp, 15, Metro.ACCENT, Paint.Align.RIGHT, false); tap(w - m - 130 * dp, y - 18 * dp, w - m, y + 26 * dp, new Runnable() { public void run() { turn(-1); } }); }
+            y += 50 * dp; text(c, day, m, y, 17, Metro.TEXT, Paint.Align.LEFT, false); if (photos.isEmpty()) return wrap(c, "No photos.", m, y + 34 * dp, w - 2 * m, 15, Metro.SUB, false);
+            text(c, photos.size() + (photos.size() == 1 ? " frame" : " frames"), w - m, y, 13, Metro.DIM, Paint.Align.RIGHT, false); y += 18 * dp; int cols = 4; float gap = 5 * dp, cell = (w - 2 * m - gap * (cols - 1)) / cols, high = cell * 2 / 3, step = high + 34 * dp;
+            for (int i = 0; i < photos.size(); i++) {
+                final Trace.Bit b = photos.get(i); float x = m + (i % cols) * (cell + gap), v = y + (i / cols) * step; android.graphics.Bitmap t = small.get(i); boolean marked = marks.contains(String.valueOf(b.id));
+                if (t != null) { float k = Math.min(cell / t.getWidth(), high / t.getHeight()), a = t.getWidth() * k, h = t.getHeight() * k; q.setColor(0xFFFFFFFF); q.setStyle(Paint.Style.FILL); q.setFilterBitmap(true); c.drawBitmap(t, null, new android.graphics.RectF(x + (cell - a) / 2, v + (high - h) / 2, x + (cell + a) / 2, v + (high + h) / 2), q); }
+                text(c, String.valueOf(i + 1), x + 2 * dp, v + high + 15 * dp, 12, marked ? HomeData.RED : HomeData.ORANGE, Paint.Align.LEFT, false); text(c, Day.hm(b.at), x + cell - 2 * dp, v + high + 15 * dp, 12, Metro.DIM, Paint.Align.RIGHT, false);
+                if (marked) {                                                                // a red pencil round it, never quite closed, each a little unlike
+                    Path p = new Path(); java.util.Random r = new java.util.Random(b.id); float ph = r.nextFloat() * 6; for (int k = 0; k <= 60; k++) { double a = ph + k * 2 * Math.PI * 1.06 / 60; float g = 1 + 0.03f * (float) Math.sin(3 * a + ph) - 0.05f * k / 60, X = x + cell / 2 + (float) Math.cos(a) * cell * 0.47f * g, Y = v + high / 2 + (float) Math.sin(a) * high * 0.47f * g; if (k == 0) p.moveTo(X, Y); else p.lineTo(X, Y); }
+                    q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(2.2f * dp); q.setStrokeCap(Paint.Cap.ROUND); q.setColor(HomeData.RED); c.drawPath(p, q); q.setStrokeCap(Paint.Cap.BUTT);
+                }
+                tap(x, v, x + cell, v + high, new Runnable() { public void run() { Options.go(getContext(), new android.content.Intent(android.content.Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, b.id))); } });
+                tap(x, v + high, x + cell, v + step, new Runnable() { public void run() { java.util.Set<String> s = new java.util.HashSet<String>(HomeMenu.set(Prefs.of(getContext()), "ctMarks")); String id = String.valueOf(b.id); if (!s.remove(id)) s.add(id); HomeMenu.put(Prefs.of(getContext()), "ctMarks", s); performHapticFeedback(1); invalidate(); } });
+            }
+            return wrap(c, "Tap a picture to open it, its number to mark it.", m, y + ((photos.size() + cols - 1) / cols) * step + 20 * dp, w - 2 * m, 13, Metro.DIM, false);
+        }
+        private void turn(int by) { back = Math.max(0, back + by); Bg.run(new Runnable() { public void run() { load(); } }); }
+
         private int day(int i) { return new int[]{HomeData.BLUE, HomeData.CYAN, 0xFF73DACA, HomeData.GREEN, HomeData.YELLOW, HomeData.ORANGE, HomeData.VIOLET}[i % 7]; }
 
         private float weave(Canvas c, float w, float m, float y, List<Ahead.Stay> L) {

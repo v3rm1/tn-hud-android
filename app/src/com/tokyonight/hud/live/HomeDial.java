@@ -216,7 +216,7 @@ final class HomeDial extends HomeView {
     float px(float a, float rad) { return cx() + rad * (float) Math.sin(Math.toRadians(a + turn())); }
     float py(float a, float rad) { return cy() - rad * (float) Math.cos(Math.toRadians(a + turn())); }
 
-    private final DayRing ring = new DayRing();
+    private final DayRing ring = new DayRing(); private final Flowing flowing = new Flowing();
     private void stretch(Canvas c, float width, int alpha, int col, long t0, long t1, float sweep) { ring.stretch(c, p, width, alpha, col, t0, t1, sweep); }
 
     /** the ring at rest and scrubbed: the day, its events, now */
@@ -249,7 +249,7 @@ final class HomeDial extends HomeView {
             for (int i = 0; i < G.size(); i++) for (long[] s : G.get(i)) arcT(c, 63.5f - 2.5f * i, 1, HomeTimeline.withA(Metro.SUB, 0xB0 - 0x28 * i), a + s[0], a + s[1], 360);
         }
         if (scrubAt >= 0) tickT(c, HomeData.dayAt(scrubDay) + scrubAt, 61, 75, Metro.TEXT, 1.4f, 360);
-        else if (moving == null) tickT(c, zoom ? zoomFrom : now, 62.5f, 73.5f, Metro.TEXT, 1.4f, sweep);
+        else if (moving == null) tickT(c, zoom ? zoomFrom : near() > 0.99f && Motion.on(ms.l) ? Travel.beat(now) : now, 62.5f, 73.5f, Metro.TEXT, 1.4f, sweep);
     }
 
     // ---- the rows and the ring answer each other
@@ -295,7 +295,16 @@ final class HomeDial extends HomeView {
                 postInvalidateOnAnimation();
             }
         }
+        if (near() > 0.99f && now % 60000L < 700 && Motion.on(ms.l)) postInvalidateOnAnimation();             // the mark steps on, as a hand does
         answer(); drawDay(c, now, sweep); drawLight(c, now);
+        if (day() && Motion.booting() && Motion.bootAt != ms.switchedAt) {                                         // an iris stops down from outside; the ring is what it leaves open
+            float iq = Motion.clamp((Motion.now() - Motion.bootAt) / 620f), a = 86 - 17 * Motion.out(iq);
+            if (iq < 1) for (int i = 0; i < 9; i++) {
+                double t = i * 2 * Math.PI / 9 + 0.9 * (1 - iq), s = Math.sin(t), k = Math.cos(t); float mx = cx + (float) k * a * dp, my = cy + (float) s * a * dp, l = 0.8f * a * dp;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, dp)); p.setColor(HomeTimeline.withA(DayThread.ink(DayThread.hour(now)), Math.round(150 * (float) Math.sin(Math.PI * iq))));
+                c.drawLine(mx + (float) s * l * 0.36f, my - (float) k * l * 0.36f, mx - (float) s * l, my + (float) k * l, p);
+            }
+        }
         if (day() && !zoom && scrubDay == 0 && !plans.crowded()) cookClock(c, sweep);
         if (moving != null) arcT(c, 68, 7, HomeTimeline.withA(Metro.ACCENT, 0x90), moveBegin, moveEnd, 360);      // the event being moved or stretched: where it would go
         plans.draw(c, cx, cy, sweep);
@@ -348,7 +357,7 @@ final class HomeDial extends HomeView {
         tp.setTypeface(Look.clock(ms.l));
         tp.setTextSize(52 * sd * k);
         while (tp.measureText(big) > wide - 16 * dp && tp.getTextSize() > 24 * dp) tp.setTextSize(tp.getTextSize() * 0.94f);
-        float cap = tp.getTextSize() * 0.71f, base = cy + cap / 2 - 6 * dp; tp.setColor(busy ? Metro.TEXT : DayThread.ink(DayThread.hour(now))); c.drawText(big, cx, base, tp);
+        float cap = tp.getTextSize() * 0.71f, base = cy + cap / 2 - 6 * dp; tp.setColor(busy ? Metro.TEXT : DayThread.ink(DayThread.hour(now))); if (flowing.draw(c, tp, big, cx, base, busy || Motion.booting() || !Motion.on(ms.l))) postInvalidateOnAnimation();
         tp.setTypeface(MetroShade.regular);
         tp.setTextSize(13 * sd);
         if (!label.isEmpty()) { tp.setColor(Metro.ACCENT); c.drawText(Metro.shrink(tp, label, wide * 0.74f), cx, base - cap - 12 * dp, tp); }

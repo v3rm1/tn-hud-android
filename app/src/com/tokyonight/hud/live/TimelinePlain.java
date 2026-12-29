@@ -66,6 +66,7 @@ final class TimelinePlain {
     }
     private String chosen; private Options.Opts opts = new Options.Opts(); private String optsOf = "";
 
+    private final java.util.HashSet<String> came = new java.util.HashSet<String>(); private long cameUntil;       // rows that came over from the view before (Travel)
     private Settle settle; private long settledAt = -1;           // the rows on their way to their places as the home opens
     private android.graphics.BlurMaskFilter blur; private float blurOf;
     private android.graphics.BlurMaskFilter blur(float r) { if (blur == null || Math.abs(r - blurOf) > 0.05f) { blur = new android.graphics.BlurMaskFilter(r, android.graphics.BlurMaskFilter.Blur.NORMAL); blurOf = r; } return blur; }
@@ -102,7 +103,11 @@ final class TimelinePlain {
     ArrayList<HomeData.Item> items(ArrayList<HomeData.Item> L) {
         boolean ops = t.view == HomeViews.OPS, fold = t.dayOff == 0 && t.view != HomeViews.WORLD && t.about == null; int[] n = new int[1]; long now = System.currentTimeMillis();
         String w = t.view + "#" + t.dayOff + (t.about == null ? "" : "#" + HomeSeen.key(t.about.of));
-        if (!w.equals(where)) { where = w; unfolded = false; chosen = null; full = false; flow.restart(); }
+        ArrayList<HomeData.Item> old = null;
+        if (!w.equals(where)) {
+            if (!where.isEmpty() && t.about == null && t.dayOff == 0 && where.endsWith("#0") && w.endsWith("#0") && Motion.on(t.getContext()) && t.isShown()) old = t.items;      // another view of today: its rows go where they belong
+            where = w; unfolded = false; chosen = null; full = false; if (old == null) flow.restart();
+        }
         boolean one = t.shaped() && Density.level == Density.ONE;
         ArrayList<HomeData.Item> R = pick(L, now, fold && !one, unfolded, ops, n);
         if (t.about == null && t.ms.term != null && t.ms.term.now != null) for (NowPick.Subject q : t.ms.term.now.now.all) if (q.key.equals("chat")) for (int i = R.size() - 1; i >= 0; i--) if (R.get(i).kind == HomeData.CHAT && R.get(i).title.equals(q.title)) R.remove(i);      // said on top already
@@ -133,6 +138,12 @@ final class TimelinePlain {
         if (chosen == null && open >= 0 && !one && t.about == null && Ripe.stage(R.get(open).at, now) == Ripe.LINE) open = -1;      // still far off: a line like the others
         String of = open < 0 ? "" : HomeSeen.key(R.get(open)) + now / 60000L + R.get(open).done;
         if (!of.equals(optsOf)) { optsOf = of; opts = open < 0 ? new Options.Opts() : Options.item(t.ms, t, R.get(open)); }
+        if (old != null) {
+            double[][] like = new double[R.size()][old.size()]; java.util.HashMap<String, String> from = new java.util.HashMap<String, String>();
+            for (int i = 0; i < R.size(); i++) for (int j = 0; j < old.size(); j++) like[i][j] = Travel.like(HomeSeen.key(old.get(j)), HomeSeen.key(R.get(i)), old.get(j).kind, R.get(i).kind, old.get(j).title, R.get(i).title);
+            int[] m = Travel.match(like); for (int i = 0; i < m.length; i++) if (m[i] >= 0) from.put(HomeSeen.key(R.get(i)), HomeSeen.key(old.get(m[i])));
+            flow.take(from); came.clear(); came.addAll(from.keySet()); cameUntil = Motion.now() + 1300;
+        }
         return R;
     }
 
@@ -192,6 +203,7 @@ final class TimelinePlain {
         float[] place = t.tops;
         if (ring >= 0) { long[] ats = new long[t.items.size()]; for (int i = 0; i < ats.length; i++) ats[i] = t.items.get(i).at; place = order(ats, t.hs, ring, to, t.tops[0], 2 * dp * t.dens); }
         if (Math.abs(litQ - (litOn ? 1 : 0)) > 0.02f) { litQ += ((litOn ? 1 : 0) - litQ) * 0.22f; t.postInvalidateOnAnimation(); } else litQ = litOn ? 1 : 0;
+        if (Motion.now() < cameUntil) settledAt = Motion.bootAt; else if (!came.isEmpty()) came.clear();
         if (Motion.booting() && Motion.bootAt != settledAt && Motion.on(t.getContext()) && t.dayOff == 0 && t.about == null && t.tops.length > 1 && t.tops.length == t.items.size()) {
             settledAt = Motion.bootAt; long[] times = new long[t.tops.length];
             for (int i = 0; i < times.length; i++) times[i] = t.items.get(i).allDay ? t.items.get(0).at : t.items.get(i).at;
@@ -204,10 +216,10 @@ final class TimelinePlain {
             float[] f = flow.go(t, key, place[i], dp); if (settle != null) f[0] = place[i]; keys.add(key); Object[] says = t.push.says(i);
             if (o) openTop = f[0] + t.push.offset(i); float top = f[0] + t.push.offset(i), sw = i == t.swipeIdx && t.swipeX > 0 ? Math.min(96 * dp, t.swipeX) : 0, mid = top + (o ? 22 + Math.max(0, big() - 24) * 0.65f : small ? 13 : 18) * dp * k;
             boolean dim = t.push.busy() && e.kind != HomeData.EVENT;
-            long late = t.ms.comes(t, t.tops[i], i);
+            boolean over = came.contains(key); long late = t.ms.comes(t, t.tops[i], i);
             float gone = key.equals(leaving) ? Math.min(1, (Motion.now() - leaveAt) / (OUT * 0.8f)) : 0, g = e.id != 0 && e.id == lit ? litQ : 0;
             if (gone > 0) t.postInvalidateOnAnimation();
-            float al = f[1] * (1 - gone) * Motion.boot(late, 320) * (dim ? 0.22f : ring >= 0 && i != ring ? 0.5f : past ? 0.5f : e.kind == HomeData.GUESS ? 0.36f + 0.36f * e.sure : 1);
+            float al = f[1] * (1 - gone) * (over ? 1 : Motion.boot(late, 320)) * (dim ? 0.22f : ring >= 0 && i != ring ? 0.5f : past ? 0.5f : e.kind == HomeData.GUESS ? 0.36f + 0.36f * e.sure : 1);
             if (al <= 0) continue;
             int sc = al < 1 ? c.saveLayerAlpha(0, top - 4 * dp, w, top + t.hs[i] + 4 * dp, Math.round(255 * al)) : c.save();
             if (sw > 4 * dp) {                                              // swiped right: what letting go does
@@ -220,7 +232,7 @@ final class TimelinePlain {
                     c.drawText(Metro.shrink(tp, act, sw - 6 * dp), 0, Metro.mid(tp, mid), tp);
                 }
             }
-            c.translate(sw + t.push.shiver(i) - (1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp - 38 * dp * gone * gone, 0);
+            c.translate(sw + t.push.shiver(i) - (over ? 0 : 1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp - 38 * dp * gone * gone, 0);
             boolean bad = e.due && e.kind == HomeData.EVENT;
             int hue = says != null ? (Integer) says[1] : i == ring ? Metro.ACCENT : bad ? HomeData.RED : e.kind == HomeData.LIVE || e.kind == HomeData.SCRIPT ? e.col : o ? ink : e.kind == HomeData.LEAVE ? Look.calm(HomeData.ORANGE, i > 2 ? Look.calm : 0) : t.dayOff == 0 && !e.allDay && e.kind != HomeData.GUESS && Look.calms ? SkyTint.blend(DayThread.ink(DayThread.hour(e.at)), Metro.SUB, Math.min(1, 0.35f + 2 * Look.calm)) : Metro.SUB;
             tp.setTypeface(mono);
@@ -238,6 +250,7 @@ final class TimelinePlain {
             tp.setTypeface(o ? MetroShade.light : mono); tp.setTextSize((o ? big() : slim ? 14 : small ? 12.5f : 16) * sd);
             tp.setColor(Metro.blend(slim ? e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB : small ? Metro.DIM : e.kind == HomeData.PLAN ? Metro.SUB : Metro.TEXT, 0xFFFFFFFF, g)); tp.setStrikeThruText(e.done);
             float soft = e.kind == HomeData.GUESS && t.dayOff == 0 && !o ? Look.soft(e.sure) * dp : 0;
+            if (t.push.busy() && i != t.push.from && !o) soft = Math.max(soft, Works.blur(i - t.push.from) * dp);          // the held one is in focus, the others lie before and behind it
             if (soft > 0.05f) { tp.setMaskFilter(blur(soft)); if (e.sure < 0.6f) tp.setTypeface(MetroShade.light); }
             String name = Metro.shrink(tp, calm(e.title), w - col - rw - 10 * dp);
             float nw = col + tp.measureText(name);
@@ -262,6 +275,7 @@ final class TimelinePlain {
             }
             c.restoreToCount(sc);
         }
+        if (t.tiles()) Penrose.draw(c, p, tx, t.total - 8 * dp, w, t.getHeight() - 22 * dp, Usual.minute(now) / 1440f, DayThread.ink(DayThread.hour(now)), dp);
         flow.drawn(keys); t.push.springs(c, t.axisX() - 4 * dp, p);
         if (t.marker >= 0) {                                                  // the dial's hand, scrubbed
             float my = t.yAt(t.marker);

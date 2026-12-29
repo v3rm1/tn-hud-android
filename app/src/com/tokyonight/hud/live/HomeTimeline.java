@@ -182,7 +182,7 @@ final class HomeTimeline extends HomeView {
             if (view == HomeViews.NOW || view == HomeViews.WORLD) L = Density.shape(ms.l, L);
         }
         sd = ms.sd * (shaped() ? Density.scale() : 1);
-        if (dayOff == 0 && about == null) { int things = 0; long n = System.currentTimeMillis(); for (HomeData.Item it : L) if (!it.done && !it.allDay && !TimelinePlain.over(it, n) && !HomeData.slim(it.kind) && it.kind != HomeData.GUESS) things++; Look.calm = Look.calms ? Look.load(things) : 0; }
+        if (dayOff == 0 && about == null) { int things = 0; long n = System.currentTimeMillis(); for (HomeData.Item it : L) if (!it.done && !it.allDay && !TimelinePlain.over(it, n) && !HomeData.slim(it.kind) && it.kind != HomeData.GUESS) things++; boolean none = Look.pref(ms.l, "hmTiles") && things <= 2; if (none) for (HomeData.Item it : HomeData.events(ms.l)) none &= it.allDay; freeDay = none; Look.calm = Look.calms ? Look.load(things) : 0; }
         L = plain.items(L);
         long now = System.currentTimeMillis();
         seenKeys = dayOff == 0 ? HomeSeen.items(ms.l, view) : null;
@@ -198,8 +198,12 @@ final class HomeTimeline extends HomeView {
     @Override protected void onMeasure(int ws, int hs0) {
         total = layout();
         if (zoomLvl > 0) { setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(zoomLvl == 1 ? (34 + 7 * 56 + 16) * dp : (40 + 6 * 52 + 16) * dp)); return; }
-        setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(Math.max(total, 120 * dp)));
+        setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(Math.max(Math.max(total, 120 * dp), tiles() && own != null ? own.getHeight() : 0)));
     }
+
+    private boolean freeDay;
+    /** a day with nothing planned and little to do: a tiling grows in the empty room (Penrose) */
+    boolean tiles() { return freeDay && dayOff == 0 && about == null && view == HomeViews.NOW && !shaped() && zoomLvl == 0; }
 
     float axisX() { return 50 * k() * dp; }
 

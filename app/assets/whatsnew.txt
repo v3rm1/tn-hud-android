@@ -2100,3 +2100,11 @@ New: a plant for the screen saver. It grows until your alarm, in the shape of th
 New: while music plays, a sand figure stands faintly behind the lock. The unlock's sound is another each day, if sounds are on.
 New: apps that write at the same time never have the same colour, and "chats" dries from their colour to plain text at the pace you usually answer.
 Fixed: "when do I have to leave to be in bed by 23:00" never found your evenings.
+
+693
+New: the clock's digits flow into the next, and rows travel to their place when you change the view.
+New: two screen savers: a watch movement that keeps the time, its spring as tight as the battery is full, and your walks drawn by circles.
+New: search "delta" for a year of walks as a river system, "orbit" for your sleep, "figures" for what each focus session leaves, "contact" for the day's photos as a contact sheet.
+New: while charging, a coat like a leopard's or a coral's grows behind the lock.
+New: in the evening the colours of today's photos tint the ring. On a free day a tiling grows under the last row.
+New: from cameras, an iris as the home opens, and the row you hold is in focus.

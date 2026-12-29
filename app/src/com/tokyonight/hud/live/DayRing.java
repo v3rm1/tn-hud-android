@@ -26,7 +26,7 @@ final class DayRing {
     }
 
     private Shader hours() {
-        String k = System.identityHashCode(Look.own) + "|" + Look.life + "|" + from + "|" + span + "|" + turn + "|" + cx + "|" + cy; if (hours != null && k.equals(hoursOf)) return hours;
+        String k = System.identityHashCode(Look.own) + "|" + System.identityHashCode(Look.photo) + "|" + Look.life + "|" + from + "|" + span + "|" + turn + "|" + cx + "|" + cy; if (hours != null && k.equals(hoursOf)) return hours;
         int[] col = new int[25]; float h0 = DayThread.hour(from); for (int i = 0; i < 25; i++) col[i] = DayThread.hue(h0 + i * span / 3600000f / 24);
         Matrix m = new Matrix(); m.setRotate(turn - 90, cx, cy); hours = new SweepGradient(cx, cy, col, null); hours.setLocalMatrix(m); hoursOf = k; return hours;
     }

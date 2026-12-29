@@ -125,8 +125,27 @@ final class Look {
     static void tick(Context c) {
         long now = System.currentTimeMillis(); int[] s = Learn.sleep(c, now); night = Metro.street();
         int to = s == null ? -1 : ((s[0] % 1440 - Usual.minute(now)) % 1440 + 1440) % 1440;
+        photos(c, now);
         DayThread.pace = pace(to, Forecast.leaving()); DayThread.shine = Taste.light(c);
         fine = pref(c, "dlGrain"); calms = pref(c, "lkCalm");
+    }
+
+    static volatile int[] photo; private static long photoDay;
+    /** in the evening the main colours of today's photos, by hue the palette's, tint the ring and the thread (lkPhoto) */
+    private static void photos(final Context c, long now) {
+        final long day = Spend.dayStart(now);
+        if (!pref(c, "lkPhoto") || Usual.minute(now) < 17 * 60) { photo = null; return; }
+        if (photoDay / 3600000L == now / 3600000L) return;                                      // once an hour: more may have come
+        photoDay = now;
+        Bg.run(new Runnable() { public void run() {
+            java.util.ArrayList<Trace.Bit> L = Trace.read(c, Trace.PHOTO, day, System.currentTimeMillis()); int n = Math.min(12, L.size()), k = 0; int[] px = new int[n * 32 * 32];
+            for (int i = 0; i < n; i++) {
+                android.graphics.Bitmap b = Chronicle.thumb(c, L.get(L.size() - 1 - i * L.size() / n).id, 96); if (b == null) continue;
+                android.graphics.Bitmap s = android.graphics.Bitmap.createScaledBitmap(b, 32, 32, true); if (s.getConfig() == android.graphics.Bitmap.Config.HARDWARE) s = s.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+                s.getPixels(px, k, 32, 0, 0, 32, 32); k += 1024;
+            }
+            int[] m = Works.main(java.util.Arrays.copyOf(px, k), 4); photo = m.length == 0 ? null : m;
+        } });
     }
 
     private static android.graphics.Typeface clock; private static int clockOf;

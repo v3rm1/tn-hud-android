@@ -114,6 +114,10 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **The week as a weave.** A thread for each day through the hours; they lie together where two days were at the same place. *Way in:* search `weave`.
 - **Growth rings.** The last year as a trunk: a ring for each day, wide when much was going on. *Way in:* search `rings`.
 - **The river of places.** How your time at each place widened and narrowed over up to thirteen weeks. *Way in:* search `river`.
+- **The delta of your walks.** A year of paths as one river system: the more often you went a way, the wider it is. *Way in:* search `delta`.
+- **The orbit of your sleep.** Each night a point by bedtime and wake-up, joined to a curve; tight when steady. *Way in:* search `orbit`.
+- **Focus figures.** Each focus session leaves the figure two pendulums draw: finer for a long one, broken where you unlocked the phone. *Way in:* search `figures`.
+- **Contact sheet.** The photos of a day in frames with their numbers. Tap a picture to open it, its number to mark it with a red pencil. *Way in:* search `contact`.
 - **Phases of the day.** What your days are made of, along a line, joined by strokes as thick as you usually pass that way; tap one for how long it lasts and what follows. *Way in:* search `phases`.
 - **The last hour, large.** When something begins or you have to leave within the hour, the ring turns from the whole day into that hour: the moment on top, the minutes left at each quarter, the mark at now running towards it. *Way in:* by itself; touch the ring for the whole day, the hour comes back after a minute. *Switch:* Settings › Home › Home › The last hour, large.
 - **Rows that ripen.** An event more than three hours away is a line like the others; then its place shows, an hour and a half ahead the way there and what can be done, and in the last twenty minutes it is the largest thing on the thread. *Way in:* by itself; a tap opens any row in full.
@@ -245,6 +249,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Music.** The words under the track act at once; a finger along its line seeks. Lyrics run along with the song.
 - **Owner card.** For whoever finds the phone. *Way in:* hold the date; text in Settings › Lock screen.
 - **Situations.** Navigating, a running timer, a stop with its departures, a meeting, the night: each changes what leads. *Way in:* by itself.
+- **The charge as a coat.** While the phone charges, a pattern like a leopard's or a coral's grows faintly behind the lock, another each day, as far as the battery is full. *Switch:* Settings › Look › Colour.
 - **Music behind the lock.** While music plays, the faint field behind the lock is the figure sand would draw on a plate that sounds with it; it moves on every twenty seconds. *Switch:* Settings › Look › Colour.
 - **Background.** The hills around you as ridgelines, or a faint field drawn from the day. *Switch:* Settings › Lock screen.
 - **Failed unlocks.** Notes failed attempts (off by default). *Switch:* Settings › Lock screen › Layout.
@@ -253,7 +258,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 
 - **While charging.** At night a dim clock with the alarm, the sleep you would get and tomorrow's first event; by day a desk with what is next. *Way in:* Android's screen saver setting › TN-HUD; also Settings › System › TN-HUD screen saver.
 - **Gestures.** Tap for full brightness for ten seconds, swipe sideways for another face, swipe up to leave.
-- **Faces.** *Nightstand & desk*, *Life* (each notification drops a glider; tap to drop one), *Paths* (three searches race home over your own streets; tap for another), *Plant* (it grows through the night until the alarm; its crown has the shape of the day before, the morning at the left, the evening at the right).
+- **Faces.** *Nightstand & desk*, *Life* (each notification drops a glider; tap to drop one), *Paths* (three searches race home over your own streets; tap for another), *Plant* (it grows through the night until the alarm; its crown has the shape of the day before, the morning at the left, the evening at the right), *Circles* (one of your walks drawn by circles turning on circles, more of them each round; tap for another walk), *Movement* (the wheels of a mechanical watch with the right number of teeth, on time; its mainspring is as tight as the battery is full).
 
 ## Calls and people
 
@@ -483,6 +488,12 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Apps told apart.** Two apps with notifications at the same time never have the same colour: the one known for less long takes another of the palette and keeps it. *Switch:* Settings › Look › Colour.
 - **Ink that dries.** *chats* stands in the colour of the app that wrote last and dries to plain text at the pace you usually answer that person. *Way in:* by itself.
 - **A tone for the day.** The unlock's sound is a short tune in the ringtones' key, another each day, longer on a full one. *Needs:* Settings › Look › Haptics & sounds › Sounds.
+- **Digits that flow.** When the minute changes, the points of the old digit's outline move into the new one by the shortest way. *Way in:* by itself on the home; Reduce motion leaves it out.
+- **Rows that travel.** From one view to another each row goes to the place of the one it is most like; only what is new appears. *Way in:* by itself.
+- **From watches.** In the ring's last hour the mark steps on once a minute like a hand driven by an escapement: on, a little too far, back.
+- **From cameras.** As the home opens, nine blades stop down from outside, and the ring is what they leave open. A row you hold is in focus, the others blur the further away they stand.
+- **Colours of today's photos.** From 17:00 the main colours of the photos you took today, moved to the nearest of the palette, tint the ring and the thread. Read on the phone. *Switch:* Settings › Look › Colour.
+- **A tiling for free days.** With nothing planned and at most two things to do, a Penrose tiling grows in the empty room under the last row as the day goes on. *Switch:* Settings › Look › Colour.
 - **Taste, tried out.** One thing of the look at a time in two variants (space, strength, the thread's light), the day's drawn by lot; the one you find things faster with stays, once ten days of each show a clear difference. *Say:* `taste`, `forget my taste`. *Switch:* Settings › Look › Colour.
 - **Night mode.** *Way in:* Settings › Look › Display.
 - **Haptics and sounds, ringtones.** *Way in:* Settings › Look › Haptics & sounds.
@@ -536,6 +547,10 @@ Each of these opens or runs in the same ways: its name in the search bar, Ask (`
 | The week as a weave | a thread for each day through the hours: together where two days were at the same place | `weave` |
 | Growth rings | the last year as a trunk: a ring for each day, wide when much was going on | `rings` |
 | The river of places | how your time at each place widened and narrowed over thirteen weeks | `river` |
+| The delta of your walks | a year of paths as one river system: the more often you went a way, the wider it is | `delta` |
+| The orbit of your sleep | each night a point by bedtime and wake-up, joined to a curve | `orbit` |
+| Focus figures | the figure two pendulums draw for each focus session | `figures` |
+| Contact sheet | the photos of a day in frames with their numbers; tap a number to mark one in red | `contact` |
 | Phases of the day | what your days are made of, how long each part lasts and what follows | `phases` |
 | Signal map | mobile signal where you've been; the best spot for a call | `signal` |
 | Max square | the largest square of explored cells, and the cells that make it bigger | `square` |
@@ -699,6 +714,9 @@ Every switch and choice in the settings with its default, group by group, in the
 | Colour | The past as fine strokes | on | What is over of the ring, dense where much was going on. |
 | Colour | Apps told apart | on | Two apps with notifications at the same time never have the same colour. |
 | Colour | Music behind the lock | on | While music plays, a standing wave's figure is the faint field behind the lock. |
+| Colour | Colours of today's photos | on | From 17:00 the main colours of today's photos tint the ring and the thread. |
+| Colour | The charge as a coat | on | While charging, a pattern grows behind the lock as far as the battery is full. |
+| Colour | A tiling for free days | on | With nothing planned, a tiling that never repeats grows in the empty room under the last row. |
 | Colour | Taste, tried out | on | One thing of the look at a time in two variants; the one you find things faster with stays. |
 | Colour | Sky tint | on | The accent follows the real sky: pink at dawn, teal in the morning, cyan at midday, amber in the golden hour, blue at dusk, violet at night, and grey under a thick overcast. |
 | Colour | Day / night cycle | on | The accent follows the sun: cyan by day with a softer glow, your accent's brighter night colour after dark (cyan turns magenta), blended through dusk and dawn. |

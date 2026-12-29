@@ -54,6 +54,10 @@ final class Actions {
             new A(PAGE, "weave", "The week as a weave", "a thread for each day through the hours: together where two days were at the same place", "week routine pattern threads places"),
             new A(PAGE, "rings", "Growth rings", "the last year as a trunk: a ring for each day, wide when much was going on", "year tree days picture"),
             new A(PAGE, "river", "The river of places", "how your time at each place widened and narrowed over thirteen weeks", "streamgraph places weeks picture"),
+            new A(PAGE, "delta", "The delta of your walks", "a year of paths as one river system: the more often you went a way, the wider it is", "paths map walks bundle picture"),
+            new A(PAGE, "orbit", "The orbit of your sleep", "each night a point by bedtime and wake-up, joined to a curve: tight when steady", "sleep rhythm bed picture"),
+            new A(PAGE, "figures", "Focus figures", "the figure two pendulums draw for each focus session, finer for a long one, broken where you unlocked", "harmonograph focus reward picture"),
+            new A(PAGE, "contact", "Contact sheet", "the photos of a day in frames with their numbers; tap a number to mark one in red", "photos film camera day"),
             new A(PAGE, "phases", "Phases of the day", "what your days are made of, how long each part lasts and what follows", "markov habits routine map"),
             new A(PAGE, "signal", "Signal map", "mobile signal where you've been; the best spot for a call", "coverage reception"),
             new A(PAGE, "square", "Max square", "the largest square of explored cells, and the cells that make it bigger", "explored cells"),
@@ -209,6 +213,10 @@ final class Actions {
             case "errands": k = ErrandAct.class; break;
             case "weave": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.WEAVE);
             case "rings": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.RINGS);
+            case "delta": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.DELTA);
+            case "orbit": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.ORBIT);
+            case "figures": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.FIGURES);
+            case "contact": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.CONTACT);
             case "river": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.RIVER);
             case "groceries": return new Intent(c, KitchenAct.class).putExtra("page", "groceries");
             case "chronicle": k = ChronicleAct.class; break; case "year": k = YearAct.class; break; case "card": k = CardAct.class; break;

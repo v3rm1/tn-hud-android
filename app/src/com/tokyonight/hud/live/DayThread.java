@@ -39,7 +39,9 @@ final class DayThread {
     static int hue(float h) {
         h = ((h % 24) + 24) % 24; int[] own = Look.own; int life = Look.life;
         int c = own == null ? usual(h) : Look.at(own, h);
-        return life == 0 ? c : SkyTint.blend(c, Look.LIFE[life], 0.2f);
+        if (life != 0) c = SkyTint.blend(c, Look.LIFE[life], 0.2f);
+        int[] ph = Look.photo; if (ph == null) return c;                                  // this evening: the colours of today's photos, one after the other round the day
+        float q = h / 24 * ph.length; int i = (int) q % ph.length; return SkyTint.blend(c, SkyTint.blend(ph[i], ph[(i + 1) % ph.length], q - (int) q), 0.4f);
     }
     private static int usual(float h) {
         int i = 0; while (i < HOUR.length - 2 && h >= HOUR[i + 1]) i++; float q = (h - HOUR[i]) / (HOUR[i + 1] - HOUR[i]); int a = COL[i], b = COL[i + 1], c = 0xFF000000;
