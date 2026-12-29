@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  * page, since a page can't open from the background). They are written in the dock's ask line or to Ask, listed with "triggers" and removed
  * with "remove trigger 2". Events: plugged, unplugged, bt:<name> and btoff:<name> (a Bluetooth device whose name contains it), arrive:<place>,
  * leave:<place>, ntfy:<topic>|<words> (Ntfy), walked:<km> and ran:<km> (Tracker, when a path ends) and bed:<minute> (Learn, the morning
- * after). An action can also be another app's (PlugIn), a pop-up ("tell me") or a line to the PC ("tell my pc ..."). Rules live in pref trRules ("event \t action id" lines); a rule fires at most once a minute, and the last runs are kept in
+ * after), before:<minutes>:<what> and wind (Foresee, what the day's forecast expects). An action can also be another app's (PlugIn), a pop-up ("tell me") or a line to the PC ("tell my pc ..."). Rules live in pref trRules ("event \t action id" lines); a rule fires at most once a minute, and the last runs are kept in
  * trLog for the list. Hooks: HudSampler.battery (power), Devices.rx (Bluetooth), Places.track (places).
  */
 final class Trigger {
@@ -282,8 +282,12 @@ final class Trigger {
         sp(c).edit().putString("trLog", b.toString()).apply();
     }
 
+    /** the same with "when" before it, where that is said */
+    static String when(String ev) { return (ev.startsWith("before:") ? "" : "when ") + say(ev); }
+
     /** an event in words: "plugged in", "earbuds connect", "arrive at home" */
     static String say(String ev) {
+        if (Foresee.is(ev)) return Foresee.say(ev);
         if (ev.equals("plugged")) return "plugged in";
         if (ev.equals("unplugged")) return "unplugged";
         int i = ev.indexOf(':');
@@ -303,7 +307,7 @@ final class Trigger {
         if (L.isEmpty()) b.append("No triggers. Say “when I plug in, wind down”, “when my buds connect, morning radio” or “when I arrive at home, bedside”.");
         else {
             b.append("Triggers:");
-            for (int i = 0; i < L.size(); i++) { b.append('\n').append(i + 1).append(". when ").append(say(L.get(i)[0])).append(": ").append(title(c, L.get(i)[1])); }
+            for (int i = 0; i < L.size(); i++) { b.append('\n').append(i + 1).append(". ").append(when(L.get(i)[0])).append(": ").append(title(c, L.get(i)[1])); }
         }
         String lg = sp(c).getString("trLog", "");
         if (!lg.isEmpty()) {
@@ -358,6 +362,8 @@ final class Trigger {
 
     /** an event from the words of a rule, or null: "i plug in", "my buds connect", "i arrive at home", "i leave work" */
     static String event(String w) {
+        String soon = Foresee.event(w);
+        if (soon != null) return soon;
         w = w.replaceAll("^(?:the |my )", "").trim();
         Matcher own = Pattern.compile("^(?:a message on )?ntfy ([-_a-z0-9]{1,64})(?: (?:sends|gets a message|says|contains|mentions)(?: ([^|\\[\\]]{1,60}))?)?$").matcher(w);
         if (own.find()) return "ntfy:" + own.group(1) + (own.group(2) == null || own.group(2).matches("something|anything") ? "" : "|" + own.group(2));
@@ -396,6 +402,11 @@ final class Trigger {
         m = Pattern.compile("^(?:test|try|rehearse) (?:my )?(?:trigger|rule) (\\d{1,2})$").matcher(l);
         if (m.find()) return new Object[]{"intent", "trigger", "how", "test", "n", Integer.parseInt(m.group(1))};
         if (l.matches("^(?:clear|remove|delete) (?:all |my )?triggers$")) return new Object[]{"intent", "trigger", "how", "clear"};
+        for (Pattern p : new Pattern[]{Foresee.RULE, Foresee.RULE_BACK}) {
+            m = p.matcher(l);
+            String ev = m.find() ? Foresee.event(m.group(p == Foresee.RULE ? 1 : 2)) : null;
+            if (ev != null) return new Object[]{"intent", "trigger", "how", "add", "event", ev, "act", m.group(p == Foresee.RULE ? 2 : 1).trim()};
+        }
         m = RULE.matcher(l);
         if (m.find()) {
             String ev = event(m.group(1));

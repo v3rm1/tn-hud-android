@@ -198,7 +198,7 @@ final class RulesFile {
                 return Trigger.happening(c, (String) p[5]) + "\t" + Trigger.action(c, (String) p[7]);
             }
             public String say(String event, String action) {
-                String e = event.startsWith("app:") ? "I open " + label(event.substring(4)) : event.startsWith("appoff:") ? "I close " + label(event.substring(7)) : event.matches("(ntfy|walked|ran|bed):.+") ? Trigger.say(event) : RoutineLearn.words(event).replaceFirst("^you ", "I ");
+                String e = event.startsWith("app:") ? "I open " + label(event.substring(4)) : event.startsWith("appoff:") ? "I close " + label(event.substring(7)) : event.matches("(ntfy|walked|ran|bed|before):.+|wind") ? Trigger.say(event) : RoutineLearn.words(event).replaceFirst("^you ", "I ");
                 return e + ", " + Trigger.title(c, action).toLowerCase(Locale.ROOT);
             }
             public String pkg(String app) {

@@ -160,7 +160,7 @@ final class Cmd {
 
     private static String routines(Context c) {
         ArrayList<String> R = new ArrayList<String>(); int n = 0;
-        for (String[] r : Trigger.rules(c)) R.add(++n + ". when " + Trigger.say(r[0]) + ": " + Trigger.title(c, r[1]));
+        for (String[] r : Trigger.rules(c)) R.add(++n + ". " + Trigger.when(r[0]) + ": " + Trigger.title(c, r[1]));
         for (ScheduleRule.Rule r : ScheduleRule.all(c)) R.add(ScheduleRule.hm(r.startMin) + " to " + ScheduleRule.hm(r.endMin) + "  " + r.name + ", " + r.mode + (r.on ? "" : " (off)"));
         for (Holds.Hold h : Holds.all(c)) R.add("until " + h.hour + ":00  " + Pulled.name(h.app, h.who) + " held back");
         StringBuilder o = new StringBuilder(); for (String[] f : Offer.all(c)) o.append(o.length() == 0 ? "" : ", ").append(f[1]);

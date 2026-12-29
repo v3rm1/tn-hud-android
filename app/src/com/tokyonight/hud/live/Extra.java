@@ -116,6 +116,7 @@ final class Extra {
             SendLater.tick(c);
             Forecast.tick(c, false);
             Adapt.tick(c);
+            Foresee.tick(c);
             Lengths.tick(c);
             Odds.tick(c);
             PcHome.tick(c);

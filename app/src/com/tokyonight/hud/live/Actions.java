@@ -102,6 +102,7 @@ final class Actions {
             new A(DO, "access", "Access audit", "apps that can read your screen or notifications, act as device admin or draw over apps", "security spyware stalkerware accessibility admin"),
             new A(DO, "region", "Pick a region", "a piece of the screen: copy its text, translate, ask, take a colour, drag the picture out", "screenshot crop snip ocr colour picker select area text copy"),
             new A(DO, "yesterday", "Replay: yesterday", "where you were and what you used yesterday, in stretches (the replay, 14 days; ask \"what was I doing tuesday around 3\" for a moment)", "replay history timeline day what did i do"),
+            new A(DO, "trains", "Departures as a note", "the next trains, trams and buses from the nearest stop as a notification; for a rule", "trains trams buses departures"),
             new A(DO, "leaveat", "What if I leave\u2026", "which of today's events you would make or miss if you left in 20 minutes (ask \"what if I leave at 8:40\" for a time)", "what if planner leave late early miss make"),
             new A(DO, "fork", "Fork the day", "day B: drag today's events on the dial and compare free time, clashes, rain and the way with the day as it is; keep it or drop it", "plan try out what if alternative day b compare rearrange schedule"),
             new A(DO, "ties", "What moves with what", "links across 60 days of your sleep, steps, screen time, daylight, focus, music, meetings and the weather; only those that hold up", "correlation patterns habits insight statistics"),
@@ -255,6 +256,7 @@ final class Actions {
             switch (a.id) {
                 case "radio": Radio.now(c); return "TN-HUD FM, on air";
                 case "fork": return Fork.begin();
+                case "trains": return Foresee.trains(c);
                 case "topc": return Handoff.answer(c, "send this to my pc");
                 case "whisper": { boolean on = !Prefs.of(c).getBoolean("askWhisper", false); Prefs.of(c).edit().putBoolean("askWhisper", on).apply(); return "Whisper mode " + (on ? "on" : "off"); }
                 case "focus": {

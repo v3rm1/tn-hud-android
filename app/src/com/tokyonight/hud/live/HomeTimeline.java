@@ -174,6 +174,7 @@ final class HomeTimeline extends HomeView {
             about = Gather.start(ms, this, of, new Runnable() { public void run() { if (about != null) refresh(true); } });
         }
         ArrayList<HomeData.Item> L = about != null ? new ArrayList<HomeData.Item>(about.rows) : dayOff == 0 ? HomeMenu.arrangeItems(ms.l, HomeViews.items(ms.l, ms, d, view)) : HomeData.dayOff(ms.l, dayOff);
+        if (dayOff < 0 && about == null) L = Yester.items(ms.l, this, HomeData.dayAt(dayOff), L);
         if (dayOff == 0 && about == null) {
             if (view == HomeViews.NOW) L = Ghosts.among(ms, this, L);
             if (view == HomeViews.NOW || view == HomeViews.WORLD) L = Density.shape(ms.l, L);

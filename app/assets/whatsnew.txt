@@ -2068,3 +2068,12 @@ New: the home fits the moment: three large lines on foot, only what is left when
 New: back home from an app, the likely next one stands above the keys.
 New: hold a row that needs you and push it down: not like this, here. Search "phases" for a map of your day.
 New: a pause in a loop of feeds and chats, and a few words when today is different.
+
+689
+New: a pop-up that isn't urgent waits until you pause: another app, home, unlocking, getting up, or ten minutes at most. It learns from the ones you act on. Calls, alarms, codes and important people come at once. Ask "pauses". Works when TN-HUD shows the pop-ups; the switch is under Busy & quiet.
+New: ask the forecast. "Chance I'm home by 18:00", "when do I have to leave work to be in bed by 23:00".
+New: rules on what is expected. "15 minutes before I usually leave work, show my trains", "when I start winding down, extra dim".
+New: one question a day, such as "Work or home tomorrow?", only when the answer settles much.
+New: swipe to a past day to see what was guessed beside what really was. Swipe its first row left to leave the day out, for example when you were ill.
+New: open tasks stand at the hour you usually do such things.
+New: weeks at home, days off and trips are told apart from ordinary weeks, so a week away doesn't spoil the guesses. Ask "which week is this".

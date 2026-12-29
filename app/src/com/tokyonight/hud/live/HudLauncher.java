@@ -203,7 +203,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             Care.prewarm(this);
         }
         super.onResume();
-        resumed = true; Carry.home = true; Carry.sync();
+        resumed = true; Carry.home = true; Carry.sync(); Pause.moved();
         back = launchedAt > 0 && System.currentTimeMillis() - launchedAt < 30 * 60000L;
         launchedAt = 0;
         Forecast.tick(this, true);
@@ -241,7 +241,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     }
 
     @Override protected void onPause() {
-        resumed = false; Carry.home = false; Carry.sync();
+        resumed = false; Carry.home = false; Carry.sync(); Pause.moved();
         try { HomeSeen.mark(this); } catch (Throwable ignored) { }   // what the home shows now is what you have seen
         if (start != null) { start.sensors(false); if (start.nextWord != null) start.nextWord.clear(); }
         super.onPause();

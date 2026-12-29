@@ -158,7 +158,7 @@ final class HomeMenu {
 
     /** hold on a timeline card */
     static void card(final MetroStart ms, final HomeView owner, final HomeData.Item it) {
-        if (it.kind == HomeData.GUESS) { Ghosts.event(ms.l, it); return; }
+        if (it.kind == HomeData.GUESS) { if (it.at > System.currentTimeMillis()) Ghosts.event(ms.l, it); return; }
         String why = it.kind == HomeData.MOMENT ? (it.sub.isEmpty() ? "a moment worth it now" : it.sub)
                 : it.id != 0 ? "on your calendar" : it.due || it.deadline > 0 ? "a task that is due" : "part of your day";
         String[] items = {it.open != null ? "open" : "open (nothing to open)", "snooze…"};

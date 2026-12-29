@@ -356,7 +356,7 @@ public class RoutinesAct extends Activity {
             for (int i = 0; i < rules.size(); i++) {
                 final int idx = i + 1;
                 String[] r = rules.get(i);
-                addRow("WHEN " + Trigger.say(r[0]).toUpperCase(Locale.ROOT),
+                addRow(Trigger.when(r[0]).toUpperCase(Locale.ROOT),
                         "RUN " + Trigger.title(this, r[1]) + "  (tap to remove)", Metro.TEXT,
                         new Runnable() { public void run() { Trigger.remove(RoutinesAct.this, idx); rebuild(); } });
             }

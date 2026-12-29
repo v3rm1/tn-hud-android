@@ -108,6 +108,6 @@ final class Rehearse {
     /** the answer for rule n of the list, or why there is none */
     static String of(Context c, int n) {
         ArrayList<String[]> L = Trigger.rules(c); if (n < 1 || n > L.size()) return "There is no trigger " + n + ".";
-        return "When " + Trigger.say(L.get(n - 1)[0]) + ", " + Trigger.title(c, L.get(n - 1)[1]) + ". " + say(past(c, L.get(n - 1)[0]), Locale.UK);
+        String ev = L.get(n - 1)[0]; return first(Trigger.when(ev)) + ", " + Trigger.title(c, L.get(n - 1)[1]) + ". " + (Foresee.is(ev) ? Foresee.today(c, ev) + " " : "") + say(past(c, ev), Locale.UK);
     }
 }

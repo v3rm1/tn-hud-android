@@ -189,6 +189,7 @@ public class ShadeService extends AccessibilityService {
                     if (w != null) pop(new Intent().putExtra("key", "tnhud:holds").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
                             .putExtra("title", w[0]).putExtra("text", w[1]).putExtra("when", System.currentTimeMillis()).putExtra("clear", true).putExtra("reply", false));
                 }
+                if (Pause.over()) pauseSoon();
                 String[] sc = Habits.scroll(ShadeService.this);
                 if (sc != null) {                                    // a nudge as a card over the app
                     Intent pi = new Intent().putExtra("key", "tnhud:scroll").putExtra("pkg", getPackageName()).putExtra("app", "TN-HUD")
@@ -240,7 +241,7 @@ public class ShadeService extends AccessibilityService {
     /** the bar steps aside while an app is fullscreen and while a HUD panel is open (the panel has its own clock and status) */
     static volatile boolean panelUp;
     void barVis() { Carry.sync(); if (bar != null) bar.setVisibility(fullscreen || panelUp || win != null ? View.GONE : View.VISIBLE); }
-    static void panelShown(boolean up) { panelUp = up; ShadeService s = instance; if (s != null) s.barVis(); }
+    static void panelShown(boolean up) { panelUp = up; if (up) Pause.seen(); ShadeService s = instance; if (s != null) s.barVis(); }
 
     // ---- app switcher (OverThread): over any app; from a sideways swipe on the pull-down strip or a launcher gesture
 
@@ -335,6 +336,18 @@ OverThread.open(this);
         if (Learn.muted(this, pkg) || sp.getBoolean("lnNq_" + pkg, false) || !must && Learn.quietSender(this, pkg)) return;          // you nearly always swipe these away: no pop-up
         if (!must && Flow.hold(this, i)) return;                    // busy: it waits for the next break
         if (!must && !i.getBooleanExtra("reply", false) && !own && Prefs.of(this).getBoolean("lnNoteLearn", true) && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
+        if (!must && !own && Pause.hold(this, i)) return;           // it waits for a pause in what you are doing
+        popLine(i);
+    }
+    /** what waited for a pause comes now */
+    private final Runnable pauseOver = new Runnable() { public void run() {
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE); android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (Pause.waiting() == 0 || !popsActive(ShadeService.this) || win != null || panelUp || pm != null && !pm.isInteractive() || km != null && km.isKeyguardLocked() || Flow.busy(ShadeService.this) && Habits.mode() != Habits.M_WALK) return;
+        for (Intent i : Pause.take(ShadeService.this)) popLine(i);
+    } };
+    void pauseSoon() { hh.removeCallbacks(pauseOver); hh.postDelayed(pauseOver, 900); }
+    private void popLine(Intent i) {
+        String key = i.getStringExtra("key");
         for (int k = popNext.size() - 1; k >= 0; k--) if (key.equals(popNext.get(k).getStringExtra("key"))) popNext.remove(k);
         if (popView != null && !popView.key.equals(key) && (popView.rings || popView.stays || popView.big || popView.busy || popView.shownFor() < POP_LEAST)) {
             popNext.add(i);
@@ -388,6 +401,7 @@ OverThread.open(this);
         }
         if (!pop(s, new Object[]{i.getParcelableExtra("intent"), i.hasExtra("auto") ? i.getBooleanExtra("auto", false) && clears : clears, pkg, i.getStringExtra("channel")})) return;
         Feel.pop(this, pkg);
+        Pause.shown(this, i);
         if (locked) return;
         if (Prefs.bool(sp, "tkEdgePulse", false)) {
             if (edgePulse == null) edgePulse = new EdgePulse(this, wm);
@@ -440,6 +454,7 @@ OverThread.open(this);
     void popAnswer(final ShardView s) {
         if (popView != s || popField != null) return;
         s.busy = true;
+        Pause.acted(s.key);
         s.stay(0);
         final android.content.Context t = new android.view.ContextThemeWrapper(this, android.R.style.Theme_Material);
         final android.widget.EditText e = new android.widget.EditText(t);
@@ -530,6 +545,7 @@ OverThread.open(this);
     final ShardView.Host popHost = new ShardView.Host() {
         public void open(ShardView s) {
             Object[] o = popData.get(s.key); if (o == null) return;
+            Pause.acted(s.key);
             try {
                 Shade.open(ShadeService.this, (String) o[2], (Boolean) o[1], (android.app.PendingIntent) o[0]);
                 Learn.noteOpen(ShadeService.this, (String) o[2], System.currentTimeMillis());
@@ -558,6 +574,7 @@ OverThread.open(this);
             if (popView != s) return;
             popClose();
             popView = null;
+            Pause.gone(ShadeService.this);
             try { wm.removeView(s); } catch (IllegalArgumentException e) { Incidents.fail(ShadeService.this, "pop-up", e); }
             hh.removeCallbacks(popTurn);
             hh.postDelayed(popTurn, 150);
@@ -644,6 +661,7 @@ OverThread.open(this);
                 Ask.screenOn(true);
                 presentAt = System.currentTimeMillis();
                 Density.unlocked(ShadeService.this);
+                Pause.moved();
                 Carry.sync();
                 MetroLock.markSeen(ShadeService.this);
                 MetroLock.lockView = -1;
@@ -954,6 +972,7 @@ OverThread.open(this);
                 // the app in front: the switcher opens on the one before it
                 if (!pk.equals("com.android.systemui") && !pk.contains("inputmethod") && !pk.equals(getPackageName()) && !pk.equals(fgPkg)) {
                     fgPkg = pk;
+                    Pause.moved();
                     Ctl.event("app:" + pk);
                 }
                 FocusShield.intercept(this, pk);

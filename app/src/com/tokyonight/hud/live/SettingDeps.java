@@ -23,6 +23,7 @@ final class SettingDeps {
     static final String[][] DEPS = {
             {"sbLive", "sbOn:1", "Needs HUD status bar, above"},
             {"popShards", "@shade", "Needs the TN-HUD pull-down service (Status bar & panel \u203a Panel everywhere)"},
+            {"popPause", "popShards:1&@shade", "Needs Cards replace pop-ups and the pull-down service"},
             {"popFull", "popShards:1&@shade", "Needs Cards replace pop-ups and the pull-down service"},
             {"msSnd0", "msSound:0", "Needs Sounds, above"}, {"msSnd1", "msSound:0", "Needs Sounds, above"}, {"msSnd2", "msSound:0", "Needs Sounds, above"},
             {"shEdge", "shOn:1&@shade", "Needs Status bar tap and the pull-down service"},

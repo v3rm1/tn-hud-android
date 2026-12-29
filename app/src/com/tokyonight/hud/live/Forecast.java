@@ -49,7 +49,7 @@ final class Forecast {
         final List<Open> opens; final ArrayList<Ahead.Stay> stays; final List<long[]> events, walks; final long now;
         final ArrayList<String> apps = new ArrayList<String>(), places = new ArrayList<String>();
         double[] weight = new double[WAYS.length]; final double[] loss = new double[WAYS.length + 1]; double sure; int judged, days; int[] cuts = {0};
-        Phases phases; long first; private Chance.Table[] table; private int[] app; private int[] phase;
+        Phases phases; long first; java.util.Set<Long> out = Lives.none(); boolean off; double[] life; private Chance.Table[] table; private int[] app; private int[] phase;
 
         /** opens and stays in order, stays finished; events: {start, end, 1 if elsewhere}; walks: {start, end} */
         Model(List<Open> opens, ArrayList<Ahead.Stay> stays, List<long[]> events, List<long[]> walks, long now) {
@@ -85,6 +85,7 @@ final class Forecast {
                 if (phases == null || (d - from) % 3 == 0) refit(x, d);              // on the days before only, so that no guess knows its answer
                 prepare(d);
                 for (; at < app.length && day(opens.get(at).at) == d; at++) {
+                    if (left(d)) continue;
                     Open o = opens.get(at); double[] gave = new double[WAYS.length]; double mix = 0;
                     double[] ph = new double[PHASES]; ph[phase[at]] = 1;
                     double[][] p = guess(o.at, o.place, ph, last(at), until(o.at, o.place, null));
@@ -99,8 +100,20 @@ final class Forecast {
             for (int k = 0; k < loss.length; k++) loss[k] /= Math.max(1, judged);
             int seen = new java.util.HashSet<Integer>(on).size();
             sure = seen < 5 ? 0 : Chance.better(L, on, 2000, new Random(1));
+            double[] w = Lives.weights(lives(days, true));
+            for (Ahead.Stay s : stays) { int d = day(s.at); s.weight = d < 0 || d >= w.length ? Lives.LEAST : left(d) ? 0 : w[d]; }
             if (days >= 5 && phases != null) map = map(Arrays.copyOfRange(x, Math.max(0, x.length - 21 * 96), x.length));
             return this;
+        }
+        /** a day you left out */
+        private boolean left(int d) { return !out.isEmpty() && out.contains(Spend.dayStart(start(d) + D / 2)); }
+        /** the life each of the first n days belongs to (Lives); last: the last one is today */
+        private double[][] lives(int n, boolean last) {
+            long[] a = new long[n];
+            for (int i = 0; i < n; i++) a[i] = Spend.dayStart(start(i) + D / 2);
+            double[][] r = Lives.of(Lives.kinds(stays, a, out, last ? now : start(n), last && off));
+            if (last && n > 0) life = r[n - 1];
+            return r;
         }
         private ArrayList<Place> map = new ArrayList<Place>();
         ArrayList<Place> map() { return map; }
@@ -153,8 +166,9 @@ final class Forecast {
         private void prepare(int d) {
             table = new Chance.Table[WAYS.length];
             for (int k = 0; k < table.length; k++) table[k] = new Chance.Table();
-            double[] like = alike(d);
-            for (int i = 0; i < app.length; i++) { int e = day(opens.get(i).at); if (e >= d) break; tell(i, Math.pow(0.5, (d - e) / 14.0), like[e]); }
+            double[] like = alike(d), w = Lives.weights(lives(d, d >= days - 1));
+            for (int i = 0; i < like.length && i < w.length; i++) like[i] *= w[i];
+            for (int i = 0; i < app.length; i++) { int e = day(opens.get(i).at); if (e >= d) break; if (!left(e)) tell(i, Math.pow(0.5, (d - e) / 14.0), like[e]); }
         }
         private void tell(int i, double w) { tell(i, w, 1); }
         private void tell(int i, double w, double like) {
@@ -246,6 +260,7 @@ final class Forecast {
             int n = Math.max(1, (int) ((b - a) / Q)); int[][] x = new int[n][SIZES.length]; int s = 0, o = 0;
             for (int i = 0; i < n; i++) {
                 long t = a + i * Q, mid = t + Q / 2;
+                if (!out.isEmpty() && out.contains(Spend.dayStart(mid))) { Arrays.fill(x[i], -1); continue; }
                 x[i][0] = hour(t) / 2;
                 x[i][1] = Usual.weekend(t) ? 1 : 0;
                 while (s < stays.size() && stays.get(s).end <= mid) s++;
@@ -332,7 +347,9 @@ final class Forecast {
             ArrayList<long[]> E = new ArrayList<long[]>(), W = new ArrayList<long[]>();
             for (Trace.Bit b : Trace.read(c, Trace.EVENT, now - 90 * D, now + D)) E.add(new long[]{b.at, b.end, EventSheet.isPhysicalLoc(b.more) && Moments.placeLike(b.more) ? 1 : 0});
             for (Trace.Bit b : Trace.read(c, Trace.WALK, now - 90 * D, now)) W.add(new long[]{b.at, b.end});
-            Model m = new Model(O, Ahead.chain(S), E, W, now).learn(); ArrayList<Long> left = new ArrayList<Long>();
+            Model m = new Model(O, Ahead.chain(S), E, W, now); m.out = Yester.out(c).keySet();
+            for (HomeData.Item e : HomeData.eventsOn(c, Spend.dayStart(now))) m.off |= e.allDay && Lives.off(e.title);
+            m.learn(); ArrayList<Long> left = new ArrayList<Long>();
             for (Ahead.Stay s : m.stays) if (!s.place.equals("out")) left.add(s.end);
             synchronized (hazards) { hazards.clear(); for (String k : rows.keySet()) if (rows.get(k).size() >= 4) hazards.put(k, Ahead.hazard(rows.get(k), left, rows.get(k).get(0))); }
             model = m;
@@ -364,6 +381,11 @@ final class Forecast {
             Ahead.Plays a = Ahead.play(done, at, since, now, night, must, new Random(now / Q));
             all = a;
             stayed = done.size();
+            if (choice == null && loaded != Spend.dayStart(now)) {                                                       // the answer to yesterday evening's question
+                loaded = Spend.dayStart(now);
+                String s = Prefs.str(c, "fcChoice", ""); int i = s.indexOf('|');
+                if (i > 0 && Long.parseLong(s.substring(0, i)) > now) { choiceAt = Long.parseLong(s.substring(0, i)); choice = s.substring(i + 1); }
+            }
             Ahead.Plays b = choice != null && choiceAt > now ? a.keep(choice, choiceAt) : a;
             leave = b == a ? Ahead.until(done, at, since, now, must) : b.steps();
             ArrayList<Long> opened = new ArrayList<Long>();
@@ -373,6 +395,11 @@ final class Forecast {
             if (differs == null) differs = Differs.pace(opened, now);
             chances = m.next(now, at, p.soon(), n.chain(O.size(), now), leave);
             here = at; phase = p; plays = b; readAt = now;
+            Yester.keep(c, plays(), at);
+            if (now - askedAt > Q && OneAsk.on(c)) {
+                askedAt = now;
+                OneAsk.read(c, plays(), plays() == null || OneAsk.part(Usual.minute(now)) != 2 || !OneAsk.free(c, now) ? null : Ahead.play(done, at, since, now, Spend.dayStart(night + 26 * 3600000L), must, new Random(now / Q)));
+            }
             new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() { NextWord.read(); } });
         } catch (RuntimeException e) { Incidents.fail(c, "forecast now", e); }
     }
@@ -388,7 +415,7 @@ final class Forecast {
         Bg.run(new Runnable() { public void run() { try { if (build) build(a); refresh(a); } finally { busy = false; } } });
     }
 
-    private static volatile Ahead.Plays all; private static volatile int stayed; private static volatile String choice, differs; private static volatile long choiceAt;
+    private static volatile Ahead.Plays all; private static volatile int stayed; private static volatile String choice, differs; private static volatile long choiceAt, loaded, askedAt;
     private static boolean fresh() { return System.currentTimeMillis() - readAt < 20 * M; }
 
     /** the plays of today once enough stays are known to draw from (a week, a dozen stays), else null */
@@ -404,10 +431,15 @@ final class Forecast {
         plays = place == null ? p : p.keep(place, at);
         leave = plays.steps();
     }
-    static String chosen() { return choice != null && choiceAt > System.currentTimeMillis() ? choice : null; }
+    static String chosen() { long now = System.currentTimeMillis(); return choice != null && choiceAt > now && choiceAt < Spend.dayStart(now) + D ? choice : null; }
+
+    /** what is left out or counted changed: learnt again at the next tick */
+    static void again(Context c) { builtAt = 0; readAt = 0; tick(c, false); }
+    /** the life you are in when it isn't the ordinary one, or null */
+    static String life() { Model m = model; if (m == null || m.life == null || m.days < 8) return null; int b = Lives.best(m.life); return b == Lives.ORDINARY || m.life[b] < 0.6 ? null : Lives.NAMES[b]; }
 
     /** what is different today, or null */
-    static String differs(Context c) { return Ghosts.on(c) && fresh() ? differs : null; }
+    static String differs(Context c) { return !Ghosts.on(c) || !fresh() ? null : differs != null ? differs : life(); }
 
     /** the app that comes next, when the mix has proved itself and this one is clearly ahead; else null */
     static String sure() {
@@ -450,6 +482,9 @@ final class Forecast {
         synchronized (hazards) { hazards.clear(); }
         model = null; chances = null; phase = null; plays = null; all = null; leave = null; choice = null; differs = null; builtAt = 0;
         Visit.forget();
+        Yester.forget(c);
+        Pause.forget(c);
+        Prefs.of(c).edit().remove("dnLog").apply();
     }
 
     // ---------------------------------------------------------------- Ask
@@ -458,22 +493,39 @@ final class Forecast {
     static int asked(String line) {
         String l = line.trim().toLowerCase(Locale.ROOT).replaceAll("[?.!]+$", "");
         if (l.matches("how (?:does|will) my day (?:go|go on|look from here)|(?:play|simulate) my day|what do you expect(?: today)?|(?:my |the )?day ahead")) return 1;
+        if (Pause.asked(line)) return 5;
+        if (Reckon.parse(line) != null) return 4;
+        if (l.matches("(?:what|which) (?:sort of )?(?:life|week) is (?:it|this)")) return 6;
         if (l.matches("where (?:will|am) i (?:be )?(?:at|around|by) \\d{1,2}(?:[:.]\\d\\d)?")) return 2;
         return l.matches("how good are your guesses|are your guesses any good|(?:the )?referee|what (?:phase|part) of (?:the|my) day is (?:it|this)") ? 3 : 0;
     }
 
     static void run(final Context c, final String line, Extra.Out o) {
         final int k = asked(line);
+        if (k == 5) { o.text(Pause.say(c)); return; }
         Trace.later(c, o, new Trace.Work() { public String run() {
             if (!Adapt.on(c)) return "\"Views follow the situation\" is off in the settings, so nothing is learnt.";
             if (model == null) { build(c); builtAt = System.currentTimeMillis(); }
             refresh(c);
             if (model == null || plays == null) return "Too little is known yet: this needs a few days of apps opened and places visited.";
+            if (k == 4) { Model m = model; return Reckon.answer(c, Reckon.parse(line), plays, m.stays, here); }
+            if (k == 6) return lives();
             return k == 3 ? referee() : k == 2 ? where(line) : ahead();
         } });
     }
 
     private static String clock(long t) { return new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date(t)); }
+
+    private static String lives() {
+        Model m = model; StringBuilder b = new StringBuilder(); double[] p = m.life;
+        if (p == null || m.days < 8) return "Too little is known yet: this needs about a week.";
+        int best = Lives.best(p);
+        b.append("This looks like ").append(Lives.NAMES[best]).append(" (").append(Math.round(p[best] * 100)).append(" %)");
+        for (int i = 0; i < 4; i++) if (i != best && p[i] >= 0.05) b.append(", ").append(Lives.NAMES[i]).append(' ').append(Math.round(p[i] * 100)).append(" %");
+        double n = 0;
+        for (double w : Lives.weights(m.lives(m.days, true))) n += w;
+        return b.append(". The guesses go by the days like it, as many as ").append(Math.round(n)).append(" of ").append(m.days).append(m.out.isEmpty() ? "." : "; " + m.out.size() + " left out by you.").toString();
+    }
 
     private static String ahead() {
         Ahead.Plays p = plays; StringBuilder b = new StringBuilder(Ahead.say(p, here, Locale.UK));

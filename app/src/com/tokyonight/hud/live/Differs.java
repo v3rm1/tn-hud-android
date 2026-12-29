@@ -14,7 +14,7 @@ final class Differs {
         if (here.equals("out") || here.equals("home") && Usual.minute(now) >= 1200) return null;
         for (Ahead.Stay s : past) {
             int d = Math.abs(Usual.minute(s.at) - Usual.minute(since)); d = Math.min(d, 1440 - d);
-            if (!s.place.equals(here) || Usual.weekend(s.at) != Usual.weekend(since) || d > 150) continue;
+            if (s.weight < 0.3 || !s.place.equals(here) || Usual.weekend(s.at) != Usual.weekend(since) || d > 150) continue;
             n++;
             if (s.end - s.at <= now - since) over++;
         }

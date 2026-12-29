@@ -37,6 +37,7 @@ final class Tasks {
         ArrayList<String[]> G = all(c);
         if (index < 0 || index >= G.size()) return;
         G.get(index)[0] = "1".equals(G.get(index)[0]) ? "0" : "1";
+        Doing.ticked(c, G.get(index)[2], "1".equals(G.get(index)[0]));
         save(c, G);
     }
 
