@@ -204,6 +204,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         }
         super.onResume();
         resumed = true; Carry.home = true; Carry.sync();
+        Forecast.tick(this, true);
         Unfold.back(this);                                         // a page that grew out of a row folds back into it
         Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
         applyLook();

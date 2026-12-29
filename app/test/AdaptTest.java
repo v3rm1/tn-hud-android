@@ -19,10 +19,11 @@ public class AdaptTest {
         n.focus = true; is("focus first", of(n), "FOCUS: you are focusing");
         Adapt.Now o = new Adapt.Now(); o.out = true; is("out", of(o), "WORLD: you are out");
         o.picks = new float[]{6, 1, 0, 0}; is("out, but you want NOW", of(o), "NOW: you usually pick now when you are out, around this time");
+        n = new Adapt.Now(); n.place = "work"; n.leaving = true; is("about to leave", of(n), "WORLD: you usually leave within half an hour from now");
         is("three are too few", Adapt.learnt(new float[]{0, 3, 0, 0}), -1);
         is("no clear one", Adapt.learnt(new float[]{4, 4, 0, 0}), -1);
         is("asked", Adapt.asked("Why this view?") && Adapt.asked("forget what the launcher learnt") && !Adapt.asked("why is my battery draining"), true);
-        is("routed", Extra.route("why this view") + " " + Extra.route("trust this wifi") + " " + Extra.route("why is my phone hot"), "ADAPT TRUST WHY");
+        is("routed", Extra.route("why this view") + " " + Extra.route("trust this wifi") + " " + Extra.route("why is my phone hot") + " " + Extra.route("how does my day go"), "ADAPT TRUST WHY FORECAST");
         System.out.println(fails == 0 ? "AdaptTest ok" : "AdaptTest: " + fails + " failures");
         if (fails > 0) System.exit(1);
     }

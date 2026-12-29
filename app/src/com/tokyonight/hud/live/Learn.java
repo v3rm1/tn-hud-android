@@ -34,6 +34,8 @@ final class Learn {
     /** the apps for now, ranked by evidence: context usage 1.0, what follows the last app 0.6, the weekly rhythm 0.4,
      *  charging 0.3 (each a share of its context, so they are comparable) */
     static ArrayList<String> predict(Context c, ArrayList<String> keys, int max) {
+        ArrayList<String> proved = Forecast.best(keys, max);        // the mix of models, once it beat counting on your own days
+        if (proved != null) return proved;
         SharedPreferences p = sp(c);
         Morph.load(p);
         final String[] cx = Morph.ctx(c, HudBus.data);

@@ -14,7 +14,7 @@ final class Extra {
 
     interface Out { void text(String s); void plate(String label, Runnable act); }
 
-    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG, JOINED, TOLL, ALIKE, PULLED, HOLDS, HINDSIGHT, MOMENT, ROUTINE, CMD, TRUST, ADAPT }
+    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG, JOINED, TOLL, ALIKE, PULLED, HOLDS, HINDSIGHT, MOMENT, ROUTINE, CMD, TRUST, ADAPT, FORECAST }
 
     /** the module a line is for, or null when it is none of these requests; the order matters: the first match wins */
     static Route route(String line) {
@@ -24,6 +24,7 @@ final class Extra {
         if (Cmd.parse(line) != null) return Route.CMD;
         if (Trust.parse(line) != null) return Route.TRUST;
         if (Adapt.asked(line)) return Route.ADAPT;
+        if (Forecast.asked(line) != 0) return Route.FORECAST;
         if (Said.asked(line) != null) return Route.ROW;
         if (LastUntil.parse(line) != -1) return Route.LAST;
         if (Routine.asked(line) != null) return Route.ROUTINE;
@@ -77,6 +78,7 @@ final class Extra {
                 case MOMENT: o.text(Around.open(c, Around.last(c))); return;
                 case TRUST: Trust.run(c, q, o); return;
                 case ADAPT: Adapt.run(c, q, o); return;
+                case FORECAST: Forecast.run(c, q, o); return;
                 case CMD: Cmd.run(c, q, o); return;
                 case ROUTINE: Routine.run(c, q, o); return;
                 case WHY: o.text(Why.answer(c, low(q))); return;
@@ -112,6 +114,7 @@ final class Extra {
             Proof.tick(c);
             Depart.last = Depart.read(c, HudBus.data);
             SendLater.tick(c);
+            Forecast.tick(c, false);
             Adapt.tick(c);
             Lengths.tick(c);
             Odds.tick(c);

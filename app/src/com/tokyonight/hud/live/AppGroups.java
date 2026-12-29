@@ -64,13 +64,16 @@ final class AppGroups {
         if (pk.startsWith("com.tokyonight.")) {
             return TNHUD;
         }
-        if (a.work) return WORK;
+        return a.work ? WORK : pkg(c, pk, a.info == null ? null : a.info.getApplicationInfo());
+    }
+
+    static int pkg(Context c, String pk, ApplicationInfo known) {
         String lp = pk.toLowerCase(java.util.Locale.ROOT);
         for (int g = 0; g < KNOWN.length; g++)
             for (String k : KNOWN[g]) if (k.indexOf('.') > 0 ? lp.startsWith(k.toLowerCase(java.util.Locale.ROOT)) : lp.contains(k)) return g;
         if (pk.startsWith("com.samsung.") || pk.startsWith("com.sec.") || pk.startsWith("com.sem.") || pk.startsWith("com.osp.")) return SAMSUNG;
         try {
-            ApplicationInfo ai = a.info != null ? a.info.getApplicationInfo() : c.getPackageManager().getApplicationInfo(pk, 0);
+            ApplicationInfo ai = known != null ? known : c.getPackageManager().getApplicationInfo(pk, 0);
             int cat = ai.category;
             switch (cat) {                                               // CATEGORY_GAME 0, AUDIO 1, VIDEO 2, IMAGE 3, SOCIAL 4, NEWS 5, MAPS 6, PRODUCTIVITY 7
                 case 0: return GAMES;

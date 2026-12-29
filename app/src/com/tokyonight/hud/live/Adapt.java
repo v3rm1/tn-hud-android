@@ -15,6 +15,10 @@ import java.util.Locale;
  *   the words   under the home that you have not set yourself: the messages' and the mail's place go to what you open most in this
  *               context, once a dozen launches in it are known; the feeds never get one. One you choose stays
  *
+ *   a trial   now and then one row you don't open here stands third for two hours, and comes back only if you use it (tried)
+ *
+ * Forecast adds what it learnt: rows wanted before you leave, WORLD when you usually leave within half an hour, and the likely apps.
+ *
  * Nothing moves under the finger: a view you pick holds for half an hour and is learnt from, a touch holds everything for a minute, and
  * the words change only while the home is not in front. Places are Places' and Trust's, the context is Morph's. Pref homeAuto. Ask "why
  * this view", or "forget what the launcher learnt". decide is pure (AdaptTest).
@@ -23,7 +27,7 @@ final class Adapt {
     private Adapt() { }
     static final int SOON = 75, PICKS = 4; private static final float SHARE = 0.6f;
 
-    static final class Now { boolean focus, trouble, out; String busy, plan, place; int planMin = -1; float[] picks = new float[4]; }
+    static final class Now { boolean focus, trouble, out, leaving; String busy, plan, place; int planMin = -1; float[] picks = new float[4]; }
     static final class Pick { int view; String why; Pick(int view, String why) { this.view = view; this.why = why; } }
 
     // ---------------------------------------------------------------- pure
@@ -36,6 +40,7 @@ final class Adapt {
         int best = learnt(n.picks);
         if (best >= 0) return new Pick(best, "you usually pick " + HomeViews.NAMES[best].toLowerCase(Locale.ROOT) + (n.place != null ? " at " + n.place : n.out ? " when you are out," : "") + " around this time");
         if (n.out) return new Pick(HomeViews.WORLD, "you are out");
+        if (n.leaving) return new Pick(HomeViews.WORLD, "you usually leave within half an hour from now");
         return new Pick(HomeViews.NOW, "nothing else asks for the screen");
     }
 
@@ -62,6 +67,7 @@ final class Adapt {
         n.trouble = Condition.of(c, d).level <= 2;
         n.place = Places.nowAt != null ? Places.nowAt : fresh ? Places.at(c, f) : null;
         n.out = fresh && n.place == null;
+        n.leaving = Forecast.leaving();
         HomeData.Item e = next(c, now);
         if (e != null) { n.plan = e.title; n.planMin = (int) ((e.at - now + 59999L) / 60000L); }
         Morph.load(Prefs.of(c));
@@ -94,6 +100,7 @@ final class Adapt {
     /** a row opened: counted for the place and time it was opened in */
     static void opened(Context c, String row) {
         android.content.SharedPreferences p = Prefs.of(c);
+        Forecast.row(c, row);
         Morph.load(p);
         String[] x = Morph.ctx(c, HudBus.data);
         synchronized (Morph.class) { for (int i = 1; i < 3; i++) Morph.bump("T" + x[i], row, Morph.today()); }
@@ -150,9 +157,10 @@ final class Adapt {
         android.content.SharedPreferences p = Prefs.of(c);
         if (line.trim().toLowerCase(Locale.ROOT).startsWith("forget")) {
             Morph.load(p);
-            synchronized (Morph.class) { for (java.util.Iterator<String> i = Morph.use.keySet().iterator(); i.hasNext(); ) { String k = i.next(); if (k.startsWith("V") || k.startsWith("T")) i.remove(); } Morph.totals.clear(); }
+            synchronized (Morph.class) { for (java.util.Iterator<String> i = Morph.use.keySet().iterator(); i.hasNext(); ) { String k = i.next(); if (k.startsWith("V") || k.startsWith("T") || k.startsWith("X")) i.remove(); } Morph.totals.clear(); }
             Morph.save(p);
-            o.text("Forgotten: the views and rows you pick, by place and time. The apps you open are still known to the app list.");
+            Forecast.forget(c);
+            o.text("Forgotten: the views and rows you pick, by place and time, and what the forecast knew. The apps you open are still known to the app list.");
             return;
         }
         final Now n = read(c, HudBus.data); Pick k = decide(n); int shown = HomeViews.of(c); MetroStart ms = MetroStart.self;
@@ -164,6 +172,36 @@ final class Adapt {
         if (n.plan != null) b.append("\nNext with a place: ").append(n.plan).append(" in ").append(Depart.span(n.planMin)).append('.');
         float all = 0; for (float v : n.picks) all += v;
         b.append("\nPicked by hand here around this time: ").append(Math.round(all)).append(all < PICKS ? ", four are needed to learn from." : ".");
+        String ph = Forecast.phase();
+        if (ph != null) b.append('\n').append(ph);
         o.text(b.toString());
     }
+
+    // ---------------------------------------------------------------- one row tried
+
+    private static long triedAt = -1; private static String tried;
+
+    /** a row to try near the top for two hours: one you don't open here, drawn by how it did when it was tried before (Thompson). Null: none is worth it */
+    static synchronized String tried(Context c, String[] ctx, ArrayList<String> rows) {
+        long now = System.currentTimeMillis() / (2 * 3600000L);
+        if (!on(c)) return null;
+        if (now == triedAt) return tried;
+        android.content.SharedPreferences p = Prefs.of(c);
+        Morph.load(p);
+        java.util.Random r = new java.util.Random(now * 7919); String at = ctx[2]; double best = 0.45;
+        triedAt = now;
+        tried = null;
+        for (String k : rows) {
+            if (row(c, ctx, k) >= 0.2f) continue;                               // stands on its own feet
+            float yes = Morph.count("T" + at, k), shown = Morph.count("X" + at, k); double v = Chance.beta(1 + yes, 4 + Math.max(0, shown - yes), r);
+            if (v > best) { best = v; tried = k; }
+        }
+        if (tried == null) return null;
+        synchronized (Morph.class) { Morph.bump("X" + at, tried, Morph.today()); }
+        Morph.save(p);
+        return tried;
+    }
+
+    /** one chosen as the row to try, or null: for "why it is here" */
+    static synchronized boolean trying(String row) { return row.equals(tried); }
 }

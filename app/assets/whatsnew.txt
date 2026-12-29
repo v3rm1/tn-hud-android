@@ -2054,3 +2054,9 @@ New: more than one Wi-Fi and address for home and work, and Wi-Fis that are only
 New: departures in Poland and nearly everywhere in Europe, from open timetables (Transitous). An event with a place is the destination by itself.
 New: the launcher follows you. The view, the order of the rows and two words under the home change with what you do, where you are and what is planned. "Why this view" tells you the reason.
 Changed: the ring on the home and the lock is a little smaller, so another row fits.
+
+687
+New: the launcher guesses what comes next in five ways and tests them on your own days. Only when they clearly beat plain counting do they choose the likely apps. Ask "how good are your guesses".
+New: the rest of the day, played ahead 400 times from your own days. Ask "how does my day go" or "where will I be at 18:00".
+New: when you usually leave within half an hour, the home turns to World, and rows you open before leaving come up in time.
+Changed: rows move only when it is worth it, and one that repeats what a row above says gives way. Now and then a row you don't use stands third for two hours, as a trial.

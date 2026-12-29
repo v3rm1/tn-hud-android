@@ -364,7 +364,8 @@ final class HomeViews {
     static final java.util.HashMap<Integer, Float> ruleC = new java.util.HashMap<Integer, Float>(); static long ruleAt;
 
     /** the rows in order of what matters now (pref hmRank): alerts first, then by the moment's rule now plus how often
-     *  you open that row (learnt, hmTap_<key>), keeping their order where they tie (to a tenth) so rows don't hop */
+     *  you open that row (learnt, hmTap_<key>), here (Adapt) and before you leave (Forecast). What a row above says already
+     *  counts half, and one passes others only where that is worth the move, so rows don't hop (Chance) */
     static ArrayList<HomeData.Row> rank(final Context c, MetroStart ms, HudRenderer.Data d, ArrayList<HomeData.Row> R) {
         final android.content.SharedPreferences sp = Prefs.of(c);
         if (!sp.getBoolean("hmRank", true) || R.size() < 2) return R;
@@ -381,19 +382,30 @@ final class HomeViews {
                 }
             }
         }
-        final java.util.HashMap<String, Float> score = new java.util.HashMap<String, Float>(); String[] ctx = Morph.ctx(c, d);
-        for (HomeData.Row x : R) {
-            Float r; synchronized (ruleC) { r = x.score >= 0 ? Float.valueOf(x.score) : ruleC.get(kindOf(x.key)); }   // a moment carries its own score
+        int n = R.size(), view = of(c); String[] ctx = Morph.ctx(c, d); double[] score = new double[n]; int[] was = new int[n];
+        ArrayList<ArrayList<String>> facts = new ArrayList<ArrayList<String>>(); ArrayList<String> before, quiet = new ArrayList<String>();
+        synchronized (stood) { before = stood.get(view); }
+        for (int i = 0; i < n; i++) {
+            HomeData.Row x = R.get(i); Float r;
+            synchronized (ruleC) { r = x.score >= 0 ? Float.valueOf(x.score) : ruleC.get(kindOf(x.key)); }   // a moment carries its own score
             float use = Math.min(1f, sp.getFloat("hmTap_" + x.key, 0) / 10f);
-            score.put(x.key, Math.round(((x.stage ? 10f : 0f) + (x.alert ? 2f : 0f) + (r == null ? 0.2f : r) + 0.3f * use + 0.4f * Adapt.row(c, ctx, x.key)) * 10) / 10f);
+            score[i] = (x.stage ? 10f : 0f) + (x.alert ? 2f : 0f) + (r == null ? 0.2f : r) + 0.3f * use + 0.4f * Adapt.row(c, ctx, x.key) + 0.5f * Forecast.soon(x.key);
+            was[i] = before == null ? -1 : before.indexOf(x.key);
+            facts.add(Chance.facts(x.value + " " + x.right));
+            if (!x.stage && !x.alert && !x.value.isEmpty()) quiet.add(x.key);
         }
-        ArrayList<HomeData.Row> L = new ArrayList<HomeData.Row>(R);
-        // stable
-        java.util.Collections.sort(L, new java.util.Comparator<HomeData.Row>() {
-            public int compare(HomeData.Row a, HomeData.Row b) { return Float.compare(score.get(b.key), score.get(a.key)); }
-        });
+        double[] told = Chance.spread(score, facts, 0.5);                       // a row that says what one above says gives way; an alert never does
+        for (int i = 0; i < n; i++) if (R.get(i).stage || R.get(i).alert) told[i] = score[i];
+        ArrayList<HomeData.Row> L = new ArrayList<HomeData.Row>(); ArrayList<String> order = new ArrayList<String>();
+        for (int i : Chance.order(told, was, 0.01)) { L.add(R.get(i)); order.add(R.get(i).key); }
+        synchronized (stood) { stood.put(view, order); }
+        String t = Adapt.tried(c, ctx, quiet);
+        for (int i = 3; i < n; i++) if (L.get(i).key.equals(t)) { L.add(2, L.remove(i)); break; }
         return L;
     }
+
+    /** the order each view's rows last had: a row moves only when that is worth it */
+    private static final java.util.HashMap<Integer, ArrayList<String>> stood = new java.util.HashMap<Integer, ArrayList<String>>();
 
     /** why a row is where it is, in a few words: pinned, an alert, the moment's rule now, how often you open it */
     static String why(Context c, MetroStart ms, HudRenderer.Data d, HomeData.Row x) {
@@ -407,6 +419,8 @@ final class HomeViews {
         float use = sp.getFloat("hmTap_" + x.key, 0);
         if (use >= 1) w.add("opened about " + Math.round(use) + " times lately");
         if (Adapt.row(c, Morph.ctx(c, d), x.key) >= 0.4f) w.add("you open it here around this time");
+        if (Forecast.soon(x.key) >= 0.3f) w.add("you open it before you leave");
+        if (Adapt.trying(x.key)) w.add("on trial for two hours");
         if (w.isEmpty()) w.add(sp.getBoolean("hmRank", true) ? "a standing row, nothing pushes it up" : "a standing row");
         StringBuilder b = new StringBuilder();
         for (String s : w) { if (b.length() > 0) b.append(", "); b.append(s); }
