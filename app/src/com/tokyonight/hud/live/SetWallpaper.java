@@ -493,12 +493,20 @@ public class SetWallpaper extends Activity implements App.FullBleed {
         return g;
     }
 
+    /** a drawable with a tint over it, for a finger that is down: it draws the row's own one, which Android can't copy (Glass.Cut has no constant state) */
+    private static final class Pressed extends Drawable {
+        private final Drawable under; private final int tint;
+        Pressed(Drawable under, int tint) { this.under = under; this.tint = tint; }
+        @Override public void draw(android.graphics.Canvas c) { android.graphics.Rect was = new android.graphics.Rect(under.getBounds()); under.setBounds(getBounds()); under.draw(c); under.setBounds(was); int n = c.save(); c.clipRect(getBounds()); c.drawColor(tint); c.restoreToCount(n); }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     Drawable ripple(Drawable content, float radiusDp, int stateColor) {
         // Metro press: a flat tint while the finger is down, no ripple
         android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
-        Drawable.ConstantState cs = content.getConstantState();          // the pressed layer gets its own copy: one drawable in two
-        Drawable under = cs != null ? cs.newDrawable().mutate() : content;   // states warned on every row and shared its bounds
-        sl.addState(new int[]{android.R.attr.state_pressed}, new android.graphics.drawable.LayerDrawable(new Drawable[]{under, new ColorDrawable(withAlpha(stateColor, 0.18f))}));
+        sl.addState(new int[]{android.R.attr.state_pressed}, new Pressed(content, withAlpha(stateColor, 0.18f)));
         sl.addState(new int[0], content);
         return sl;
     }
