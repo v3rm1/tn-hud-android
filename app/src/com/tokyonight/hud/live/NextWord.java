@@ -32,7 +32,7 @@ final class NextWord extends View {
         MetroStart ms = MetroStart.self;
         if (ms == null || ms.nextWord == null || !ms.l.back) return;
         ms.l.back = false;
-        String pkg = Forecast.sure(); HudLauncher.App a = pkg == null || AppCap.isDefaultDoomscroll(pkg) ? null : ms.byPkg(pkg);
+        String pkg = Forecast.sure(Math.max(0.3, Ghosts.least(ms.l))); HudLauncher.App a = pkg == null || AppCap.isDefaultDoomscroll(pkg) ? null : ms.byPkg(pkg);
         for (int i = 0; i < 3 && a != null; i++) if (a.key.equals(ms.tray(i))) a = null;
         ms.nextWord.x = Metro.touchX;
         ms.nextWord.show(a);

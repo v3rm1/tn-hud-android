@@ -203,7 +203,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             Care.prewarm(this);
         }
         super.onResume();
-        resumed = true; Carry.home = true; Carry.sync(); Pause.moved();
+        resumed = true; Carry.home = true; Carry.sync(); Pause.moved(); HomeSeen.since = android.os.SystemClock.uptimeMillis();
         back = launchedAt > 0 && System.currentTimeMillis() - launchedAt < 30 * 60000L;
         launchedAt = 0;
         Forecast.tick(this, true);

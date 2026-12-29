@@ -18,7 +18,7 @@ final class HomeSeen {
     static final HashMap<Integer, HashSet<String>> itemsC = new HashMap<Integer, HashSet<String>>();
 
     static String key(HomeData.Item it) {
-        return it.kind == HomeData.GUESS ? "guess|" + it.title : it.kind == HomeData.LIVE ? "live|" + it.note0 : it.kind == HomeData.SCRIPT ? "script|" + it.script : it.kind + "|" + it.title + "|" + (it.at / 60000);
+        return it.as != null ? it.as : it.kind == HomeData.GUESS ? "guess|" + it.title : it.kind == HomeData.LIVE ? "live|" + it.note0 : it.kind == HomeData.SCRIPT ? "script|" + it.script : it.kind + "|" + it.title + "|" + (it.at / 60000);
     }
 
     static synchronized HashMap<String, String> rows(Context c, int view) {
@@ -41,6 +41,8 @@ final class HomeSeen {
 
     static String flat(String s) { return s == null ? "" : s.replace('\t', ' ').replace('\n', ' '); }
 
+    static long since;                                             // when the home came to the front (HudLauncher)
+
     /** the home is left: what it shows now is what you have seen */
     static synchronized void mark(Context c) {
         MetroStart ms = MetroStart.self;
@@ -55,6 +57,8 @@ final class HomeSeen {
             StringBuilder b = new StringBuilder(); HashSet<String> m = new HashSet<String>();
             for (HomeData.Item it : t.items) { String k = flat(key(it)); b.append(k).append('\n'); m.add(k); }
             Prefs.of(c).edit().putString("hmSeenI_" + view, b.toString()).apply();
+            if (since > 0 && android.os.SystemClock.uptimeMillis() - since >= Stale.LOOK && view == HomeViews.NOW) Stale.looked(c, t.items, ms.term == null || ms.term.all == null ? new ArrayList<HomeData.Row>() : ms.term.all);
+            since = 0;
             itemsC.put(view, m);
         }
     }

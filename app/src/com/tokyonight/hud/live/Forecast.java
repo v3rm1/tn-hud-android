@@ -345,7 +345,9 @@ final class Forecast {
             Trace.sort(S);
             java.util.Collections.sort(O, new java.util.Comparator<Open>() { public int compare(Open a, Open b) { return Long.compare(a.at, b.at); } });
             ArrayList<long[]> E = new ArrayList<long[]>(), W = new ArrayList<long[]>();
-            for (Trace.Bit b : Trace.read(c, Trace.EVENT, now - 90 * D, now + D)) E.add(new long[]{b.at, b.end, EventSheet.isPhysicalLoc(b.more) && Moments.placeLike(b.more) ? 1 : 0});
+            ArrayList<Trace.Bit> EV = Trace.read(c, Trace.EVENT, now - 90 * D, now + D);
+            After.learn(EV, O, now);
+            for (Trace.Bit b : EV) E.add(new long[]{b.at, b.end, EventSheet.isPhysicalLoc(b.more) && Moments.placeLike(b.more) ? 1 : 0});
             for (Trace.Bit b : Trace.read(c, Trace.WALK, now - 90 * D, now)) W.add(new long[]{b.at, b.end});
             Model m = new Model(O, Ahead.chain(S), E, W, now); m.out = Yester.out(c).keySet();
             for (HomeData.Item e : HomeData.eventsOn(c, Spend.dayStart(now))) m.off |= e.allDay && Lives.off(e.title);
@@ -442,11 +444,12 @@ final class Forecast {
     static String differs(Context c) { return !Ghosts.on(c) || !fresh() ? null : differs != null ? differs : life(); }
 
     /** the app that comes next, when the mix has proved itself and this one is clearly ahead; else null */
-    static String sure() {
+    static String sure() { return sure(0.3); }
+    static String sure(double least) {
         Model m = model; HashMap<String, Double> p = chances; String b = null; double first = 0, second = 0;
         if (m == null || p == null || !m.good() || !fresh()) return null;
         for (String k : p.keySet()) { double v = p.get(k); if (v > first) { second = first; first = v; b = k; } else second = Math.max(second, v); }
-        return first >= 0.3 && first >= 1.5 * second ? b : null;
+        return first >= least && first >= 1.5 * second ? b : null;
     }
 
     /** the phase that is on, by name (Adapt's corrections are kept by it), or null; and its place on the map, -1 */

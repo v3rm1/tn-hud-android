@@ -76,7 +76,7 @@ final class LockClean {
         if (any) y += 12; else y -= 8;
         y = plays(m, c, T, x, wd, y, un);
         // the terminal (MetroLock.rows peeks, masks and pings), what needs you first
-        m.only = terminal(MetroLock.rowsC, Math.max(1, (int) ((limit - y) / ROW)));
+        m.only = lead(terminal(MetroLock.rowsC, Math.max(1, (int) ((limit - y) / ROW))), MetroLock.leadKey);
         float bottom = m.rows(c, d, x, wd, y, Math.max(30, limit - y));
         for (int i = 0; i < MetroLock.homeR.length; i++) { T.r.add(MetroLock.homeR[i]); T.op.add(MetroLock.homeOpen[i]); T.kind.add(MetroLock.homeKind[i]); T.key.add(MetroLock.homeKeys[i]); }
         m.setHome(T.r, T.op, T.kind, T.key); m.schedule(60000 - now % 60000);
@@ -121,6 +121,9 @@ final class LockClean {
 
     /** the event that is on, or the next one (pure) */
     static HomeData.Item next(ArrayList<HomeData.Item> L, long now) { for (HomeData.Item e : L) if (e.kind == HomeData.EVENT && !e.allDay && Math.max(e.end, e.at) > now) return e; return null; }
+
+    /** the row that most likely answers why the phone was picked up goes to the top (pure) */
+    static ArrayList<HomeData.Row> lead(ArrayList<HomeData.Row> L, String key) { for (int i = 1; i < L.size(); i++) if (L.get(i).key.equals(key)) { L.add(0, L.remove(i)); break; } return L; }
 
     /** as many of the view's figures as fit, those that need you first; not the track (it has its own line) nor what the lock says elsewhere (pure) */
     static ArrayList<HomeData.Row> terminal(ArrayList<HomeData.Row> all, int most) {

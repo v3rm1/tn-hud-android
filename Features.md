@@ -112,6 +112,12 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **The next step.** Back home from an app, the likely next one stands above the keys at the foot, on the side you last touched; unsure, there is nothing. It goes after ten seconds.
 - **Not like this.** Hold one of the rows that need you and push it down: it stays down at this place and in this phase of the day, for a while. Also in the menu of every figure. Alerts can't be pushed away.
 - **Phases of the day.** What your days are made of, along a line, joined by strokes as thick as you usually pass that way; tap one for how long it lasts and what follows. *Way in:* search `phases`.
+- **The last hour, large.** When something begins or you have to leave within the hour, the ring turns from the whole day into that hour: the moment on top, the minutes left at each quarter, the mark at now running towards it. *Way in:* by itself; touch the ring for the whole day, the hour comes back after a minute. *Switch:* Settings › Home › Home › The last hour, large.
+- **Rows that ripen.** An event more than three hours away is a line like the others; then its place shows, an hour and a half ahead the way there and what can be done, and in the last twenty minutes it is the largest thing on the thread. *Way in:* by itself; a tap opens any row in full.
+- **What follows an event.** For twenty minutes its row turns into what usually comes next: the app you mostly open after events of that name (three times or more), the way home, a note, the next task. The one you usually choose leads. *Way in:* tap the row; swipe it left to be rid of it. *Switch:* Settings › Home › Home › What follows an event.
+- **Seen rows shrink.** Three looks at a row without doing anything about it, and it is only its name until something about it changes. What is due, alerts and events never shrink. *Switch:* Settings › Home › Home › Seen rows shrink.
+- **Your order.** The words under an open row stand in the order you choose them in, and a swipe to the right on a row does what you usually do with such a row; its name shows before you let go. Pull further for the usual swipe. *Way in:* by itself after three or four times; "forget what the launcher learnt" clears it.
+- **How sure a guess must be.** Draw a guess to the right, or hold it and slide either way: less likely ones go or come as the finger moves. The likeliest always stays, to slide back by. It also holds for the next app above the keys.
 - **One question a day.** In the morning about today, from six in the evening about tomorrow: "Work or home tomorrow?". Asked only when the answer settles much of what is open; the guesses then go by it. *Way in:* by itself; tap the row for the two answers, swipe it left for "not today". Three passed over in a row: a week of silence. *Switch:* Settings › Home › Home › One question a day.
 - **Yesterday, guessed and real.** A past day shows the morning's guesses beside the time it really was; what went differently is orange. *Way in:* swipe the line above the rows to the right. The first row says whether the day counts for the guesses: swipe it left to leave the day out, or tap it for *ill*, *a holiday*, *not a usual day*.
 - **Different lives.** Working from home for a week, days off and trips are told from the ordinary life within two or three days, or at once by an all-day event such as "Urlaub". The guesses then go by the days like it, and a week away doesn't spoil the ordinary ones. *Say:* `which week is this`.
@@ -144,6 +150,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Apps by letter.** The letters stand along the thread; slide along them and let go on an app, or tap a letter and choose by name. Above them stand the apps you are likely to want now. *Way in:* tap *apps* under the home, or swipe up from the shortcuts.
 - **An app held.** Its newest messages, its own shortcuts, how long you used it today, what you usually open after it. *Way in:* hold a name among the apps.
 - **Search bar.** Only a line above the keyboard until you type. Finds apps, people, events, files, TN-HUD's pages and actions, Android's settings and the web; the best stands next to the bar and Enter opens it. *Way in:* *apps*, then *search*; or put it on a gesture.
+- **Search that starts ahead.** Before you type, up to three things you usually look for at this place and time stand over the bar. *Way in:* by itself, once you looked for a thing three times.
 - **What can be done with a find.** Call or message a person, reply to an app's newest message, use its shortcuts, start the way to an event, share a file. *Way in:* it stands under the best find; hold another one for its own.
 - **An app's menu.** Open floating, split screen, pause before opening, limit today, app rules, inspect, rename, hide, uninstall. *Way in:* hold an app in the search results.
 - **Hidden apps.** *Way in:* type `hidden`; hold one to show it again.
@@ -178,6 +185,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 
 - **Panel.** Notifications on the thread, the first one open, the others a line each; brightness, switches and a few words within reach of the thumb. *Way in:* tap the left half of the status bar, drag right on the home, or the *HUD panel* tile. Size and tap area: Settings › Apps & panel › Panel everywhere.
 - **Switches.** wifi, bt, dnd, torch, rotate, saver, location, data, dns, airplane, hotspot, nfc, red, switcher, capture, lock, qr. *Way in:* tap in the panel; without Shizuku some open Android's own page.
+- **Switches for the moment.** Up to two switches from under *more* that you usually touch at this place and time stand in the first row; the two they replace take their places, all others stay. *Way in:* by itself after three times.
 - **Sheets behind switches.** *Way in:* hold the switch.
   - *wifi*: network, band, speed, reconnect, share as a code
   - *bt*: devices with their charge, connect, headphone correction
@@ -226,6 +234,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 ## Lock screen
 
 - **The home on the lock.** The same thread, view and figures; who wrote stays hidden unless you allow names. *Way in:* wake the phone. *Setup:* Settings › Lock screen.
+- **The likely reason leads.** The lock puts first what you most likely picked the phone up for: who wrote, the departures at a stop, the first event in the morning. Learnt from the first app you open after unlocking; a plain rule stands in for the first twenty unlocks. *Switch:* Settings › Lock screen › Lead with the likely reason.
 - **Another view.** *Way in:* swipe sideways; it holds for two minutes.
 - **A row's details.** *Way in:* tap the row; a second tap opens it after the unlock.
 - **Unlock.** *Way in:* swipe up anywhere.
@@ -619,6 +628,9 @@ Every switch and choice in the settings with its default, group by group, in the
 | Home | Views follow the situation | on | The home and the lock choose the view from what you do, where you are and what is planned, rows you open here come up, the words under the home you have not chosen become the apps you use here, and the forecast learns from the apps you open and the places you are at (90 days, kept on the phone). |
 | Home | The guessed day | on | The thread goes on with what your days suggest, the ring glows where you usually leave, and a few words say when today is different. |
 | Home | The day fits the moment | on | Fewer, larger lines on foot, only what is left when winding down, one answer for a glance. |
+| Home | The last hour, large | on | Within an hour of an event or of leaving, the ring shows that hour instead of the day. |
+| Home | What follows an event | on | For twenty minutes after an event its row turns into what usually comes next. |
+| Home | Seen rows shrink | on | A row looked at three times without doing anything about it shrinks to its name until it changes. |
 | Home | One question a day | on | In the morning about today or in the evening about tomorrow, a row asks the one thing that would settle most of what is open. |
 | Home | A pause in a loop | on | After five short visits in a row to the same feeds, chats or games the next one takes a second longer and says what usually ended such rounds. |
 | Home | What matters leads | on | The home's figures put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row. |
@@ -652,6 +664,7 @@ Every switch and choice in the settings with its default, group by group, in the
 | Layout | Privacy mask on lock | off | Keeps the home-like lock dial, corner chips and side boxes while masking event titles and messages until unlocked. |
 | Layout | Compact lock notifications | on | Shows notification counts on the lock screen instead of full message previews. |
 | Layout | Touch the lock screen | on | Needs the TN-HUD pull-down service (Permissions): a transparent layer over the lock screen takes taps, swipes and holds on the dial, the rows and the music keys; the rest of the lock screen works as before. |
+| Layout | Lead with the likely reason | on | The lock puts first what you most likely picked the phone up for, learnt from the first app you open after unlocking. |
 | Layout | Situational lock | on | The lock screen becomes what the phone is doing: navigating (the next turn, full screen), driving (a car's Bluetooth: the track and the next event, no message text), listening on headphones (three huge bands for previous, play / pause and next, drag for volume), a meeting on now (its time left), late at home (a quiet clock and the one message that matters), and a dim, muted slate at night elsewhere. |
 | Layout | Failed unlocks | off | Counts failed PIN, pattern or password attempts (not fingerprint or face misses) and shows them on the lock screen, then once on start after you unlock. |
 

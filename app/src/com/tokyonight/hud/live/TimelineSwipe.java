@@ -43,6 +43,13 @@ final class TimelineSwipe {
         return null;
     }
 
+    /** what a swipe does here because you usually do: {word, Runnable}, or null for the usual. A deeper pull is the usual one again */
+    static Object[] own(MetroStart ms, HomeTimeline tl, HomeData.Item it) {
+        if (label(it, false) == null || it.own != null || it.note0 != null) return null;
+        Options.Opts o = Options.item(ms, tl, it); int i = Wont.swipe(o.word, Wont.counts(ms.l, "o" + it.kind, o.word));
+        return i < 0 ? null : new Object[]{o.word.get(i), o.does.get(i)};
+    }
+
     static boolean run(MetroStart ms, HomeView owner, HomeData.Item it, boolean deep) {
         if (it == null || HomeData.slim(it.kind) || it.kind == HomeData.FOUND || it.kind == HomeData.SCRIPT) return false;
         Context c = ms.l;

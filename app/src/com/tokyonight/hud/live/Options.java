@@ -145,7 +145,8 @@ final class Options {
         final long now = System.currentTimeMillis();
         if (e.own != null) return e.own;
         if (e.note0 != null) return owner.about == null && owner.dayOff == 0 ? with(note(ms, e.note0), owner, e) : note(ms, e.note0);
-        if (owner.about == null && about(e.kind)) return with(item0(ms, owner, e, o, c, now), owner, e); return item0(ms, owner, e, o, c, now);
+        Opts r = Wont.sort(c, "o" + e.kind, item0(ms, owner, e, o, c, now));
+        return owner.about == null && about(e.kind) ? with(r, owner, e) : r;
     }
     /** what the home can be about (Gather) */
     static boolean about(int kind) { return kind == HomeData.EVENT || kind == HomeData.TASK || kind == HomeData.PLAN || kind == HomeData.CALL || kind == HomeData.PARCEL || kind == HomeData.BILL; }
@@ -318,7 +319,7 @@ final class Options {
     private static Runnable snooze(final MetroStart ms, final HomeView owner, final HomeData.Item e) {
         return new Runnable() { public void run() { HomeMenu.snoozeMenu(ms, owner, "it:" + HomeSeen.key(e), e.sub, e.title); } };
     }
-    private static void focus(Context c, int min) {
+    static void focus(Context c, int min) {
         Metro.toast(c, FocusTimer.start(c, Math.max(5, min)) ? "Focus until " + Day.hm(FocusTimer.until(c)) : "Focus needs the Do Not Disturb permission");
     }
     private static Runnable alarm1(final Context c, final long t, final String s) { return new Runnable() { public void run() { alarm(c, t, s); } }; }

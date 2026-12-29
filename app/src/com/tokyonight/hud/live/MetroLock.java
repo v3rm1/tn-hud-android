@@ -323,6 +323,7 @@ final class MetroLock implements HudRenderer.LockPainter {
     static volatile java.util.ArrayList<HomeData.Item> itemsC = new java.util.ArrayList<HomeData.Item>();
     static volatile java.util.ArrayList<HomeData.Row> rowsC = new java.util.ArrayList<HomeData.Row>();
     static volatile int dataView = -1;
+    static volatile String leadKey;                                // the row that most likely answers why the phone was picked up (Reason)
     static volatile long dataAt, dataLinkAt;
     static volatile boolean building;
     static android.os.Handler worker;
@@ -342,7 +343,10 @@ final class MetroLock implements HudRenderer.LockPainter {
         }
         worker.post(new Runnable() { public void run() {
             try {
-                java.util.ArrayList<HomeData.Row> rr = HomeViews.rows(c, MetroStart.self, d0, v);
+                java.util.ArrayList<HomeData.Row> rr = HomeViews.rows(c, MetroStart.self, d0, v); String first = Reason.row(c); HomeData.Row lead = null;
+                if (first != null) for (int w = -1; w < HomeViews.NAMES.length && lead == null; w++) for (HomeData.Row r : w < 0 ? rr : w == v ? new java.util.ArrayList<HomeData.Row>() : HomeViews.rows(c, MetroStart.self, d0, w)) if (r.key.equals(first) && !r.value.isEmpty()) { lead = r; break; }
+                if (lead != null) { rr = new java.util.ArrayList<HomeData.Row>(rr); rr.remove(lead); rr.add(0, lead); }
+                leadKey = lead == null ? null : lead.key;
                 if (!Prefs.of(c).getBoolean("lkNames", false)) HomeData.hideNames(rr);   // who wrote and what: not for anyone holding the phone
                 rowsC = rr;
                 itemsC = HomeViews.items(c, MetroStart.self, d0, v);

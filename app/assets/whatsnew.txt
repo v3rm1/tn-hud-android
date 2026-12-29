@@ -2077,3 +2077,11 @@ New: one question a day, such as "Work or home tomorrow?", only when the answer 
 New: swipe to a past day to see what was guessed beside what really was. Swipe its first row left to leave the day out, for example when you were ill.
 New: open tasks stand at the hour you usually do such things.
 New: weeks at home, days off and trips are told apart from ordinary weeks, so a week away doesn't spoil the guesses. Ask "which week is this".
+
+690
+New: within an hour of an event or of leaving, the ring shows that hour instead of the day. Touch it for the whole day.
+New: an event grows as it nears: a line, then its place, then the way and what can be done. Afterwards its row turns into what usually follows.
+New: a row you have looked at three times shrinks to its name until something changes.
+New: the panel's switches, the words under a row, a swipe to the right and the search bar put first what you usually choose here.
+New: the lock leads with what you most likely picked the phone up for.
+New: draw a guess to the right, or hold it and slide, to set how sure guesses must be.

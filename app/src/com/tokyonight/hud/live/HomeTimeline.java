@@ -38,6 +38,8 @@ final class HomeTimeline extends HomeView {
     int scrubbedDay;
     // motion: what appeared since the last read pulses for a moment (not on a change of view or day)
     boolean onNow;                                                // the thumb went down on the NOW line: a sideways swipe steps the day
+    Object[] swipeOwn;                                            // what a swipe does because you usually do it (TimelineSwipe.own)
+    boolean sliding; private int slideFrom;                       // a guess slid sideways: how sure one must be to be shown
     int swipeIdx = -1; float swipeX;                              // card being swiped right for a quick action (only when x0 >= 32 dp)
     final TimelinePlain plain;                                    // the day as plain rows (HomeClean)
     final TimelinePush push;                                      // a card dragged to another time, and what it pushes
@@ -176,7 +178,7 @@ final class HomeTimeline extends HomeView {
         ArrayList<HomeData.Item> L = about != null ? new ArrayList<HomeData.Item>(about.rows) : dayOff == 0 ? HomeMenu.arrangeItems(ms.l, HomeViews.items(ms.l, ms, d, view)) : HomeData.dayOff(ms.l, dayOff);
         if (dayOff < 0 && about == null) L = Yester.items(ms.l, this, HomeData.dayAt(dayOff), L);
         if (dayOff == 0 && about == null) {
-            if (view == HomeViews.NOW) L = Ghosts.among(ms, this, L);
+            if (view == HomeViews.NOW) L = After.among(ms, this, Ghosts.among(ms, this, L));
             if (view == HomeViews.NOW || view == HomeViews.WORLD) L = Density.shape(ms.l, L);
         }
         sd = ms.sd * (shaped() ? Density.scale() : 1);
@@ -291,6 +293,15 @@ final class HomeTimeline extends HomeView {
         return super.dispatchTouchEvent(e);
     }
 
+    /** how sure a guess must be, by the way the finger went: the whole width is nine tenths */
+    private void slide(float dx) {
+        int v = Math.max(0, Math.min(90, Math.round((slideFrom + dx / Math.max(1, getWidth()) * 110) / 5) * 5));
+        if (v == Ghosts.trial) return;
+        Ghosts.trial = v;
+        performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        refresh(true);
+    }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (zoomLvl > 0) {                                                          // zoomed out: a tap on a day
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = e.getY(); }
@@ -317,6 +328,16 @@ final class HomeTimeline extends HomeView {
             case MotionEvent.ACTION_MOVE: {
                 float dx = e.getX() - x0, dy = e.getY() - y0, slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 if (Math.hypot(dx, dy) > slop) { removeCallbacks(hold); removeCallbacks(holdNow); }
+                if (sliding) { slide(dx); return true; }
+                if (!onNow && dayOff == 0 && Math.abs(dx) > 1.5f * slop && Math.abs(dx) > 1.8f * Math.abs(dy) && (push.from >= 0 || dx > 0 && !held && x0 >= 32 * dp)) {        // held or drawn to the right on a guess
+                    int g = push.from >= 0 ? push.from : hit(y0);
+                    if (g >= 0 && g < items.size() && items.get(g).kind == HomeData.GUESS) {
+                        push.from = -1; swipeIdx = -1; sliding = true; slideFrom = Prefs.of(getContext()).getInt("gsSure", 0);
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                        slide(dx);
+                        return true;
+                    }
+                }
                 if (push.from >= 0 && !push.asking && !push.dragging && Math.abs(dx) > 1.5f * slop && Math.abs(dx) > Math.abs(dy) && push.from < items.size()) {   // held, then sideways: out of the thread, into another app
                     HomeData.Item it = items.get(push.from);
                     if (Takeout.start(this, Takeout.of(it), it.note0 != null ? HomeThread.colourOf(getContext(), it) : DayThread.ink(DayThread.hour(it.at)))) {
@@ -330,7 +351,7 @@ final class HomeTimeline extends HomeView {
                 if (!onNow && !held && swipeIdx < 0 && x0 >= 32 * dp && x0 <= getWidth() - 32 * dp && dx > slop && dx > 1.8f * Math.abs(dy)) {
                     int hi = hit(y0);
                     if (hi >= 0 && hi < items.size() && TimelineSwipe.label(items.get(hi), false) != null) {
-                        swipeIdx = hi; swipeX = dx;
+                        swipeIdx = hi; swipeX = dx; swipeOwn = TimelineSwipe.own(ms, this, items.get(hi));
                         if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                         invalidate();
                     }
@@ -341,6 +362,7 @@ final class HomeTimeline extends HomeView {
                 return true;
             }
             case MotionEvent.ACTION_CANCEL: removeCallbacks(hold);
+            if (sliding) { sliding = false; Ghosts.trial = -1; refresh(true); }
             removeCallbacks(holdNow);
             onNow = false;
             swipeIdx = -1;
@@ -351,6 +373,7 @@ final class HomeTimeline extends HomeView {
             return true;
             case MotionEvent.ACTION_UP: {
                 removeCallbacks(hold); removeCallbacks(holdNow);
+                if (sliding) { sliding = false; Prefs.of(getContext()).edit().putInt("gsSure", Ghosts.trial).apply(); Ghosts.trial = -1; ms.homeBusy = false; refresh(true); return true; }
                 if (push.from >= 0 && !push.asking) {
                     int c = push.from; swipeIdx = -1; swipeX = 0;
                     if (push.dragging) push.drop();
@@ -367,7 +390,8 @@ final class HomeTimeline extends HomeView {
                     swipeIdx = -1; swipeX = 0; invalidate();
                     if (sx >= 60 * dp && si < items.size()) {
                         performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK);
-                        TimelineSwipe.run(ms, this, items.get(si), sx >= 76 * dp);
+                        if (swipeOwn != null && sx < 110 * dp) ((Runnable) swipeOwn[1]).run();
+                        else TimelineSwipe.run(ms, this, items.get(si), swipeOwn == null && sx >= 76 * dp);
                     }
                     return true;
                 }

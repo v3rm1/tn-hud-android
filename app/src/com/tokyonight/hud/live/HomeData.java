@@ -52,6 +52,7 @@ final class HomeData {
         Runnable open, clear;
         String note0;                                             // a conversation's notification key
         String script;                                            // the name a script gave its row
+        String as;                                                // stands in for the row with this key (After)
         float sure = 1;                                           // how likely a guess is
         String when, side; Options.Opts own;                      // said by the thread and at the right in place of the time and how long until; its own options
     }

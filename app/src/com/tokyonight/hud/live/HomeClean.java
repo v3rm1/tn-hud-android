@@ -129,7 +129,8 @@ final class HomeClean {
             }
         }
         private int lines(HomeData.Row r) { return Math.min(r.key.equals("lasts") ? 5 : LINES, r.detail.size()); }
-        private float high(HomeData.Row r) { return row() + (r.key.equals(chosen) ? (lines(r) * 26 + (opts == null ? 0 : Options.rows(opts, every)) * Options.STEP + 8) * row() / 38 : 0); }
+        private boolean small(HomeData.Row r) { return !facts && !r.key.equals(chosen) && Stale.small(ms.l, r); }
+        private float high(HomeData.Row r) { return small(r) ? row() * 26 / 38 : row() + (r.key.equals(chosen) ? (lines(r) * 26 + (opts == null ? 0 : Options.rows(opts, every)) * Options.STEP + 8) * row() / 38 : 0); }
         private float topOf(int i) { float y = 6 * dp; for (int k = 0; k < i; k++) y += high(rows.get(k)); return y; }
         private void choose(HomeData.Row r) {
             chosen = r == null || r.key.equals(chosen) ? null : r.key;
@@ -170,9 +171,10 @@ final class HomeClean {
                     c.translate(-(1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp, 0);
                     if (i > pushed && pushed >= 0) c.translate(0, push);          // those below make room
                     else if (i == pushed) c.translate(0, push);
-                    tp.setTextSize(13 * sd); base = Metro.mid(tp, f[0] + row() / 2);
+                    tp.setTextSize(13 * sd); base = Metro.mid(tp, f[0] + (small(r) ? row() * 13 / 38 : row() / 2));
                     boolean acts = Said.is(r.key) && r.keys != null;
-                    String side = acts ? r.keys[0] : i == rows.size() - 1 && more > 0 ? more + " more" : r.right;
+                    boolean small = small(r);
+                    String side = small && !(i == rows.size() - 1 && more > 0) ? "" : acts ? r.keys[0] : i == rows.size() - 1 && more > 0 ? more + " more" : r.right;
                     tp.setTextSize((acts ? 14 : 10) * sd);
                     float rw = side.isEmpty() ? 0 : Math.min(w * 0.32f, tp.measureText(side)) + 10 * dp;
                     if (rw > 0) {
@@ -194,8 +196,8 @@ final class HomeClean {
                     String name = Metro.shrink(tp, r.label(), w * 0.36f);
                     c.drawText(name, 0, base, tp);
                     float X = Threaded.TIME * sd, kw = Math.max(X, tp.measureText(name) + 12 * dp);
-                    tp.setTextSize(15 * sd); tp.setColor(HomeTimeline.withA(colour(r), a)); String v = Metro.shrink(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
-                    Sure.rule(c, p, kw, kw + tp.measureText(v), base + 6 * dp, HomeTimeline.withA(colour(r), a), Sure.of(r), dp);
+                    tp.setTextSize(15 * sd); tp.setColor(HomeTimeline.withA(colour(r), a)); String v = small ? "" : Metro.shrink(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
+                    if (!small) Sure.rule(c, p, kw, kw + tp.measureText(v), base + 6 * dp, HomeTimeline.withA(colour(r), a), Sure.of(r), dp);
                     if (r.key.equals(chosen) && opts != null) {
                         float k = row() / 38, y = f[0] + row();
                         for (int q = 0; q < lines(r); q++, y += 26 * k) {

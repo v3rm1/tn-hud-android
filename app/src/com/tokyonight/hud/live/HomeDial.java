@@ -44,8 +44,24 @@ final class HomeDial extends HomeView {
     }
 
     // ---- the day ring's clock: the whole day (or the scrubbed day), or zoomed into the next six hours
-    long ringFrom() { return zoom ? zoomFrom : HomeData.dayAt(scrubDay); }
-    long ringSpan() { return zoom ? ZOOM : 86400000L; }
+    long ringFrom() { float q = near(); return zoom ? zoomFrom : q > 0 ? Ripe.ring(q, HomeData.dayAt(0), hourTo, System.currentTimeMillis())[0] : HomeData.dayAt(scrubDay); }
+    long ringSpan() { float q = near(); return zoom ? ZOOM : q > 0 ? Ripe.ring(q, HomeData.dayAt(0), hourTo, System.currentTimeMillis())[1] : 86400000L; }
+    // ---- the last hour (Ripe.hour): the ring turns into the hour before something begins or you have to leave, that moment on top; a touch on it brings the day back for a minute
+    private long hourTo, wholeUntil; private boolean hourLeave; private final Spring hour = new Spring(0, 60, 15);
+    private float near() { return zoom || scrubAt >= 0 || moving != null || hourTo == 0 ? 0 : Math.max(0, Math.min(1, hour.v)); }
+    private boolean wantHour(long now) { return hourTo > now && !zoom && day() && mode == 0 && scrubAt < 0 && moving == null && !Fork.on() && !plans.crowded() && plans.leaveAt < 0 && plans.beadEv == null && android.os.SystemClock.uptimeMillis() > wholeUntil; }
+    private void readHour(long now) {
+        long leave = 0; long[] starts = new long[events.size()];
+        if (Prefs.of(ms.l).getBoolean("dlHour", true)) {
+            for (int i = 0; i < starts.length; i++) if (!events.get(i).allDay) starts[i] = events.get(i).at;
+            Moments.Leave lv = Moments.leave(ms.l, HudBus.data, false);
+            if (lv != null) leave = lv.by;
+        }
+        long to = Ripe.hour(leave, starts, now);
+        if (to != 0 || hour.v < 0.01f) hourTo = to;
+        else if (hourTo > now) hourTo = now;                       // moved away: back to the day
+        hourLeave = to != 0 && to == leave;
+    }
     /** the angle of a time on the day ring (degrees clockwise from the top), or -1 when it isn't on it */
     float degAt(long t) { long d = t - ringFrom(); return d < 0 || d >= ringSpan() ? -1 : d * 360f / ringSpan(); }
     /** the time at an angle of the day ring */
@@ -144,7 +160,7 @@ final class HomeDial extends HomeView {
     /** the ring is the day's (in WORLD the sky's) */
     boolean day() { return shownView != HomeViews.WORLD; }
     /** the ring stands with noon on top; zoomed, the six hours begin there */
-    private float turn() { return zoom ? 0 : 180; }
+    private float turn() { return zoom ? 0 : 180 * (1 - near()); }
 
     /** a new alert: one thin ring outward from the centre, one tick, and the thread plucked where it begins */
     void ping(int col) {
@@ -173,6 +189,7 @@ final class HomeDial extends HomeView {
         sig = s; prof = pr; events = E; ms.words();
         if (Fork.on() || plans.lent()) plans.forkRows();
         if (view != shownView) { zoom = false; heroIdx = 0; }
+        readHour(System.currentTimeMillis());
         long now = System.currentTimeMillis(), left = d == null || d.charging ? -1 : HomeOne.emptyIn(ms.l, d);
         plugByC = left > 0 && now + left < Learn.bedtime(ms.l, HomeData.dayStart()) && NowPick.soon(d.battery, left) ? now + left - 30 * 60000L : -1;
         zoomFrom = now / 900000L * 900000L;
@@ -248,7 +265,7 @@ final class HomeDial extends HomeView {
 
     /** the light that runs from now to the day's end, and on down the thread */
     private void drawLight(Canvas c, long now) {
-        if (!(getParent() instanceof Threaded) || mode != 0 || scrubAt >= 0 || zoom || !Motion.on(ms.l)) return;
+        if (!(getParent() instanceof Threaded) || mode != 0 || scrubAt >= 0 || zoom || near() > 0 || !Motion.on(ms.l)) return;
         float alive = ((Threaded) getParent()).thread.alive(Motion.now()); if (alive <= 0) return;
         float g = DayThread.glow(Motion.now(), ((Threaded) getParent()).thread.near, true); if (g < 0) { postInvalidateDelayed(120); return; }
         ring.light(c, p, now, g, alive);
@@ -262,6 +279,9 @@ final class HomeDial extends HomeView {
         if (Motion.bootAt >= 0 && Motion.bootAt != bootSeen && Motion.booting()) { bootSeen = Motion.bootAt; MetroFx.cue(ms.l, MetroFx.WAKE); }
         float to = plans.leaveAt >= 0 || plans.beadEv != null || plans.crowded() ? APART : BIG; if (Motion.on(ms.l)) grown.to(to, Motion.now()); else grown.set(to);
         if (!grown.still(to)) postInvalidateOnAnimation();
+        float wide = wantHour(now) ? 1 : 0; if (Motion.on(ms.l)) hour.to(wide, Motion.now()); else hour.set(wide);
+        if (!hour.still(wide)) postInvalidateOnAnimation(); else if (wide == 0 && hourTo <= now) hourTo = 0;
+        if (wide == 0 && hourTo > now) postInvalidateDelayed(Math.max(200, wholeUntil - android.os.SystemClock.uptimeMillis() + 50));
         c.save(); c.scale(grown.v, grown.v, cx, cy);
         if (pingAt >= 0) {                                                         // a new alert: one ring outward
             float pq = Motion.clamp((Motion.now() - pingAt) / 700f);
@@ -287,8 +307,15 @@ final class HomeDial extends HomeView {
             tp.setColor(Metro.DIM);
             for (long h = (zoomFrom / 3600000L + 1) * 3600000L; h < zoomFrom + ZOOM; h += 3600000L) c.drawText(Day.hm(h).substring(0, 2), px(degAt(h), 58 * grown.v * dp), py(degAt(h), 58 * grown.v * dp) + 4 * dp, tp);
         }
+        if (near() > 0.6f) {                                                        // how many minutes are left, at each quarter
+            tp.setTypeface(MetroShade.regular);
+            tp.setTextAlign(Paint.Align.CENTER);
+            tp.setTextSize(12 * sd);
+            tp.setColor(HomeTimeline.withA(Metro.DIM, Math.round(255 * (near() - 0.6f) / 0.4f)));
+            for (int m = 15; m < 60; m += 15) { float a = degAt(hourTo - m * 60000L); if (a >= 0) c.drawText(String.valueOf(m), px(a, 58 * grown.v * dp), py(a, 58 * grown.v * dp) + 4 * dp, tp); }
+        }
         drawCentre(c, cx, cy, now);
-        Motion.pace(this, mode == 0 && !glowing && pingAt < 0 && grown.still(to) && !Motion.booting() ? Motion.RUN : 0);
+        Motion.pace(this, mode == 0 && !glowing && pingAt < 0 && grown.still(to) && hour.still(wide) && !Motion.booting() ? Motion.RUN : 0);
         postInvalidateDelayed(60000L - now % 60000L + 50);
     }
 
@@ -313,7 +340,7 @@ final class HomeDial extends HomeView {
         } else if (Fork.on() && day()) { int n = Fork.count(); label = "day B"; sub = n == 0 ? "drag an event" : n + (n == 1 ? " event moved" : " events moved"); }
         else if (told != null) sub = told;
         else if (shiftAt > 0) sub = shiftName + " " + Day.hm(shiftAt);
-        else { busy = false; sub = zoom ? "the next six hours" : says(now); }
+        else { busy = false; sub = zoom ? "the next six hours" : hourLeave && near() > 0.5f ? "leave in " + Depart.span((hourTo - now + 59999L) / 60000L) : says(now); }
         heard = (label.isEmpty() ? "" : label + ". ") + big + ". " + sub;                // what TalkBack reads for the centre
         float wide = 2 * 60 * grown.v * dp, k = Math.min(1, grown.v / BIG);
         tp.setTextAlign(Paint.Align.CENTER);
@@ -633,6 +660,13 @@ final class HomeDial extends HomeView {
                     DialGuide.until = 0;
                     longDone = true;
                     mode = 0;
+                    invalidate();
+                    return true;
+                }
+                if (near() > 0 && Math.hypot(x - cx(), y - cy()) >= 52 * dp && Math.hypot(x - cx(), y - cy()) < 84 * dp) {      // the hour is no map of the day: the first touch opens it
+                    wholeUntil = android.os.SystemClock.uptimeMillis() + 60000L;
+                    longDone = true; mode = 5; busy(true);
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                     invalidate();
                     return true;
                 }

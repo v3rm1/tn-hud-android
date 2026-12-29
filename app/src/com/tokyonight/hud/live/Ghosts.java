@@ -60,6 +60,17 @@ final class Ghosts {
 
     static boolean on(Context c) { return Prefs.of(c).getBoolean("hmGhosts", true) && Adapt.on(c); }
 
+    /** how sure one must be to be shown (pref gsSure, in per cent): slid by a finger on a guess (HomeTimeline) */
+    static int trial = -1;
+    static double least(Context c) { return (trial >= 0 ? trial : Prefs.of(c).getInt("gsSure", 0)) / 100.0; }
+    /** those sure enough; the surest always, so that there is one to slide back (pure) */
+    static ArrayList<Guess> sure(List<Guess> G, double least) {
+        ArrayList<Guess> R = new ArrayList<Guess>(); Guess top = null;
+        for (Guess g : G) if (top == null || g.share > top.share) top = g;
+        for (Guess g : G) if (g == top || g.share >= least) R.add(g);
+        return R;
+    }
+
     /** the day's items with the guesses among them, in order */
     static ArrayList<HomeData.Item> among(final MetroStart ms, final HomeTimeline tl, ArrayList<HomeData.Item> L) {
         final Ahead.Plays p = Forecast.plays(); final Context c = ms.l;
@@ -73,8 +84,8 @@ final class Ghosts {
             G.add(two[1]);
         }
         ArrayList<HomeData.Item> R = new ArrayList<HomeData.Item>(L);
-        for (final Guess g : G) {
-            if (g.at < now + 5 * M || taken(L, g) || Adapt.unliked(c, "guess " + g.what)) continue;
+        for (int i = G.size() - 1; i >= 0; i--) if (G.get(i).at < now + 5 * M || taken(L, G.get(i)) || Adapt.unliked(c, "guess " + G.get(i).what)) G.remove(i);
+        for (final Guess g : sure(G, least(c))) {
             final HomeData.Item e = new HomeData.Item();
             e.kind = HomeData.GUESS;
             e.at = (g.at + 5 * M / 2) / (5 * M) * (5 * M);

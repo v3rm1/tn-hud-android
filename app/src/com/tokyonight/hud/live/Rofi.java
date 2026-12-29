@@ -127,7 +127,7 @@ final class Rofi {
         in.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
                 if (ev != null && ev.getAction() != KeyEvent.ACTION_DOWN) return true;
-                if (!rows.isEmpty()) pick(rows.get(0));
+                if (!rows.isEmpty() && !raw().trim().isEmpty()) pick(rows.get(0));
                 return true;
             }
         });
@@ -145,6 +145,7 @@ final class Rofi {
         l.rofi = this;
         d.show();
         in.requestFocus();
+        ahead = Wont.ahead(l);
         refresh();
     }
 
@@ -156,13 +157,14 @@ final class Rofi {
 
     /** something that takes a moment has arrived */
     private final Runnable again = new Runnable() { public void run() { in.post(new Runnable() { public void run() { if (d.isShowing()) refresh(); } }); } };
+    private ArrayList<Object> ahead = new ArrayList<Object>();     // what you usually look for here, before anything is typed
     private Object held; private String heldFor = ""; private String waysOf = ""; private Options.Opts ways = new Options.Opts();      // the one held; what can be done with the one that shows it
 
     void refresh() {
         rows.clear();
         String raw = raw().trim(); if (!raw.equals(heldFor)) { held = null; heldFor = raw; }
         if (termOut != null && !raw.equals(termFor)) termOut = null;
-        if (raw.isEmpty()) { render(); return; }
+        if (raw.isEmpty()) { if (l.splitFrom == null && termOut == null) rows.addAll(ahead); render(); return; }
         if (raw.startsWith("$")) { term(raw.substring(1).trim()); render(); return; }
         if (raw.startsWith("=")) { calc(raw.substring(1), true); render(); return; }
         if (Calc.looksLike(raw)) calc(raw, false);
@@ -366,6 +368,7 @@ final class Rofi {
     }
 
     void pick(Object o) {
+        Wont.searched(l, o);
         if (o instanceof Row) { pickRow((Row) o); return; }
         if (o instanceof HudLauncher.App) { l.typed = HudLauncher.norm(raw().trim()); d.dismiss(); l.launch((HudLauncher.App) o); }
     }

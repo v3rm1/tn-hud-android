@@ -226,7 +226,25 @@ final class MetroShade {
     }
 
     /** the panel is about to show: folded, the first notification open */
-    void opened() { quick.open(false); openItem = null; }
+    void opened() { quick.open(false); openItem = null; lead = null; }
+    private ArrayList<String> lead;                               // switches from under "more" that stand in the first row here and now, read once as the panel opens
+
+    /** the switches you usually touch here take the last places of the first row; the ones that stood there go to theirs, all others stay */
+    private void leads() {
+        if (lead == null) {
+            lead = new ArrayList<String>(); ArrayList<String> all = new ArrayList<String>();
+            for (int i = 0; i < quick.getChildCount(); i++) all.add(name(i));
+            double[] n = Wont.counts(c, "switch", all); int[] at = Wont.order(n);
+            for (int i = 0; i < at.length && lead.size() < 2; i++) if (at[i] >= quick.cols && n[at[i]] >= Wont.SEEN) lead.add(all.get(at[i]));
+        }
+        for (int k = 0; k < lead.size(); k++) for (int i = quick.cols; i < quick.getChildCount(); i++) if (name(i).equals(lead.get(k))) {
+            int to = quick.cols - 1 - k; View a = quick.getChildAt(i), b = quick.getChildAt(to);
+            quick.removeView(a); quick.removeView(b);
+            quick.addView(a, to); quick.addView(b, i);
+            break;
+        }
+    }
+    private String name(int i) { String s = String.valueOf(quick.getChildAt(i).getContentDescription()); int k = s.indexOf(','); return k < 0 ? s : s.substring(0, k); }
 
     /** the first column, as in the home's rows */
     static final int KEY = 72;
@@ -366,7 +384,7 @@ final class MetroShade {
     void square(String label, boolean on, final View.OnClickListener l) { square(label, on, on ? Metro.ACCENT : DIM, l); }
 
     /** One switch: a short mark over its name, as in the dock; bright while on. */
-    void square(String label, boolean on, int col, final View.OnClickListener l) {
+    void square(final String label, boolean on, int col, final View.OnClickListener l) {
         String state = st != null ? st : on ? "on" : "off";
         st = null;
         LinearLayout q = new LinearLayout(c);
@@ -385,6 +403,7 @@ final class MetroShade {
         q.setOnClickListener(new View.OnClickListener() { public void onClick(final View v) {
             v.setAlpha(0.45f);                                       // asked: the radio takes a moment, the mark shows it is working
             v.postDelayed(new Runnable() { public void run() { v.setAlpha(1f); } }, 3500);
+            Wont.note(c, "switch", label);
             l.onClick(v);
         } });
         quick.addView(q);
@@ -623,6 +642,7 @@ final class MetroShade {
         st = "runs"; square("capture", false, global(9));      // GLOBAL_ACTION_TAKE_SCREENSHOT (the panel closes first)
         st = "runs"; square("lock", false, global(8));            // GLOBAL_ACTION_LOCK_SCREEN
         st = "opens"; square("qr", false, new View.OnClickListener() { public void onClick(View v) { QrWallet.show(c); } });
+        leads();
         moreSays();
         firstItem = null;
         if (openItem != null && !openItem.isEmpty() && !java.util.Arrays.asList(Link.nKey).contains(openItem)) openItem = null;   // the open one is gone: the next opens
