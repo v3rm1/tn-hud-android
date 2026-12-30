@@ -208,7 +208,7 @@ final class Transit {
     }
 
     /** minutes to walk metres to the stop (75 m a minute, along the street a third as far again as the crow flies) */
-    static int walkMin(double metres) { return (int) Math.round(metres * 1.3 / 75.0); }
+    static int walkMin(double metres) { return Pace.walk(metres); }
 
     /** the ones you can still reach on foot: not those leaving before you arrive at the stop; all of them if none can be caught */
     static ArrayList<Dep> catchable(ArrayList<Dep> L, double metres) {

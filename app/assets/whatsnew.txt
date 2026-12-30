@@ -2155,3 +2155,12 @@ Fixed: the keyboard is smoother while you type. Each key did its suggestion work
 Fixed: typing in the search bar no longer holds the screen up. Apps show at once, people, events and shortcuts a moment later.
 Fixed: a figure on now is no longer drawn over the day's rows when there is little room.
 New: Diagnostics says what held a screen up, and for how long.
+
+703
+New: the keyboard learns where your fingers really land on each letter. Switch: Settings, Keyboard.
+New: autocorrect knows which keys lie next to each other, and what usually stands before a word.
+New: the search bar puts first what you usually mean by the same letters, people and pages too.
+New: when to leave goes by your own walking pace, the odds by how late you really set off.
+New: rows shrink at the pace you act on them; pop-ups are stopped by sender, place and time of day, no longer by app alone.
+New: a suggestion you take back comes less often here. Holds and swipes are sized to your own.
+Fixed: on "what it has learnt" the names of the things were missing.

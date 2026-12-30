@@ -37,6 +37,13 @@ public class KnownAct extends Activity {
         L.add(new Thing("colours of your day", Look.own != null ? 1 : 0.5f, Look.own != null ? "from your last six weeks" : "needs five days of this sort", "lkHues"));
         int bt = Smart.parse(Prefs.str(c, "btLog", "")).size() / 48; L.add(new Thing("how evenings use the battery", bt / 5f, of(bt, 5, "days noted"), null)); int nb = 0; for (String x : Prefs.str(c, "bdHist", "").split(";")) if (x.split(":").length >= 3 && !x.split(":")[1].startsWith("-")) nb++; L.add(new Thing("your nights", nb / 10f, nb >= 10 ? nb + " nights" : of(nb, 10, "nights"), null));
         String[] t = Taste.say(c, "taste").split("\n"); L.add(new Thing("your taste", Taste.on(c) ? Math.min(1, Taste.days(Prefs.str(c, "tsLog", "")).size() / 20f) : 0, t[t.length - 1], "lkTaste")); L.add(new Thing("loops", m == null ? 0 : (Integer) Rut.exit(m.opens)[0] / 3f, m == null ? "nothing known" : of((Integer) Rut.exit(m.opens)[0], 3, "loops seen"), "rutOn"));
+        int th = Thumb.touches(c); L.add(new Thing("where you hit the keys", th / 400f, th >= 400 ? "from " + th + " touches" : of(th, 400, "touches"), "kbThumb"));
+        int fd = Found.count(c); L.add(new Thing("what you mean by a few letters", fd / 40f, fd == 0 ? "nothing chosen in the search bar yet" : fd + " letters and what you chose for them", null));
+        int wk = Pace.walks(c); L.add(new Thing("how fast you walk", wk / (float) Pace.LEAST, wk >= Pace.LEAST ? Math.round(Pace.at(Pace.of(Prefs.str(c, "lnZ_walk", "")), 0.5)) + " metres a minute, nine walks in ten at least " + Math.round(Pace.at(Pace.of(Prefs.str(c, "lnZ_walk", "")), 0.1)) : of(wk, Pace.LEAST, "stretches walked"), null));
+        int sl = Slip.known(c); L.add(new Thing("how late you set off", sl / (float) Slip.ALL, sl >= Slip.ALL ? "from " + sl + " departures" : of(sl, Slip.ALL, "departures"), null));
+        int lk = Stale.paces(c).size(); L.add(new Thing("how long a row stays large", lk / 3f, lk == 0 ? "three looks for every row until you have opened some" : "learnt for " + lk + (lk == 1 ? " sort of row" : " sorts of row"), "hmSmall"));
+        int po = Pops.senders(c); L.add(new Thing("whose pop-ups you want where", po / 10f, po == 0 ? "no sender counted yet" : "from " + po + (po == 1 ? " sender" : " senders"), "lnNoteLearn"));
+        int hd = Hold.known(c); L.add(new Thing("the size of your gestures", hd / (float) Hold.TAPS, hd >= Hold.TAPS ? "a hold after " + Hold.wait(c) + " ms, a swipe from " + Math.round(Hold.reach(c)) + " dp" : of(hd, Hold.TAPS, "taps"), "hdOwn"));
         return L;
     }
 
@@ -75,8 +82,9 @@ public class KnownAct extends Activity {
             }
             java.util.Set<String> out = HomeMenu.set(Prefs.of(x), "kpOut"); for (final String id : out) { y += 26 * dp; text(c, Keep.name(id) + ", left out", m, y, 14, Metro.DIM, Paint.Align.LEFT, false); text(c, "bring back", w - m, y, 14, Metro.ACCENT, Paint.Align.RIGHT, false); tap(w - m - 110 * dp, y - 26 * dp, w - m, y + 14 * dp, new Runnable() { public void run() { Keep.leave(x, id, false); load(); } }); y += 14 * dp; }
             for (final Thing t : things) {
-                y += 30 * dp; final boolean own = t.key != null && t.key.startsWith("@"), on = t.key == null || (own ? !Keep.out(x, t.key.substring(1)) : Prefs.of(x).getBoolean(t.key, true));       // "@": a thing of Keep's, without a setting of its own text(c, t.name, m, y, 17, on ? Metro.TEXT : Metro.DIM, Paint.Align.LEFT, false);
-                if (t.key != null) { text(c, on ? "on" : "off", w - m, y, 14, on ? Metro.ACCENT : Metro.DIM, Paint.Align.RIGHT, false); tap(w - m - 80 * dp, y - 30 * dp, w, y + 18 * dp, new Runnable() { public void run() { if (own) Keep.leave(x, t.key.substring(1), on); else Prefs.of(x).edit().putBoolean(t.key, !on).apply(); Taste.changed(); performHapticFeedback(1); invalidate(); } }); }
+                y += 30 * dp; final boolean own = t.key != null && t.key.startsWith("@"), on = t.key == null || (own ? !Keep.out(x, t.key.substring(1)) : Prefs.of(x).getBoolean(t.key, true));       // "@": a thing of Keep's, without a setting of its own
+                text(c, t.name, m, y, 17, on ? Metro.TEXT : Metro.DIM, Paint.Align.LEFT, false);
+                if (t.key != null) { text(c, on ? "on" : "off", w - m, y, 14, on ? Metro.ACCENT : Metro.DIM, Paint.Align.RIGHT, false); tap(w - m - 80 * dp, y - 30 * dp, w, y + 18 * dp, new Runnable() { public void run() { if (own) Keep.leave(x, t.key.substring(1), on); else Prefs.of(x).edit().putBoolean(t.key, !on).apply(); Taste.changed(); Hold.changed(); performHapticFeedback(1); invalidate(); } }); }
                 float l = y + 11 * dp, r = w - m; q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, 0.8f * dp)); q.setColor(Metro.LINE); c.drawLine(m, l, r, l, q); if (on) { q.setStrokeWidth(1.8f * dp); q.setColor(t.far >= 1 ? HudFrame.TEAL : HomeData.ORANGE); c.drawLine(m, l, m + (r - m) * t.far, l, q); }
                 y = wrap(c, on ? t.says : "switched off", m, l + 18 * dp, w - 2 * m, 12, Metro.SUB, false) + 4 * dp;
             }

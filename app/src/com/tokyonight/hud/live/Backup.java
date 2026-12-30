@@ -20,7 +20,7 @@ final class Backup {
 
     static final String[] LEARNT = {"lnAB", "lnAcc", "lnBat", "lnBed", "lnWake", "lnSleepN", "lnOffAt", "lnDrain", "lnLeft", "lnTrip_", "lnNo_", "lnNx_", "lnTapX",
             "lnQ_", "mfUse", "mfLast", "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lfDwell_", "lfVisits_", "lfLast_", "lfRhythm_", "lfPlaces", "lfTrips",
-            "snCells_", "snCellPlaces", "snDead", "flWifi_", "flWifiPlaces", "flSaved", "flMiss_", "trElev", "trHcElev_", "stepLog", "plVisits", "plLeave_", "psSeen", "dnLog", "kpLog"};
+            "snCells_", "snCellPlaces", "snDead", "flWifi_", "flWifiPlaces", "flSaved", "flMiss_", "trElev", "trHcElev_", "stepLog", "plVisits", "plLeave_", "psSeen", "dnLog", "kpLog", "lnZ_"};
 
     /** the app's own data files (not caches): people, money, focus, notes log, plays, rooms, summits, explored places, Steam and BGG lists, key library, signal log */
     static final String[] DATA_FILES = {"people.tsv", "people_pulse.tsv", "money.txt", "focus.tsv", "notelog.tsv", "plays.tsv", "rooms.tsv", "summits.txt", "explored.txt", "steam.tsv", "bgg.tsv", "keylib.tsv", "signal.tsv"};

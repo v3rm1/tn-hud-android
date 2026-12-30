@@ -56,6 +56,7 @@ final class Habits {
         }
         if (!Double.isNaN(lastLat) && t - lastAt >= 60000L && t - lastAt < 20 * 60000L) {
             double v = Transit.metres(lastLat, lastLon, kLat, kLon) / ((t - lastAt) / 1000.0) * 3.6;
+            if (mode == M_WALK) Pace.step(v / 3.6 * (t - lastAt) / 1000.0, (t - lastAt) / 1000.0, acc, Situ.cadence());
             speed = (float) (0.5 * speed + 0.5 * v);
             lastLat = kLat; lastLon = kLon; lastAt = t;
             observe(speed);

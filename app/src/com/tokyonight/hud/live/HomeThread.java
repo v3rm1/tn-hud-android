@@ -222,7 +222,7 @@ final class HomeThread extends Threaded {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (bare() || x >= (ROOM - 4) * dp || e.getY() <= dial.getBottom()) return false;
-                x0 = x; y0 = y; mode = NONE; spent = ready = false; quarter = -1; busy(true); removeCallbacks(back); postDelayed(hold, ViewConfiguration.getLongPressTimeout()); return true;
+                x0 = x; y0 = y; mode = NONE; spent = ready = false; quarter = -1; busy(true); removeCallbacks(back); postDelayed(hold, Hold.wait(getContext())); return true;
             case MotionEvent.ACTION_MOVE: {
                 if (spent) return true;
                 if (mode == NONE) {

@@ -369,7 +369,7 @@ final class HomeRows extends HomeView {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 x0 = e.getX(); y0 = e.getY(); longFired = false;
-                postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
+                postDelayed(longPress, Hold.wait(getContext()));
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (held != null) {

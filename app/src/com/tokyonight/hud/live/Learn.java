@@ -22,7 +22,7 @@ import java.util.Map;
  *                  stop for apps you nearly always dismiss
  *   battery        the drain per hour of day (%/h, not charging), and when the battery would run out at that pace
  *   reach          which side your thumb taps on, so the best guess sits on that side, in the lower row
- *   search         what you open after typing a short query, so "w" ranks the app you meant first
+ *   search         what you mean by a few letters: Found
  *   unusual use    an app used today far beyond its daily average over the last two weeks
  */
 final class Learn {
@@ -119,8 +119,8 @@ final class Learn {
         return r;
     }
 
-    /** an app launched (from the app list, with the query typed, or "" ): the hit rate, and search memory */
-    static void launched(Context c, String key, String query) {
+    /** an app launched: the hit rate */
+    static void launched(Context c, String key) {
         SharedPreferences p = sp(c);
         if (System.currentTimeMillis() - shownAt < 5 * 60000L && shownSet.length > 0) {
             boolean hit = false; int rank = -1;
@@ -133,7 +133,6 @@ final class Learn {
         }
         nextScore(c, key);
         if (HudBus.data != null && HudBus.data.charging) { Morph.load(p); synchronized (Morph.class) { Morph.bump("Fchg", "a:" + key, Morph.today()); } Morph.save(p); }
-        if (query != null && !query.isEmpty() && query.length() <= 4) remember(c, query, key);
     }
 
     /** the share of launches the grid for now had right, or -1 before twenty launches */
@@ -190,7 +189,7 @@ final class Learn {
     // ================================================================ trips between home and work
     static int block(long ms) { Calendar k = Calendar.getInstance(); k.setTimeInMillis(ms); return k.get(Calendar.HOUR_OF_DAY) / 3; }
 
-    static void left(Context c, String place) { sp(c).edit().putString("lnLeftFrom", place).putLong("lnLeftAt", System.currentTimeMillis()).apply(); }
+    static void left(Context c, String place) { Slip.left(c); sp(c).edit().putString("lnLeftFrom", place).putLong("lnLeftAt", System.currentTimeMillis()).apply(); }
 
     /** arrived at a place: the trip from the last one, if it took under three hours, into its block's running mean */
     static void arrived(Context c, String place) {
@@ -294,7 +293,7 @@ final class Learn {
         if (pkg == null) return;
         float[] w = gone(why, pkg.equals(ShadeService.fgPkg) && !Carry.home);
         if (w == null || pkg.startsWith("com.tokyonight.hud")) return;
-        if (why == 1) noteOpen(c, pkg, postedAt); else noteAdd(c, pkg, w[0], w[1]);
+        Pops.went(c, pkg, postedAt, w[0], w[1]); if (why == 1) noteOpen(c, pkg, postedAt); else noteAdd(c, pkg, w[0], w[1]);
         if (w[0] == 0) Cmd.unopened(c, pkg, postedAt);
     }
 
@@ -325,6 +324,10 @@ final class Learn {
         long first = p.getLong("lnNf_" + pkg, 0);
         return a + b >= 8 && notePriority(c, pkg) < 0.15f && first > 0 && System.currentTimeMillis() - first > 7 * 86400000L;   // a week of it first
     }
+
+    static boolean saidLoud(Context c, String pkg) { return sp(c).getBoolean("lnNk_" + pkg, false); }
+    static float noteSeen(Context c, String pkg) { return sp(c).getFloat("lnNo_" + pkg, 0) + sp(c).getFloat("lnNx_" + pkg, 0); }
+    static boolean weekOld(Context c, String pkg) { long first = sp(c).getLong("lnNf_" + pkg, 0); return first > 0 && System.currentTimeMillis() - first > 7 * 86400000L; }
 
     /** muted: said quiet, or muted for a day from the app list's news; its badge stays out of the drawer */
     static boolean muted(Context c, String pkg) {
@@ -396,24 +399,6 @@ final class Learn {
     static int hand(Context c) {
         if (taps == 0) { tapX = sp(c).getFloat("lnTapX", 0.5f); taps = 1; }
         return tapX > 0.56f ? 1 : tapX < 0.44f ? -1 : 0;
-    }
-
-    // ================================================================ search memory
-    static void remember(Context c, String q, String key) {
-        SharedPreferences p = sp(c);
-        String k = "lnQ_" + q.toLowerCase(Locale.ROOT);
-        String cur = p.getString(k, "");
-        float n = 0;
-        StringBuilder b = new StringBuilder();
-        for (String e : cur.split(",")) {
-            int i = e.lastIndexOf('=');
-            if (i <= 0) continue;
-            float v = 0; try { v = Float.parseFloat(e.substring(i + 1)) * 0.9f; } catch (NumberFormatException ignored) { }
-            if (e.substring(0, i).equals(key)) n = v; else if (v > 0.2f) { if (b.length() > 0) b.append(','); b.append(e.substring(0, i)).append('=').append(v); }
-        }
-        if (b.length() > 0) b.append(',');
-        b.append(key).append('=').append(n + 1);
-        p.edit().putString(k, b.toString()).apply();
     }
 
     // ================================================================ unusual use

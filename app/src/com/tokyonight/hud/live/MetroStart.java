@@ -560,7 +560,7 @@ final class MetroStart {
             android.app.PendingIntent pi = i < Link.nIntent.length ? Link.nIntent[i] : null;
             if (pi != null || Shade.clear(i)) Shade.open(l, Shade.pkg(i), Shade.clear(i), pi);
             else startIntent(l.getPackageManager().getLaunchIntentForPackage(Link.nPkg[i]));
-            Learn.noteOpen(l, Shade.pkg(i), i < Link.nWhen.length ? Link.nWhen[i] : 0);
+            Learn.noteOpen(l, Shade.pkg(i), i < Link.nWhen.length ? Link.nWhen[i] : 0); if (i < Link.nWhen.length) Pops.went(l, Shade.pkg(i), Link.nWhen[i], 1, 0);
             if (i < Link.nClear.length && Link.nClear[i]) Link.send(l, "dismiss", Link.nKey[i], 0);
         } catch (Throwable ignored) { }
     }

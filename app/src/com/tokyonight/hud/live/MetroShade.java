@@ -1045,7 +1045,7 @@ final class MetroShade {
             try {
                 if (pi != null || Shade.clear(i)) Shade.open(c, Shade.pkg(i), Shade.clear(i), pi);
                 else c.startActivity(c.getPackageManager().getLaunchIntentForPackage(Link.nPkg[i]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                Learn.noteOpen(c, Link.nPkg[i], i < Link.nWhen.length ? Link.nWhen[i] : System.currentTimeMillis());
+                Learn.noteOpen(c, Link.nPkg[i], i < Link.nWhen.length ? Link.nWhen[i] : System.currentTimeMillis()); if (i < Link.nWhen.length) Pops.went(c, Link.nPkg[i], Link.nWhen[i], 1, 0);
                 Habits.learnWords(c, Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i), true);
                 if (i < Link.nClear.length && Link.nClear[i]) Link.send(c, "dismiss", Link.nKey[i], 0);
                 host.closeShade();
@@ -1193,7 +1193,7 @@ final class MetroShade {
                             String dWords = Moments.str(Link.nTitle, i) + " " + Moments.str(Link.nText, i);
                             v.animate().translationX(Math.signum(dx) * v.getWidth()).alpha(0).setDuration(140).start();
                             if (dKey != null) Link.send(c, "dismiss", dKey, 0);
-                            Learn.noteDismiss(c, dPkg);
+                            Learn.noteDismiss(c, dPkg); Pops.went(c, dPkg, dWhen, 0, 1);
                             Cmd.unopened(c, dPkg, dWhen);
                             Habits.learnWords(c, dWords, false);
                         } else {

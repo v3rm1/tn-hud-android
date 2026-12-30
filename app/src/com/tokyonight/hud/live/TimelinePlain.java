@@ -352,7 +352,7 @@ final class TimelinePlain {
 
     /** a tap on row i: it unfolds with what can be done, one under the other; again: the home is about it (Gather); one that can only be opened opens */
     void row(int i) {
-        HomeData.Item e = t.items.get(i); t.performHapticFeedback(1); MetroFx.sound(t.getContext(), MetroFx.TICK);
+        HomeData.Item e = t.items.get(i); t.performHapticFeedback(1); MetroFx.sound(t.getContext(), MetroFx.TICK); if (t.dayOff == 0 && t.about == null) Stale.acted(t.ms.l, e);
         if (e.kind == HomeData.GUESS && e.open != null) { e.open.run(); return; }                                                 // one of two evenings
         if ((i != open || !full) && (Options.item(t.ms, t, e).size() > 1 || e.open == null)) { unfold(e); return; }
         if (i == open && t.about == null && Options.about(e.kind) && e.kind != HomeData.TASK) { t.about(e); return; }

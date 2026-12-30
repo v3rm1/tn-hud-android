@@ -253,7 +253,7 @@ final class HomeClean {
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); longDone = false; postDelayed(hold, ViewConfiguration.getLongPressTimeout()); return true;
+                case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); longDone = false; postDelayed(hold, Hold.wait(getContext())); return true;
                 case MotionEvent.ACTION_MOVE: if (pushed >= 0) {
                     float was = push; push = Math.max(0, Math.min(56 * dp, e.getY() - y0));
                     if (was < ENOUGH * dp != push < ENOUGH * dp) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);

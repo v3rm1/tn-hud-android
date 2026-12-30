@@ -47,8 +47,10 @@ final class TimelineSwipe {
     static Object[] own(MetroStart ms, HomeTimeline tl, HomeData.Item it) {
         if (label(it, false) == null || it.own != null || it.note0 != null) return null;
         Options.Opts o = Options.item(ms, tl, it); int i = Wont.swipe(o.word, Wont.counts(ms.l, "o" + it.kind, o.word));
-        return i < 0 ? null : new Object[]{o.word.get(i), o.does.get(i)};
+        return i < 0 ? null : new Object[]{o.word.get(i), took("o" + it.kind + ":" + Wont.plain(o.word.get(i)), o.word.get(i), o.does.get(i))};
     }
+
+    private static Runnable took(final String id, final String word, final Runnable does) { return new Runnable() { public void run() { does.run(); Rue.took(id, "\u201c" + word + "\u201d"); } }; }
 
     static boolean run(MetroStart ms, HomeView owner, HomeData.Item it, boolean deep) {
         if (it == null || HomeData.slim(it.kind) || it.kind == HomeData.FOUND || it.kind == HomeData.SCRIPT) return false;

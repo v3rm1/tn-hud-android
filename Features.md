@@ -128,8 +128,10 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **The last hour, large.** When something begins or you have to leave within the hour, the ring turns from the whole day into that hour: the moment on top, the minutes left at each quarter, the mark at now running towards it. *Way in:* by itself; touch the ring for the whole day, the hour comes back after a minute. *Switch:* Settings › Home › Home › The last hour, large.
 - **Rows that ripen.** An event more than three hours away is a line like the others; then its place shows, an hour and a half ahead the way there and what can be done, and in the last twenty minutes it is the largest thing on the thread. *Way in:* by itself; a tap opens any row in full.
 - **What follows an event.** For twenty minutes its row turns into what usually comes next: the app you mostly open after events of that name (three times or more), the way home, a note, the next task. The one you usually choose leads. *Way in:* tap the row; swipe it left to be rid of it. *Switch:* Settings › Home › Home › What follows an event.
-- **Seen rows shrink.** Three looks at a row without doing anything about it, and it is only its name until something about it changes. What is due, alerts and events never shrink. *Switch:* Settings › Home › Home › Seen rows shrink.
+- **Seen rows shrink.** After a few looks at a row without doing anything about it, it is only its name until something about it changes. Three looks at first, then as many as you usually take before you act on that sort of row. What is due, alerts and events never shrink. *Switch:* Settings › Home › Home › Seen rows shrink.
 - **Your order.** The words under an open row stand in the order you choose them in, and a swipe to the right on a row does what you usually do with such a row; its name shows before you let go. Pull further for the usual swipe. *Way in:* by itself after three or four times; "forget what the launcher learnt" clears it.
+- **Taken back.** A suggestion you undo, or leave again within ten seconds, counts against itself at this place and time: "less often here". *Way in:* by itself, for the next app, a search that starts ahead, and your own swipes.
+- **Gestures sized to you.** A hold begins a little after your own longest taps (0.3 to 0.65 s), a swipe needs as much as your own swipes do (36 to 72 dp). *Way in:* by itself after 40 taps and 20 swipes. *Switch:* Settings › Home › Home › Gestures sized to you.
 - **How sure a guess must be.** Draw a guess to the right, or hold it and slide either way: less likely ones go or come as the finger moves. The likeliest always stays, to slide back by. It also holds for the next app above the keys.
 - **A figure under the rows.** Where there is room under the last row, one figure when it has something to say: what it is, its words, and under it how to read it. Tap it for what it is about, swipe it left to be rid of it here for a while. *Switch:* Settings › Home › Home › A figure under the rows. The first of these that applies:
   - *departures*, each as tall as your chance to catch it from here: "the 17:42 is safe, the 17:32 one in three"; when you are about to leave or stand near a stop
@@ -161,7 +163,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **How long things take.** Events that come again are timed: a call by when its app was last in front, an event at a place of its own by when you left. After three times the row says "usually 1 h 10", a thin stretch on the ring runs on past the planned end, and free time, the way to the next event and the odds count with it. A meeting in an office you stay in all day can't be timed. *Way in:* by itself; Settings › Home › Home.
 - **Knock-on.** When the way to an event runs late, each later event says whether it still holds. *Way in:* by itself.
 - **Two events at once.** The row says with which. Your own moves to the next time that fits; for someone else's there is a mail that asks for that time or says you can't come. Nothing moves or is sent before you tap. *Way in:* open the row.
-- **Odds.** How likely you are to be in time, from how your trips have varied. *Way in:* on the row; Settings › Home › Home › Odds.
+- **Odds.** How likely you are to be in time, from how your trips have varied and how late you really set off, apart for trains, work and the rest, once six of a kind are known. *Way in:* on the row; Settings › Home › Home › Odds.
 - **What if I leave then.** Connection, events, rain and charge for another departure. *Way in:* drag the mark at now on the ring, search `what if I leave`, or Ask `what if I leave at 8:40`.
 - **Work back.** Wake up, eat, get ready, plug in, leave: each with its time. *Way in:* pull an event inward on the ring, or Ask `work back from the dentist`.
 - **What now.** What fits into the free time, with its length and why. *Way in:* swipe up in the middle of the ring.
@@ -180,6 +182,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Apps by letter.** The letters stand along the thread; slide along them and let go on an app, or tap a letter and choose by name. Above them stand the apps you are likely to want now. *Way in:* tap *apps* under the home, or swipe up from the shortcuts.
 - **An app held.** Its newest messages, its own shortcuts, how long you used it today, what you usually open after it. *Way in:* hold a name among the apps.
 - **Search bar.** Only a line above the keyboard until you type. Finds apps, people, events, files, TN-HUD's pages and actions, Android's settings and the web; the best stands next to the bar and Enter opens it. *Way in:* *apps*, then *search*; or put it on a gesture.
+- **What you mean by a few letters.** Whatever you chose twice or more for the same letters, an app, a person, a page or a setting, stands first the next time. *Way in:* by itself.
 - **Search that starts ahead.** Before you type, up to three things you usually look for at this place and time stand over the bar. *Way in:* by itself, once you looked for a thing three times.
 - **What can be done with a find.** Call or message a person, reply to an app's newest message, use its shortcuts, start the way to an event, share a file. *Way in:* it stands under the best find; hold another one for its own.
 - **An app's menu.** Open floating, split screen, pause before opening, limit today, app rules, inspect, rename, hide, uninstall. *Way in:* hold an app in the search results.
@@ -252,7 +255,7 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Waiting for an answer.** A question you asked in a chat of two that has no answer after two days comes back once, with *ask again* and *drop it*. Any message from them, or another from you, closes it. *Way in:* by itself. It knows what you send from TN-HUD or write with its keyboard. *Switch:* Settings › Notifications › Cards & pop-ups.
 - **Messages begun.** One you began with TN-HUD's keyboard and didn't send stands on the thread after ten minutes, until the next day. *Way in:* tap it: WhatsApp opens with the text in it, for another app the text is copied. *Switch:* the same card.
 - **Send later.** At a time, or when you are home or at work. It goes out as an answer to their message; if that is gone, or they have written since, nothing is sent and a notification opens the chat with your text. *Way in:* *later* next to *send* in the panel, the inbox and the reply sheet; hold *send* in a pop-up; or Ask `send Mia at 8:00: happy birthday`, `text Tom when I'm at home: …`. It waits as a row with *send now* and *drop it*.
-- **It learns from you.** Apps you open first stand first; what you always swipe away stops popping up; likely noise folds at the bottom. *Switch:* Settings › Notifications › Cards & pop-ups.
+- **It learns from you.** Apps you open first stand first; what you always swipe away stops popping up, by sender, place and part of the day (every tenth comes all the same, so a wrong guess can show; a person only after eight of their own swiped away); likely noise folds at the bottom. *Switch:* Settings › Notifications › Cards & pop-ups.
 - **VIP.** Someone's messages stand at the top and come through. *Way in:* unified inbox.
 - **Held back while busy.** In a meeting, walking or driving, what isn't a message, a call or urgent waits and comes as one card. *Switch:* Settings › Notifications › Busy & quiet.
 - **Held until an hour.** One app's pop-ups, or one person's, wait each day until an hour you name and then come as one card. They stay in the panel and keep their sound; calls and alarms still come. *Say:* `hold teams until 12:00`, `holds`, `release teams`. Needs TN-HUD's own pop-ups.
@@ -377,7 +380,8 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Snippets.** `;date`, `;time`, `;now` and your own. *Way in:* Ask `snip addr Main Street 1`, then type `;addr`; `snips`, `unsnip addr`.
 - **Clipboard.** The last 30, pinned ones stay, codes go after 90 seconds. *Way in:* the clipboard in the strip, or Ask `clip`.
 - **Dictation.** On the phone only. *Way in:* the microphone in the strip.
-- **Autocorrect** is off by default; backspace right after takes a correction back.
+- **Autocorrect** is off by default; backspace right after takes a correction back. It goes by which keys lie next to each other, how common a word is and what stands before it.
+- **Keys that fit your thumbs.** The keyboard learns where you really hit each letter; near the edge of a key the letter that fits better counts, also by how the word may go on. Only an average per letter is kept; never in password fields. *Switch:* Settings › the keyboard's card › Keys that fit your thumbs.
 
 ## Days, plans and errands
 
@@ -413,7 +417,7 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 ## Places, paths and weather
 
 - **Home, work and named places.** Each with its ringer, view and lock. *Way in:* Settings › Places & outdoors › Places; otherwise learnt.
-- **Departures.** The nearest stop, the usual one before you leave, only lines that go your way once a destination is set. Norway (Entur), Germany (EFA), and through Transitous Poland and most of Europe, wherever there is open timetable data. An event with a place in the next three hours is the destination by itself; home or work only when they are within 100 km. *Way in:* by itself on the home and lock; Ask `next train`, `db mannheim`.
+- **Departures.** The nearest stop, the usual one before you leave, only lines that go your way once a destination is set. Norway (Entur), Germany (EFA), and through Transitous Poland and most of Europe, wherever there is open timetable data. An event with a place in the next three hours is the destination by itself; home or work only when they are within 100 km. *Way in:* by itself on the home and lock; Ask `next train`, `db mannheim`. The walk to the stop is worked out with your own pace once twenty stretches are known, and "leave in 6 min" with the pace nine of your walks in ten reach.
 - **More Wi-Fis and addresses.** Home and work can have several (a second home, the office's other network), and a Wi-Fi can be only trusted: then "open Wi-Fi without VPN" is no issue there. *Way in:* Settings › Places › More Wi-Fis and addresses. Also hold the Wi-Fi tile › *Trust this Wi-Fi*. *Say:* `trust this wifi`, `add this wifi to known wifis`, `this wifi is home`, `wifi CabinNet is home`, `add Main street 5, Krakow as home`, `trusted`, `forget trusted 1`.
 - **When to leave.** *Way in:* a line on the thread and a notification; Settings › Places & outdoors › Places.
 - **Paths.** Walks, runs and rides on a dark map, climbing, share as GPX. *Way in:* search `paths`; swipe sideways for earlier weeks. Recorded by themselves.
@@ -699,7 +703,8 @@ Every switch and choice in the settings with its default, group by group, in the
 | Home | The day fits the moment | on | Fewer, larger lines on foot, only what is left when winding down, one answer for a glance. |
 | Home | The last hour, large | on | Within an hour of an event or of leaving, the ring shows that hour instead of the day. |
 | Home | What follows an event | on | For twenty minutes after an event its row turns into what usually comes next. |
-| Home | Seen rows shrink | on | A row looked at three times without doing anything about it shrinks to its name until it changes. |
+| Home | Seen rows shrink | on | A row looked at a few times without doing anything about it shrinks to its name until it changes. |
+| Home | Gestures sized to you | on | How long a hold rests and how far a swipe goes follow your own taps and swipes. |
 | Home | Free time that is free | on | A line inside the ring marks the free time ahead you can really use. |
 | Home | A figure under the rows | on | One figure when it has something to say: departures, rain, charge, sleep, pace, the evening, what slips, today, the week. |
 | Home | One question a day | on | In the morning about today or in the evening about tomorrow, a row asks the one thing that would settle most of what is open. |
@@ -792,6 +797,7 @@ Every switch and choice in the settings with its default, group by group, in the
 | Panel everywhere | Thread over apps | on | A hair of the thread at the right edge of every app. Tap or pull it: what fits the screen (a time, an address, a code, an answer) and your last apps; slide along and let go to pick. |
 | Keyboard | Key height | Medium | Taller keys are easier to hit; the keyboard is capped at half the screen. |
 | Keyboard | Autocorrect | off | A finished word that no word list knows becomes the nearest word, when there is one a slip of a key away; backspace right after puts it back and the word is left alone from then on. English, German and Polish lists. Off by default. |
+| Keyboard | Keys that fit your thumbs | on | The keyboard learns where you really hit each letter; only an average per letter is kept. |
 | Keyboard | Smart punctuation | on | A second space types a full stop and a space; the space a suggestion leaves comes off before a comma, full stop or question mark; "dont" becomes "don't" and "i" becomes "I" (English); in German "koennen" becomes "können" when the plain spelling is no word. |
 | Keyboard | Typographic quotes and dots | off | Straight double quotes become the language's own (“English”, „German“) and three full stops become …. Off by default: code and commands want the plain ones. |
 | Keyboard | Answers from the phone | on | When the last message in a chat asks something (when, where, are you free), the strip offers what the phone knows: calendar, contacts, plans, places, saved notes. Tap to insert, or DRAFT for a reply written on the phone. |

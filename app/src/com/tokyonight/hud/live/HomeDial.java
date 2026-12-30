@@ -707,9 +707,9 @@ final class HomeDial extends HomeView {
                         if (mode == 12) plans.pickUp(a);
                         HomeData.Item on = eventAt(a);
                         if (on != null && rows() != null) rows().plain.glance(on.id);
-                        postDelayed(dayHold, ViewConfiguration.getLongPressTimeout());
+                        postDelayed(dayHold, Hold.wait(getContext()));
                     }
-                } else if (rad < 52 * dp) { mode = 4; centreLong = false; busy(true); postDelayed(centreHold, ViewConfiguration.getLongPressTimeout()); }
+                } else if (rad < 52 * dp) { mode = 4; centreLong = false; busy(true); postDelayed(centreHold, Hold.wait(getContext())); }
                 else mode = 5;
                 invalidate();
                 return true;

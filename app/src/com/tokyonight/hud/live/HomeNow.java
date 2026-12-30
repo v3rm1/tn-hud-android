@@ -72,7 +72,7 @@ final class HomeNow extends HomeView {
             y0 = e.getY();
             seeking = now.track != null && Link.mDur > 0 && now.track.contains(x0, y0);
             if (seeking) busy(true);
-            else postDelayed(hold, ViewConfiguration.getLongPressTimeout());
+            else postDelayed(hold, Hold.wait(getContext()));
             return true;
             case MotionEvent.ACTION_MOVE: if (Math.hypot(e.getX() - x0, e.getY() - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) removeCallbacks(hold); return true;
             case MotionEvent.ACTION_CANCEL: removeCallbacks(hold); busy(false); return true;

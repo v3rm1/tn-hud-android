@@ -272,30 +272,20 @@ public class TnKeyboard extends InputMethodService {
         }
     }
 
-    /** nearest 1-edit-distance match from YOUR OWN personal dictionary first */
-    String personalCorrect(String w) {
-        String fold = Dict.fold(w);
-        if (fold.length() < 4) return null;
-        String best = null;
-        int bestFreq = 0;
+    /** what a word no list knows was meant to be, the likeliest first: from the lists and your own words, by how easily the slip happens on these keys, how common the word is and what stands before it (Near) */
+    ArrayList<String> meant(String w, String line) {
+        String fold = Dict.fold(w); HashMap<String, Near.Word> m = new HashMap<String, Near.Word>(); Dict d = Dict.of(this, lang); String prev = KbPredict.context(line.substring(0, Math.max(0, line.length() - w.length())))[1];
+        for (String x : d.correct(w, 12)) { Near.Word n = new Near.Word(x); Integer r = d.rank.get(x); n.rank = r == null ? -1 : r; m.put(x, n); }
         synchronized (TnKeyboard.class) {
-            loadRejects(this);
-            for (java.util.Map.Entry<String, Integer> e : words(this).entrySet()) {
-                int freq = e.getValue();
-                if (freq < 2) continue;
-                String cand = e.getKey();
-                if (suppressed.contains(cand)) continue;
-                if (Math.abs(cand.length() - fold.length()) > 1) continue;
-                String cf = Dict.fold(cand);
-                if (cf.equals(fold)) continue;
-                if (Dict.distance(fold, cf, 1) == 1 && freq > bestFreq) {
-                    if (rejectPairs.contains(fold + "\t" + cf)) continue;
-                    best = cand;
-                    bestFreq = freq;
-                }
+            loadRejects(this); loadBi(this);
+            if (fold.length() >= 4) for (java.util.Map.Entry<String, Integer> e : words(this).entrySet()) {
+                String x = e.getKey(); if (e.getValue() < 2 || Math.abs(x.length() - fold.length()) > 1) continue;
+                String f = Dict.fold(x); if (f.equals(fold) || Dict.distance(fold, f, 1) != 1) continue;
+                Near.Word n = m.get(x); if (n == null) m.put(x, n = new Near.Word(x)); n.mine = e.getValue();
             }
+            for (java.util.Iterator<Near.Word> i = m.values().iterator(); i.hasNext(); ) { Near.Word n = i.next(); if (suppressed.contains(n.w) || rejectPairs.contains(fold + "\t" + Dict.fold(n.w))) { i.remove(); continue; } Integer k = bi.get(KbPredict.pair(prev, n.w)); n.after = k == null ? 0 : k; }
         }
-        return best;
+        return Near.rank(fold, new ArrayList<Near.Word>(m.values()), german);
     }
 
     static String cased(String w, String typed) { return Dict.cased(w, typed); }
@@ -318,15 +308,9 @@ public class TnKeyboard extends InputMethodService {
             if (fx == null && lang == 1) fx = KbText.umlaut(prefix, Dict.of(this, 1).rank);
             if (fx != null) { out.remove(fx); out.add(0, fx); }
         }
-        if (prefix.length() >= 4 && !known(prefix)) {
-            String pc = personalCorrect(prefix);
-            if (pc != null) { String c = cased(pc, prefix); if (!out.contains(c)) out.add(Math.min(1, out.size()), c); }
-        }
-        if (out.size() < 3 && prefix.length() >= 3) for (String d : Dict.of(this, lang).correct(prefix, 2)) {
-            String dl = d.toLowerCase(Locale.getDefault());
-            if (suppressed.contains(dl) || rejectPairs.contains(Dict.fold(prefix) + "\t" + Dict.fold(dl))) continue;
-            String c = cased(d, prefix);
-            if (!out.contains(c)) out.add(c);
+        if (prefix.length() >= 3 && !known(prefix)) {
+            ArrayList<String> M = meant(prefix, line);
+            for (int i = 0; i < M.size() && i < 2; i++) { String c = cased(M.get(i), prefix); if (out.contains(c)) continue; if (i == 0 && prefix.length() >= 4) out.add(Math.min(1, out.size()), c); else out.add(c); }
         }
         while (out.size() > 3) out.remove(out.size() - 1);
         return out;
@@ -470,23 +454,8 @@ public class TnKeyboard extends InputMethodService {
         }
         synchronized (TnKeyboard.class) { loadRejects(this); }
         String foldW = Dict.fold(w);
-        // 1. Prefer your own personal vocabulary for 1-typo fixes
-        String pick = personalCorrect(w);
-        // 2. Otherwise check static dictionary, requiring same first letter (or clear 1-edit transposition) & not rejected
-        if (pick == null) {
-            ArrayList<String> c = Dict.of(this, lang).correct(w, 2);
-            for (String cand : c) {
-                String fc = Dict.fold(cand);
-                if (suppressed.contains(cand.toLowerCase(Locale.getDefault()))) continue;
-                if (rejectPairs.contains(foldW + "\t" + fc)) continue;
-                if (Dict.distance(foldW, fc, 2) > 1) continue;
-                boolean sameFirst = !foldW.isEmpty() && !fc.isEmpty() && foldW.charAt(0) == fc.charAt(0);
-                boolean swapFirst = foldW.length() >= 2 && fc.length() >= 2 && foldW.charAt(0) == fc.charAt(1) && foldW.charAt(1) == fc.charAt(0);
-                if (!sameFirst && !swapFirst) continue;
-                pick = cand;
-                break;
-            }
-        }
+        String pick = null;
+        for (String cand : meant(w, lineBefore())) if (Dict.distance(foldW, Dict.fold(cand), 2) <= 1) { pick = cand; break; }
         if (pick == null) return;
         String fix = cased(pick, w);
         if (fix.equals(w)) return;
@@ -600,7 +569,7 @@ public class TnKeyboard extends InputMethodService {
         termux = "com.termux".equals(ei.packageName);
         ctrl = false; alt = false; clipMode = false;
         layer = numeric ? 3 : 0;
-        if (kb != null) kb.emojiMode = false;
+        if (kb != null) { kb.emojiMode = false; kb.forgetWord(); }
         shift = 0;
         autoCaps();
         inline.clear();
@@ -619,7 +588,7 @@ public class TnKeyboard extends InputMethodService {
         super.onFinishInputView(finishingInput);
         if (wrote && info != null) Asked.wrote(this, info.packageName); wrote = false;
         synchronized (TnKeyboard.class) { saveWords(this); saveRejects(this); sinceSave = 0; }
-        Typing.save(this);
+        Typing.save(this); Thumb.save(this);
         h.removeCallbacks(pauseRun); h.removeCallbacks(stripRun);
         synchronized (TnKeyboard.class) { saveBi(this); }
         inline.clear();
@@ -867,7 +836,7 @@ public class TnKeyboard extends InputMethodService {
         wrote = !password;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        ic.commitText(text, 1);
+        ic.commitText(text, 1); if (kb != null) kb.forgetWord();
         afterText();
     }
 
@@ -1420,6 +1389,32 @@ public class TnKeyboard extends InputMethodService {
         }
         float popX0, popCw;
 
+        // ---- where the fingers really land (Thumb)
+        private final ArrayList<Object[]> touches = new ArrayList<Object[]>(); private Object[] dropped; private final StringBuilder word = new StringBuilder(); private long wordAt, droppedAt;
+        private boolean letter(Key k) { return k != null && k.kind == CHAR && k.out.length() == 1 && k.out.charAt(0) >= 'a' && k.out.charAt(0) <= 'z'; }
+        private boolean thumbs() { return layer == 0 && !noLearn && !password && !emojiMode && Thumb.on(TnKeyboard.this); }
+        /** the key a new touch was meant for: the one drawn there, or near its edge a neighbour that fits better */
+        private Key meant(float x, float y) {
+            Key hit = keyAt(x, y); if (!letter(hit) || !thumbs()) return hit;
+            float hx = (x - hit.r.centerX()) / hit.r.width(), hy = (y - hit.r.centerY()) / hit.r.height(); if (Math.abs(hx) < Thumb.CORE_X && Math.abs(hy) < Thumb.CORE_Y) return hit;
+            ArrayList<Key> L = new ArrayList<Key>(); for (ArrayList<Key> row : rows) for (Key k : row) if (letter(k)) L.add(k);
+            char[] c = new char[L.size()]; float[] dx = new float[c.length], dy = new float[c.length]; for (int i = 0; i < c.length; i++) { Key k = L.get(i); c[i] = k.out.charAt(0); dx[i] = (x - k.r.centerX()) / k.r.width(); dy[i] = (y - k.r.centerY()) / k.r.height(); }
+            Dict d = Dict.cache[lang]; double[] next = null;
+            if (d != null && System.currentTimeMillis() - wordAt < 4000) synchronized (TnKeyboard.class) { next = Thumb.next(c, word.toString(), d.f, words); }
+            return L.get(Thumb.at(c, dx, dy, L.indexOf(hit), Thumb.own(TnKeyboard.this), next));
+        }
+        /** a key was pressed at that place: what it says of the fingers is learnt once the word stands, or when it is put right */
+        private void noted(Key k, float[] at) {
+            long now = System.currentTimeMillis(); if (!thumbs()) { forgetWord(); return; }
+            if (k.kind == DEL) { dropped = touches.isEmpty() ? null : touches.remove(touches.size() - 1); droppedAt = now; if (word.length() > 0) word.setLength(word.length() - 1); wordAt = now; return; }
+            if (k.kind == SPACE || k.kind == ENTER || k.kind == CHAR && !letter(k)) { if (autoNew.isEmpty() || now - autoAt > 1000) for (Object[] t : touches) Thumb.learn(TnKeyboard.this, (Character) t[0], (Float) t[1], (Float) t[2]); forgetWord(); wordAt = now; return; }
+            if (!letter(k) || at == null) return;
+            if (dropped != null && now - droppedAt < 3000 && (Character) dropped[0] != k.out.charAt(0)) Thumb.learn(TnKeyboard.this, k.out.charAt(0), ((Float) dropped[3] - k.r.centerX()) / k.r.width(), ((Float) dropped[4] - k.r.centerY()) / k.r.height());
+            dropped = null; word.append(k.out); wordAt = now;
+            touches.add(new Object[]{k.out.charAt(0), (at[0] - k.r.centerX()) / k.r.width(), (at[1] - k.r.centerY()) / k.r.height(), at[0], at[1]}); if (touches.size() > 40) touches.remove(0);
+        }
+        void forgetWord() { touches.clear(); dropped = null; word.setLength(0); wordAt = 0; }
+
         Key keyAt(float x, float y) {
             Key near = null; float best = 1e9f;
             for (ArrayList<Key> row : rows) for (Key k : row) {
@@ -1481,7 +1476,7 @@ public class TnKeyboard extends InputMethodService {
             int act = e.getActionMasked(), idx = e.getActionIndex(), id = e.getPointerId(idx);
             switch (act) {
                 case MotionEvent.ACTION_DOWN: case MotionEvent.ACTION_POINTER_DOWN: {
-                    Key k = keyAt(e.getX(idx), e.getY(idx));
+                    Key k = meant(e.getX(idx), e.getY(idx));
                     if (k == null) return true;
                     down.put(id, k); downAt.put(id, new float[]{e.getX(idx), e.getY(idx)});
                     lastDown = k;
@@ -1523,30 +1518,31 @@ public class TnKeyboard extends InputMethodService {
                             }
                         }
                         Key nk = keyAt(e.getX(i), e.getY(i));
-                        if (nk != null && nk != k && !k.r.contains(e.getX(i), e.getY(i))) {   // slid off onto another key: that one counts
+                        float[] from = downAt.get(pid);
+                        if (nk != null && nk != k && !k.r.contains(e.getX(i), e.getY(i)) && (from == null || nk != keyAt(from[0], from[1]))) {   // slid off onto another key: that one counts
                             h.removeCallbacks(longPress); h.removeCallbacks(repeater); repeat = null;
-                            down.put(pid, nk); lastDown = nk; invalidate();
+                            down.put(pid, nk); downAt.put(pid, new float[]{e.getX(i), e.getY(i)}); lastDown = nk; invalidate();
                         }
                     }
                     return true;
                 }
                 case MotionEvent.ACTION_UP: case MotionEvent.ACTION_POINTER_UP: {
                     Key k = down.get(id);
-                    down.remove(id); downAt.remove(id);
+                    float[] at = downAt.get(id); down.remove(id); downAt.remove(id);
                     h.removeCallbacks(longPress);
                     if (k == null) { invalidate(); return true; }
-                    if (k.kind == SPACE && cursorMode) { cursorMode = false; refreshStrip(); invalidate(); return true; }
+                    if (k.kind == SPACE && cursorMode) { cursorMode = false; forgetWord(); refreshStrip(); invalidate(); return true; }
                     if (k.kind == DEL && selMode) { selMode = false; del(); invalidate(); return true; }
-                    if (k.kind == DEL) { h.removeCallbacks(repeater); boolean rep = repeat == k && repeaterRan; repeat = null; repeaterRan = false; if (!rep) del(); invalidate(); return true; }
+                    if (k.kind == DEL) { h.removeCallbacks(repeater); boolean rep = repeat == k && repeaterRan; repeat = null; repeaterRan = false; if (!rep) { del(); noted(k, at); } else forgetWord(); invalidate(); return true; }
                     if (popUp && k == popFor) {
                         String s = String.valueOf(popChars.charAt(popSel));
                         popUp = false;
-                        popFor = null;
+                        popFor = null; forgetWord();
                         commit(shift != 0 && layer == 0 ? s.toUpperCase(Locale.getDefault()) : s);
                         invalidate();
                         return true;
                     }
-                    press(k);
+                    press(k); noted(k, at);
                     invalidate();
                     return true;
                 }

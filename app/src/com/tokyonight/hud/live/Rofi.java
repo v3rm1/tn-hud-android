@@ -188,6 +188,7 @@ final class Rofi {
     private void enter() {
         String raw = raw().trim(); if (rows.isEmpty() || raw.isEmpty()) return; Object o = rows.get(0);
         boolean sure = o instanceof HudLauncher.App || o instanceof Row && ((Row) o).kind == Row.CALC || raw.startsWith("$") || raw.startsWith("=");
+        String own = Found.lead(l, HudLauncher.norm(raw)); if (own != null && Found.at(rows, own) < 0) sure = false;                      // what you usually mean is still being read
         if (!sure && !raw.equals(foundFor)) { enterFor = raw; return; }
         pick(o);
     }
@@ -217,6 +218,7 @@ final class Rofi {
         if (only) rows.clear();
         for (Row x : fl) if (rows.size() < MAX) rows.add(x);
         if (!raw.isEmpty() && rows.size() < MAX) rows.add(new Row(Row.WEB, "search the web", raw, raw, null));
+        int own = Found.at(rows, Found.lead(l, q)); if (own > 0 && !(rows.get(0) instanceof Row && ((Row) rows.get(0)).kind == Row.CALC)) rows.add(0, rows.remove(own));      // what you mean by these letters
         render();
     }
 
@@ -411,8 +413,8 @@ final class Rofi {
     }
 
     void pick(Object o) {
-        Wont.searched(l, o);
-        if (raw().trim().isEmpty()) Keep.used(l, "ahead");
+        Wont.searched(l, o); Found.chosen(l, HudLauncher.norm(raw().trim()), o);
+        if (raw().trim().isEmpty()) { Keep.used(l, "ahead"); String k = Wont.key(o); if (k != null) Rue.took("K" + k, o instanceof HudLauncher.App ? ((HudLauncher.App) o).label : ((Row) o).label); }
         if (o instanceof Row) { pickRow((Row) o); return; }
         if (o instanceof HudLauncher.App) { l.typed = HudLauncher.norm(raw().trim()); d.dismiss(); l.launch((HudLauncher.App) o); }
     }

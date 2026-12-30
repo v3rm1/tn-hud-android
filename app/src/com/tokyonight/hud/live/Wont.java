@@ -52,7 +52,7 @@ final class Wont {
         if (!Adapt.on(c)) return 0;
         Morph.load(Prefs.of(c));
         String k = kind + ":" + plain(what); double here = Morph.count("B" + Morph.ctx(c, HudBus.data)[2], k);
-        return here + Math.max(0, Morph.count("B*", k) - here) / 3;
+        return Math.max(0, here + Math.max(0, Morph.count("B*", k) - here) / 3 - 2 * Rue.n(c, k));
     }
     static double[] counts(Context c, String kind, List<String> words) { double[] n = new double[words.size()]; for (int i = 0; i < n.length; i++) n[i] = count(c, kind, words.get(i)); return n; }
 
@@ -81,7 +81,7 @@ final class Wont {
         ArrayList<Object> R = new ArrayList<Object>(); if (!Adapt.on(l)) return R;
         final java.util.HashMap<String, Double> n = new java.util.HashMap<String, Double>(); String b = "K" + Morph.ctx(l, HudBus.data)[2] + "|";
         Morph.load(Prefs.of(l));
-        synchronized (Morph.class) { for (String k : Morph.use.keySet()) if (k.startsWith("K*|")) { String w = k.substring(3); double all = Morph.count("K*", w), here = Morph.count(b.substring(0, b.length() - 1), w), v = here + Math.max(0, all - here) / 3; if (all >= SEEN - 0.5 && v >= 1) n.put(w, v); } }
+        synchronized (Morph.class) { for (String k : Morph.use.keySet()) if (k.startsWith("K*|")) { String w = k.substring(3); double all = Morph.count("K*", w), here = Morph.count(b.substring(0, b.length() - 1), w), v = here + Math.max(0, all - here) / 3 - 2 * Rue.n(l, "K" + w); if (all >= SEEN - 0.5 && v >= 1) n.put(w, v); } }
         ArrayList<String> K = new ArrayList<String>(n.keySet());
         java.util.Collections.sort(K, new java.util.Comparator<String>() { public int compare(String x, String y) { int d = Double.compare(n.get(y), n.get(x)); return d != 0 ? d : x.compareTo(y); } });
         for (String k : K) {

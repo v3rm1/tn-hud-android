@@ -238,7 +238,7 @@ final class HomeApps {
             column = open == null && x < EDGE * dp && letters.length > 0;
             if (open != null) return;
             if (column) to(letters[at(y, y0, y1, letters.length)], -1);
-            else { pick = nameAt(y); th.postDelayed(hold, ViewConfiguration.getLongPressTimeout()); }
+            else { pick = nameAt(y); th.postDelayed(hold, Hold.wait(ms.l)); }
             th.invalidate();
             return;
             case MotionEvent.ACTION_MOVE:

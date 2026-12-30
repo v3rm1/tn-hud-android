@@ -333,7 +333,7 @@ OverThread.open(this);
         if (!must && !own && AppRules.now.has(AppRules.HUSH) && !fgPkg.equals(pkg)) return;   // the app in front wants no pop-ups over it: they are in the panel
         if (!must && !own && Holds.hold(this, i)) return;          // it waits for its hour of the day
         Long q = popQuiet.get(pkg); if (q != null && q > System.currentTimeMillis() && !must) return;
-        if (Learn.muted(this, pkg) || sp.getBoolean("lnNq_" + pkg, false) || !must && Learn.quietSender(this, pkg)) return;          // you nearly always swipe these away: no pop-up
+        if (Learn.muted(this, pkg) || sp.getBoolean("lnNq_" + pkg, false) || !must && !own && Pops.stops(this, pkg, i.getStringExtra("title"), i.getBooleanExtra("reply", false))) return;          // from this sender, here and now, you nearly always swipe them away
         if (!must && Flow.hold(this, i)) return;                    // busy: it waits for the next break
         if (!must && !i.getBooleanExtra("reply", false) && !own && Prefs.of(this).getBoolean("lnNoteLearn", true) && Habits.junk(this, i.getStringExtra("title") + " " + i.getStringExtra("text")) > 0.9f) return;   // its words say noise
         if (!must && !own && Pause.hold(this, i)) return;           // it waits for a pause in what you are doing
@@ -548,7 +548,7 @@ OverThread.open(this);
             Pause.acted(s.key);
             try {
                 Shade.open(ShadeService.this, (String) o[2], (Boolean) o[1], (android.app.PendingIntent) o[0]);
-                Learn.noteOpen(ShadeService.this, (String) o[2], System.currentTimeMillis());
+                Learn.noteOpen(ShadeService.this, (String) o[2], System.currentTimeMillis()); int at = Options.index(s.key); if (at >= 0 && at < Link.nWhen.length) Pops.went(ShadeService.this, (String) o[2], Link.nWhen[at], 1, 0);
                 if ((Boolean) o[1]) Link.send(ShadeService.this, "dismiss", s.key, 0);
             } catch (Exception e) {
                 Incidents.fail(ShadeService.this, "pop-up open", e);

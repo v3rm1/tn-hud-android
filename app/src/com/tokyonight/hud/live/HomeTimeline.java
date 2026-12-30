@@ -326,12 +326,12 @@ final class HomeTimeline extends HomeView {
                     HomeDial dl = HomeDial.last == null ? null : HomeDial.last.get();
                     if (dl != null) dl.glance(hi < 0 ? 0 : items.get(hi).id);
                 }
-                if (!onNow) postDelayed(hold, ViewConfiguration.getLongPressTimeout());
+                if (!onNow) postDelayed(hold, Hold.wait(getContext()));
                 // the page leaves this swipe alone; a hold zooms
                 if (onNow) {
                     ms.homeBusy = true;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                    postDelayed(holdNow, ViewConfiguration.getLongPressTimeout());
+                    postDelayed(holdNow, Hold.wait(getContext()));
                 }
                 return true;
             case MotionEvent.ACTION_MOVE: {
@@ -397,10 +397,11 @@ final class HomeTimeline extends HomeView {
                 if (swipeIdx >= 0) {
                     int si = swipeIdx; float sx = swipeX;
                     swipeIdx = -1; swipeX = 0; invalidate();
-                    if (sx >= 60 * dp && si < items.size()) {
+                    float need = Hold.reach(getContext()), far = sx / dp; Hold.swipe(getContext(), far, far >= need);
+                    if (far >= need && si < items.size()) {
                         performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK);
-                        if (swipeOwn != null && sx < 110 * dp) ((Runnable) swipeOwn[1]).run();
-                        else TimelineSwipe.run(ms, this, items.get(si), swipeOwn == null && sx >= 76 * dp);
+                        if (swipeOwn != null && far < need * 110 / 60) ((Runnable) swipeOwn[1]).run();
+                        else TimelineSwipe.run(ms, this, items.get(si), swipeOwn == null && far >= need * 76 / 60);
                     }
                     return true;
                 }
@@ -432,7 +433,8 @@ final class HomeTimeline extends HomeView {
                     } else if (Math.hypot(dx, dy) <= slop && figure.open != null) { performHapticFeedback(1); MetroFx.sound(getContext(), MetroFx.TICK); Keep.used(getContext(), "figure " + figure.key); figure.open.run(); }
                     return true;
                 }
-                if (dx < -60 * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {                 // swiped to the left: clear it
+                if (dx < 0 && i >= 0 && Math.abs(dx) > slop && Math.abs(dx) > 1.5f * Math.abs(dy) && items.get(i).clear != null) Hold.swipe(getContext(), -dx / dp, -dx / dp >= Hold.reach(getContext()));
+                if (dx < -Hold.reach(getContext()) * dp && Math.abs(dx) > 1.5f * Math.abs(dy)) {                 // swiped to the left: clear it
                     if (i >= 0 && items.get(i).clear != null) { items.get(i).clear.run(); performHapticFeedback(1); postDelayed(new Runnable() { public void run() { refresh(true); } }, 500); }
                     return true;
                 }

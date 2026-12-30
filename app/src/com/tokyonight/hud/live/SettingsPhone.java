@@ -229,11 +229,11 @@ final class SettingsPhone {
             wall.glass().message("Forget what was learnt", "Usage, tile feedback, sleep, trips, battery, reach, search and notification learning all start again from nothing. Your tiles, pins and settings stay.", new String[]{"Cancel", "Forget"}, new Glass.Pick() { public void on(int w) {
                 if (w != 1) return;
                 SharedPreferences.Editor e = wall.sp.edit();
-                String[] learnt = {"lnAB", "lnAcc", "lnBat", "lnBed", "lnWake", "lnSleepN", "lnOffAt", "lnDrain", "lnLeft", "lnTrip_", "lnNo_", "lnNx_", "lnTapX", "lnQ_", "mfUse", "mfLast",
+                String[] learnt = {"lnAB", "lnAcc", "lnBat", "lnBed", "lnWake", "lnSleepN", "lnOffAt", "lnDrain", "lnLeft", "lnTrip_", "lnNo_", "lnNx_", "lnTapX", "lnQ_", "lnZ_", "mfUse", "mfLast",
                         "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lnScroll" + "Nudged", "lnSwitchNudged"};
                 for (String k : wall.sp.getAll().keySet()) for (String pre : learnt) if (k.startsWith(pre)) { e.remove(k); break; }   // only what was learnt, never a setting
                 e.apply();
-                Learn.ab = null; Morph.use = null; Habits.words = null; Habits.places = null;
+                Learn.ab = null; Thumb.forget(); Found.forget(); Pace.forget(); Pops.forget(); Hold.forget(); Stale.forget(); Morph.use = null; Habits.words = null; Habits.places = null;
                 wall.lrRefresh.run();
                 Metro.toast(wall, "Forgotten");
             } }).show();
@@ -421,6 +421,7 @@ final class SettingsPhone {
         ckb.addView(kbState);
         ckb.addView(wall.chipItem("Key height", "Taller keys are easier to hit; the keyboard is capped at half the screen.", "kbHeight", 1, new int[]{0, 1, 2}, new String[]{"Small", "Medium", "Large"}));
         ckb.addView(wall.switchItem("Autocorrect", "A finished word that no word list knows becomes the nearest word, when there is one a slip of a key away; backspace right after puts it back and the word is left alone from then on. English, German and Polish lists. Off by default.", "kbAuto", false, null));
+        ckb.addView(wall.switchItem("Keys that fit your thumbs", "The keyboard learns where you really hit each letter; near the edge of a key the letter that fits better counts, also by how the word may go on. Only an average per letter is kept, never what you type; not in password fields.", "kbThumb", true, null));
         ckb.addView(wall.switchItem("Smart punctuation", "A second space types a full stop and a space; the space a suggestion leaves comes off before a comma, full stop or question mark; \"dont\" becomes \"don't\" and \"i\" becomes \"I\" (English); in German \"koennen\" becomes \"k\u00f6nnen\" when the plain spelling is no word. Backspace right after puts back what you typed. Never in password, address, number or Termux fields.", "kbPunct", true, null));
         ckb.addView(wall.switchItem("Typographic quotes and dots", "Straight double quotes become the language's own (\u201cEnglish\u201d, \u201eGerman\u201c) and three full stops become \u2026. Off by default: code and commands want the plain ones.", "kbTypo", false, null));
         ckb.addView(wall.switchItem("Answers from the phone", "When the last message in a chat asks something (when, where, are you free), the strip offers what the phone knows: calendar, contacts, plans, places, saved notes. Tap to insert, or DRAFT for a reply written on the phone. Needs the TN-HUD Link notification access; nothing leaves the phone.", "kbFacts", true, null));

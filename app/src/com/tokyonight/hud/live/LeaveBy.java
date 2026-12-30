@@ -36,7 +36,7 @@ final class LeaveBy {
 
     static String body(String line, String dest, String stop, int walkMin, String arrival) {
         return ((line == null ? "" : line) + " " + (dest == null ? "" : "to " + dest)).trim() + (stop == null || stop.isEmpty() ? "" : " from " + stop)
-                + " (" + walkMin + " min on foot)" + (arrival == null || arrival.isEmpty() ? "" : ", arrives " + arrival.toLowerCase(Locale.ROOT).replaceFirst("^[a-zäöü ]*?(?=\\d)", ""));
+                + " (" + walkMin + " min on foot" + (Pace.own() ? ", 9 of your walks in 10 are no slower" : "") + ")" + (arrival == null || arrival.isEmpty() ? "" : ", arrives " + arrival.toLowerCase(Locale.ROOT).replaceFirst("^[a-zäöü ]*?(?=\\d)", ""));
     }
 
     /** each minute: keep the departures fresh at home and at work while there is a destination, and tell once when it is time */
@@ -48,7 +48,7 @@ final class LeaveBy {
         if (!Double.isNaN(Transit.atLat) && System.currentTimeMillis() - Transit.fetchedAt > 90000L) Transit.near(Transit.atLat, Transit.atLon);
         ArrayList<Transit.Dep> D = Transit.deps;
         if (D == null || D.isEmpty() || Transit.stop == null || System.currentTimeMillis() - Transit.fetchedAt > 5 * 60000L) return;
-        int walk = Transit.walkMin(Transit.stopM);
+        int walk = Pace.late(Transit.stopM);                          // the pace nine walks in ten reach
         long[] ats = new long[D.size()];
         for (int i = 0; i < ats.length; i++) ats[i] = D.get(i).at;
         String sentS = Prefs.of(c).getString("lbSent", "");

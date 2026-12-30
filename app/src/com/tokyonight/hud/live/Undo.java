@@ -44,7 +44,7 @@ final class Undo {
         final Runnable gone = new Runnable() { public void run() { if (s.getParent() != null) root.removeView(s); if (strip == s) strip = null; } };
         u.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             MetroFx.both(v, MetroFx.TICK);
-            s.removeCallbacks(gone); gone.run();
+            s.removeCallbacks(gone); gone.run(); Rue.back(a);
             try { undo.run(); } catch (Throwable ignored) { }
         } });
         int bottom = 0;

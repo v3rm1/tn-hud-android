@@ -210,6 +210,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         Look.tick(this);
         Look.watch(this, true);
         Unfold.back(this);                                         // a page that grew out of a row folds back into it
+        Rue.back(this);                                            // or taken back at once after a suggestion
         Flow.back(this);                                           // left an app within 2.5 s: opened by mistake
         applyLook();
         if (start != null && start.view.getVisibility() == View.VISIBLE) Boot.maybe(this, root);   // the first unlock of the day: the morning boot
@@ -232,7 +233,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Senses.touch(this, true);
         else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) Senses.touch(this, false);
         int w = getResources().getDisplayMetrics().widthPixels;
-        if (e.getActionMasked() == MotionEvent.ACTION_UP && w > 0) Learn.tap(this, e.getRawX() / w);
+        if (e.getActionMasked() == MotionEvent.ACTION_UP && w > 0) { Learn.tap(this, e.getRawX() / w); if (Math.hypot(e.getRawX() - Metro.touchX, e.getRawY() - Metro.touchY) < 8 * dp) Hold.tap(this, e.getEventTime() - e.getDownTime()); }
         if (holdApp != null && (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL)) {
             final App a = holdApp; holdApp = null;
             MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(c); c.recycle();
@@ -556,7 +557,7 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
             long now = System.currentTimeMillis();
             a.score = a.now(now) + 1; a.last = now; a.launches++;
             Morph.record(this, "a:" + a.key);                       // auto-arrange learns what you open, and when
-            Learn.launched(this, a.key, typed);
+            Learn.launched(this, a.key);
             Flow.opened("a:" + a.key, typed != null ? "search" : "start"); typed = null;
             sp.edit().putInt("lc_" + a.key, a.launches).putFloat("lf_" + a.key, a.score).putLong("lt_" + a.key, now).apply();
         } catch (Throwable t) {

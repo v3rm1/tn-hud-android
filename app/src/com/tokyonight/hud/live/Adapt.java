@@ -157,11 +157,12 @@ final class Adapt {
         android.content.SharedPreferences p = Prefs.of(c);
         if (line.trim().toLowerCase(Locale.ROOT).startsWith("forget")) {
             Morph.load(p);
-            synchronized (Morph.class) { for (java.util.Iterator<String> i = Morph.use.keySet().iterator(); i.hasNext(); ) { String k = i.next(); if (k.startsWith("V") || k.startsWith("T") || k.startsWith("X") || k.startsWith("N") || k.startsWith("B") || k.startsWith("K")) i.remove(); } Morph.totals.clear(); }
+            synchronized (Morph.class) { for (java.util.Iterator<String> i = Morph.use.keySet().iterator(); i.hasNext(); ) { String k = i.next(); if (k.startsWith("V") || k.startsWith("T") || k.startsWith("X") || k.startsWith("N") || k.startsWith("B") || k.startsWith("K") || k.startsWith("U")) i.remove(); } Morph.totals.clear(); }
             Morph.save(p);
             Forecast.forget(c);
-            p.edit().remove("rsLog").apply();
-            o.text("Forgotten: the views, rows, switches and searches you pick, by place and time, and what the forecast knew. The apps you open are still known to the app list.");
+            android.content.SharedPreferences.Editor e = p.edit().remove("rsLog"); for (String k : p.getAll().keySet()) if (k.startsWith("lnZ_")) e.remove(k); e.apply();
+            Thumb.forget(); Found.forget(); Pace.forget(); Pops.forget(); Hold.forget(); Stale.forget();
+            o.text("Forgotten: the views, rows, switches and searches you pick, by place and time, what the forecast knew, and the measures of your fingers, steps and departures. The apps you open are still known to the app list.");
             return;
         }
         final Now n = read(c, HudBus.data); Pick k = decide(n); int shown = HomeViews.of(c); MetroStart ms = MetroStart.self;

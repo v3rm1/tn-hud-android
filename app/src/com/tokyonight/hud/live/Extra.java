@@ -124,7 +124,7 @@ final class Extra {
             Look.tick(c);
             Taste.tick(c);
             Norm.tick(c);
-            Lengths.tick(c);
+            Lengths.tick(c); Pace.tick(c);
             Odds.tick(c);
             PcHome.tick(c);
             CtlDo.tick(c);
