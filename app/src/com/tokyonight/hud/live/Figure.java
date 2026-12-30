@@ -290,9 +290,9 @@ final class Figure {
     /** from l to r, its words at y; returns what a finger can touch */
     static RectF draw(Canvas c, Paint p, android.text.TextPaint tp, F f, float l, float r, float y, float dp, float sd) {
         RectF box = new RectF(l, y - 8 * dp, r, y + (ROOM - 8) * dp);
-        tp.setTypeface(MetroShade.regular); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(11 * sd); tp.setColor(Metro.DIM); if (f.what != null) c.drawText(Metro.shrink(tp, f.what, r - l), l, y + 10 * dp, tp); if (f.how != null) c.drawText(Metro.shrink(tp, f.how, r - l), l, y + (17 + 34 + HIGH - 18 + 32) * dp, tp); y += 17 * dp;
+        tp.setTypeface(MetroShade.regular); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(11 * sd); tp.setColor(Metro.DIM); if (f.what != null) c.drawText(Metro.brief(tp, f.what, r - l), l, y + 10 * dp, tp); if (f.how != null) c.drawText(Metro.brief(tp, f.how, r - l), l, y + (17 + 34 + HIGH - 18 + 32) * dp, tp); y += 17 * dp;
         float top = y + 34 * dp, foot = top + (HIGH - 18) * dp, w = r - l;
-        tp.setTypeface(MetroShade.regular); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setColor(Metro.SUB); c.drawText(Metro.shrink(tp, f.says, w), l, y + 13 * dp, tp);
+        tp.setTypeface(MetroShade.regular); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setColor(Metro.SUB); c.drawText(Metro.brief(tp, f.says, w), l, y + 13 * dp, tp);
         p.setShader(null); p.setPathEffect(null); p.setStyle(Paint.Style.STROKE); p.setStrokeJoin(Paint.Join.ROUND);
         if (f.key.equals("go")) {
             long b = f.at + 60 * M; p.setStrokeWidth(Math.max(1, 0.7f * dp)); p.setColor(Metro.LINE); c.drawLine(l, foot, r, foot, p); float free = l - 99 * dp; tp.setTextSize(11 * sd); float bx = l + w * (f.t[f.best] - f.at) / (float) (b - f.at), bw = tp.measureText(f.names.get(f.best)) / 2, last = l - 99 * dp;
@@ -314,7 +314,7 @@ final class Figure {
             for (int h = (int) Math.ceil(a / 120) * 2; h * 60 < z; h += 2) tick(c, tp, String.valueOf(h % 24), l + w * (h * 60 - a) / (z - a), foot, Paint.Align.CENTER, dp, sd);
         } else if (f.key.equals("slipped")) {
             long most = 1; for (long x : f.t) most = Math.max(most, x); float lane = Math.min(26 * dp, (foot - top) / f.t.length);
-            for (int i = 0; i < f.t.length; i++) { float v = top + (i + 0.75f) * lane; tp.setTextSize(12 * sd); tp.setColor(i == 0 ? Metro.TEXT : Metro.SUB); c.drawText(Metro.shrink(tp, f.names.get(i), w * 0.5f), l, v, tp); float x0 = l + w * 0.54f, x1 = x0 + (w * 0.46f) * f.t[i] / most; p.setStrokeWidth(1.4f * dp); p.setColor(HomeTimeline.withA(f.col, i == 0 ? 0xF0 : 0x90)); c.drawLine(x0, v - 4 * dp, x1, v - 4 * dp, p); for (int k = 0; k < f.n[i]; k++) { float X = x0 + (x1 - x0) * k / Math.max(1, f.n[i] - 1f); c.drawLine(X, v - 7 * dp, X, v - dp, p); } }
+            for (int i = 0; i < f.t.length; i++) { float v = top + (i + 0.75f) * lane; tp.setTextSize(12 * sd); tp.setColor(i == 0 ? Metro.TEXT : Metro.SUB); c.drawText(Metro.brief(tp, f.names.get(i), w * 0.5f), l, v, tp); float x0 = l + w * 0.54f, x1 = x0 + (w * 0.46f) * f.t[i] / most; p.setStrokeWidth(1.4f * dp); p.setColor(HomeTimeline.withA(f.col, i == 0 ? 0xF0 : 0x90)); c.drawLine(x0, v - 4 * dp, x1, v - 4 * dp, p); for (int k = 0; k < f.n[i]; k++) { float X = x0 + (x1 - x0) * k / Math.max(1, f.n[i] - 1f); c.drawLine(X, v - 7 * dp, X, v - dp, p); } }
             tick(c, tp, "each mark a move, " + most + (most == 1 ? " day" : " days") + " in all", l, top + f.t.length * lane - 4 * dp, Paint.Align.LEFT, dp, sd);
         } else if (f.key.equals("today")) {
             int most = 1, k = 0; for (int i = 1; i < 5; i++) most = Math.max(most, f.n[i]);
@@ -347,7 +347,7 @@ final class Figure {
             hours(c, tp, f.at, b, l, w1, foot, dp, sd);
         } else if (f.key.equals("knots")) {
             int k = f.names.size(); float lane = (foot - top + 8 * dp) / k, left = l + w * 0.42f, col = (r - left) / k; int[] in = new int[k]; for (int i = 0; i < k; i++) in[i] = i;
-            tp.setTextSize(12 * sd); for (int i = 0; i < k; i++) { tp.setColor(i == f.best ? Metro.TEXT : Metro.SUB); c.drawText(Metro.shrink(tp, f.names.get(i), w * 0.40f), l, Metro.mid(tp, top + (i + 0.5f) * lane), tp); }
+            tp.setTextSize(12 * sd); for (int i = 0; i < k; i++) { tp.setColor(i == f.best ? Metro.TEXT : Metro.SUB); c.drawText(Metro.brief(tp, f.names.get(i), w * 0.40f), l, Metro.mid(tp, top + (i + 0.5f) * lane), tp); }
             Path[] q = new Path[k]; for (int i = 0; i < k; i++) { q[i] = new Path(); q[i].moveTo(left, top + (i + 0.5f) * lane); q[i].lineTo(left + col * 0.3f, top + (i + 0.5f) * lane); }
             for (int z = 1; z < k; z++) {                                                             // the plan and the one that waits for it change lanes
                 float x0 = left + col * (z - 0.7f), x1 = left + col * (z + 0.3f), xm = (x0 + x1) / 2; int a = in[z - 1], b = in[z];
@@ -359,7 +359,7 @@ final class Figure {
         } else if (f.key.equals("people")) {
             int k = f.v.length, n = f.v[0].length; float left = l, lane = (foot - top) / k; tp.setTextSize(12 * sd); for (String x : f.names) left = Math.max(left, l + Math.min(w * 0.3f, tp.measureText(x)) + 12 * dp);
             for (int i = 0; i < k; i++) {
-                float mid = top + (i + 0.55f) * lane, high = lane * 0.48f; tp.setTextSize(12 * sd); tp.setColor(i == 0 ? Metro.TEXT : Metro.SUB); c.drawText(Metro.shrink(tp, f.names.get(i), w * 0.3f), l, Metro.mid(tp, mid), tp); p.setStrokeWidth(Math.max(1, 0.7f * dp)); p.setColor(Metro.LINE); c.drawLine(left, mid, r, mid, p);
+                float mid = top + (i + 0.55f) * lane, high = lane * 0.48f; tp.setTextSize(12 * sd); tp.setColor(i == 0 ? Metro.TEXT : Metro.SUB); c.drawText(Metro.brief(tp, f.names.get(i), w * 0.3f), l, Metro.mid(tp, mid), tp); p.setStrokeWidth(Math.max(1, 0.7f * dp)); p.setColor(Metro.LINE); c.drawLine(left, mid, r, mid, p);
                 Path q = new Path(); for (int x = 0; x < n; x++) { float X = left + (r - left) * x / (n - 1f), v = mid - Math.max(-1, Math.min(1.1f, f.v[i][x] - 1)) * high; if (x == 0) q.moveTo(X, v); else q.lineTo(X, v); } p.setStrokeWidth((i == 0 ? 1.9f : 1.2f) * dp); p.setColor(HomeTimeline.withA(f.col, i == 0 ? 0xFF : 0xA0)); c.drawPath(q, p);
             }
             tick(c, tp, "12 weeks ago", left, foot, Paint.Align.LEFT, dp, sd); tick(c, tp, "today", r, foot, Paint.Align.RIGHT, dp, sd);

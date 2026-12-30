@@ -188,7 +188,7 @@ final class MetroShade {
         LinearLayout br = new LinearLayout(c);
         br.setGravity(Gravity.CENTER_VERTICAL);
         bar = new Metro.Bar(c, dp);
-        bar.setContentDescription("brightness");
+        bar.setContentDescription("brightness"); bar.slider = "brightness";
         bar.l = new Metro.BarListener() { public void onBar(float v, boolean done) { brightness(v, done); } };
         br.addView(bar, new LinearLayout.LayoutParams(0, px(44), 1f));
         barVal = tv("", 12, DIM);

@@ -2172,3 +2172,11 @@ New: an early warning in the morning: the plan that most likely goes wrong and t
 New: plans say how many minutes they can run over before you are late for the next.
 New: month's end: where this month's spending is likely to land. Search "month".
 New: four figures on now: the ways your evening may go, plans that wait for each other, people gone quiet, today against your usual day.
+
+705
+New: room goes to what matters: on now each row gets a name, a line or its details by how much it matters; the rest is named at the foot. Switch: Settings, Home.
+New: titles that don't fit are said in fewer words instead of ending in three dots.
+New: drag an event and your tasks flow round it, each with the hour it would have.
+New: brightness and volume have soft notches where you usually stop, at each place its own.
+New: throw the notification history and it steps back to hours and days, then comes back to full size as it slows.
+New: the empty search bar finds anything in about three taps, without typing.

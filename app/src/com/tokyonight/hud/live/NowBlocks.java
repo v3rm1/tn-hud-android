@@ -65,7 +65,7 @@ final class NowBlocks {
         tp.setTextSize(size);
         tp.setFontFeatureSettings("tnum");
         tp.setColor(HomeTimeline.withA(col, a));
-        String t = Metro.shrink(tp, s, room);
+        String t = Metro.brief(tp, s, room);
         float w = tp.measureText(t);
         c.drawText(t, right ? x - w : x, y, tp);
         return w;

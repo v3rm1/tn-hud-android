@@ -42,7 +42,7 @@ final class HomeData {
     /** a moment of the day: its time, what it is, and what a tap and a clear do (either may be null) */
     static final class Item {
         long at; int kind; String title = "", sub = ""; int col; boolean done, due;
-        long end, deadline; String loc; boolean allDay;           // an event's end, place and all-day flag; a task's deadline (0: none)
+        long end, deadline, by; String loc; boolean allDay;           // an event's end, place and all-day flag; a task's deadline (0: none), and by when one laid into the day must be done
         long likely;                                              // when an event is usually over, where that is known and differs (Lengths); 0
         /** when it lets go of you: the later of planned and usual */
         long till() { return Math.max(end, likely); }

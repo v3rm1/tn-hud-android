@@ -19,7 +19,7 @@ import android.view.WindowManager;
 /**
  * The volume on the thread (pref tkVol), in place of One UI's: the volume keys bring a piece of the thread at the right edge, lit up to
  * how loud it is, a leaf at that height with the number, what it is and where it plays. A finger along it sets it; a tap on the words
- * brings every volume there is, a line each, and a tap on one of those names silences it or brings it back.
+ * (it is drawn to where you usually stop, Notch) brings every volume there is, a line each, and a tap on one of those names silences it or brings it back.
  */
 final class VolumeRail extends View {
     static final int ASSISTANT = 11;                               // AudioManager.STREAM_ASSISTANT: Android 17 gave the assistant's voice its own volume
@@ -38,6 +38,8 @@ final class VolumeRail extends View {
     private final android.text.TextPaint p = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG); private final android.graphics.Path way = new android.graphics.Path();
     private boolean shown, all, moved; private int now = AudioManager.STREAM_MUSIC, held, on = -1; private float x0, y0;
     private final int[] was = new int[STREAMS.length];              // how loud each was before it was silenced here
+    private final java.util.HashMap<Integer, java.util.ArrayList<double[]>> notches = new java.util.HashMap<Integer, java.util.ArrayList<double[]>>(); private final int[] from = new int[STREAMS.length]; private boolean ticked;      // what each was as this came up
+    private java.util.ArrayList<double[]> notches(int stream) { java.util.ArrayList<double[]> L = notches.get(stream); if (L == null) notches.put(stream, L = Notch.here(getContext(), "volume " + NAMES[at(stream)])); return L; }
     private final Runnable away = new Runnable() { public void run() { hide(); } };
     private final Runnable again = new Runnable() { public void run() { if (held == 0) return; nudge(held); h.postDelayed(this, 105L); } };
 
@@ -65,7 +67,7 @@ final class VolumeRail extends View {
         int m = am.getMode(); if (m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION) return AudioManager.STREAM_VOICE_CALL;
         return STREAMS.length > 4 && Voice.speaking() ? ASSISTANT : AudioManager.STREAM_MUSIC;      // while Ask speaks the keys are its own
     }
-    private void nudge(int dir) { set(now, nextIndex(am.getStreamVolume(now), Math.max(1, am.getStreamMaxVolume(now)), dir)); show(); }
+    private void nudge(int dir) { if (!shown) begin(); set(now, nextIndex(am.getStreamVolume(now), Math.max(1, am.getStreamMaxVolume(now)), dir)); show(); }
 
     /** a step: 5 % where the volume has twenty steps or more, else one of its own */
     static int nextIndex(int cur, int max, int dir) {
@@ -85,6 +87,8 @@ final class VolumeRail extends View {
         set(STREAMS[i], v > 0 ? 0 : was[i] > 0 ? was[i] : Math.max(1, mx / 3));
     }
 
+    private void begin() { for (int i = 0; i < STREAMS.length; i++) from[i] = am.getStreamVolume(STREAMS[i]); }
+
     // ---- there and gone
 
     private int wide() { return Math.round((all ? ALL_WIDE : WIDE) * dp); }
@@ -99,6 +103,7 @@ final class VolumeRail extends View {
             invalidate();
             return;
         }
+        notches.clear();
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(wide(), tall(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
         try { wm.addView(this, lp); shown = true; } catch (RuntimeException t) { Incidents.fail(getContext(), "the volume", t); return; }
@@ -106,6 +111,7 @@ final class VolumeRail extends View {
     }
     void hide() {
         held = 0; h.removeCallbacks(again); h.removeCallbacks(away); if (!shown) return; animate().cancel();
+        for (int i = 0; i < STREAMS.length; i++) { int v = am.getStreamVolume(STREAMS[i]); if (v != from[i]) Notch.stopped(getContext(), "volume " + NAMES[i], part(STREAMS[i])); from[i] = v; }        // where it was left
         animate().alpha(0).translationX(24 * dp).setDuration(140).withEndAction(new Runnable() { public void run() { if (!shown) return; shown = all = false; wm.removeView(VolumeRail.this); } });
     }
 
@@ -142,6 +148,7 @@ final class VolumeRail extends View {
         if (all) { every(c, X); return; }
         int i = at(now), col = colour(i); float top = TOP * dp, y = foot() - (foot() - top) * part(now), end = X - 30 * dp;
         line(c, X, top, X, foot(), 0xFF2A2E42, 1.5f); if (y < foot()) line(c, X, y, X, foot(), col, 3);
+        for (double[] n : notches(now)) { float ny = foot() - (foot() - top) * (float) n[0]; line(c, X + 5 * dp, ny, X + 11 * dp, ny, Metro.SUB, 1.4f); }
         float ly = Math.max(top + 14 * dp, Math.min(foot() - 34 * sd, y));
         way.reset();
         way.moveTo(X, y);
@@ -166,7 +173,7 @@ final class VolumeRail extends View {
             line(c, X, ny, b + 8 * dp, ny, col, 1.5f);
             word(c, NAMES[i], b, ny, 16, off ? Metro.DIM : Metro.TEXT, MetroShade.regular, Paint.Align.RIGHT);
             word(c, says(STREAMS[i]), a, ny, 16, off ? Metro.DIM : col, MetroShade.light, Paint.Align.LEFT);
-            line(c, a, ly, b, ly, 0xFF2A2E42, 1.5f); if (!off) line(c, a, ly, a + (b - a) * part(STREAMS[i]), ly, col, 3);
+            line(c, a, ly, b, ly, 0xFF2A2E42, 1.5f); if (!off) line(c, a, ly, a + (b - a) * part(STREAMS[i]), ly, col, 3); for (double[] n : notches(STREAMS[i])) { float nx = a + (b - a) * (float) n[0]; line(c, nx, ly + 5 * dp, nx, ly + 10 * dp, Metro.SUB, 1.4f); }
         }
     }
     private String where() { for (Devices.D d : Devices.connected()) if (Devices.ears(d)) return Devices.shortName(d.name).toLowerCase(java.util.Locale.getDefault()); return ""; }
@@ -198,6 +205,7 @@ final class VolumeRail extends View {
     }
     private void slide(float x, float y) {
         int s = all ? STREAMS[on] : now; float a = 40 * dp, b = getWidth() - (EDGE + 30) * dp, q = all ? (x - a) / (b - a) : (foot() - y) / (foot() - TOP * dp);
+        q = (float) Notch.pull(notches(s), Math.max(0, Math.min(1, q))); boolean t = Notch.on(notches(s), q); if (t && !ticked) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); ticked = t;
         set(s, Math.round(Math.max(0, Math.min(1, q)) * Math.max(1, am.getStreamMaxVolume(s))));
     }
 }

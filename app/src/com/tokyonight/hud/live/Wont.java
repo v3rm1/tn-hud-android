@@ -67,6 +67,8 @@ final class Wont {
     }
 
     // ---- the search bar
+    /** how much a thing is looked for here and now */
+    static double wanted(Context c, String key) { if (key == null || !Adapt.on(c)) return 0; Morph.load(Prefs.of(c)); String k = key.replace('|', ' '); String b = "K" + Morph.ctx(c, HudBus.data)[2]; synchronized (Morph.class) { double here = Morph.count(b, k); return here + Math.max(0, Morph.count("K*", k) - here) / 3; } }
     static final int FIRST = 3;
     static String key(Object o) {
         if (o instanceof HudLauncher.App) return "a" + ((HudLauncher.App) o).key;

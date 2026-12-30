@@ -48,7 +48,7 @@ final class Stale {
     private static int looks(Context c, int kind) { int[] v = paces(c).get(kind); return v == null ? LOOKS : looks(java.util.Arrays.copyOf(v, 10), v[10]); }
     private static void count(Context c, int kind, int at) { int[] v = paces(c).get(kind); if (v == null) paces(c).put(kind, v = new int[11]); int all = 0; for (int x : v) all += x; if (all > 60) for (int i = 0; i < 11; i++) v[i] = v[i] * 3 / 4; v[at]++; Prefs.of(c).edit().putString("lnZ_look", text(paces(c))).apply(); }
     /** something is done with a row */
-    static void acted(Context c, HomeData.Item e) { if (!may(e, System.currentTimeMillis())) return; Seen s = items(c).get(key(e)); count(c, e.kind, s == null || !s.sign.equals(sign(e)) ? 0 : Math.min(9, s.n)); }
+    static void acted(Context c, HomeData.Item e) { Wont.note(c, "bid", String.valueOf(e.kind)); if (!may(e, System.currentTimeMillis())) return; Seen s = items(c).get(key(e)); count(c, e.kind, s == null || !s.sign.equals(sign(e)) ? 0 : Math.min(9, s.n)); }
     static void forget() { paces = null; }
     static boolean on(Context c) { return Prefs.of(c).getBoolean("hmSmall", true); }
     private static HashMap<String, Seen> items(Context c) { if (items == null) items = list(Prefs.str(c, "hmStale", "")); return items; }

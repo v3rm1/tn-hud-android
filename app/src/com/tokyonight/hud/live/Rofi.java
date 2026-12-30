@@ -147,7 +147,7 @@ final class Rofi {
         in.requestFocus();
         if (!Keep.out(l, "ahead")) ahead = Wont.ahead(l);
         if (!ahead.isEmpty()) Keep.shown(l, "ahead");
-        refresh();
+        refresh(); gather();
     }
 
     String raw() { return in.getText().toString(); }
@@ -192,6 +192,46 @@ final class Rofi {
         if (!sure && !raw.equals(foundFor)) { enterFor = raw; return; }
         pick(o);
     }
+    // ---- nothing typed: three or four words that split everything on the phone (Halves)
+    private static final int PART = 90, REST = 91, BACK = 92; private static final int[] HUES = {Metro.ACCENT, HomeData.VIOLET, HomeData.ORANGE, HomeData.GREEN};
+    private static final java.util.HashMap<String, Integer> sorts = new java.util.HashMap<String, Integer>();                     // Android's sort of each app, asked once
+    private ArrayList<Halves.Thing> every, left; private final ArrayList<Object[]> steps = new ArrayList<Object[]>(); private final ArrayList<String> path = new ArrayList<String>(); private ArrayList<Halves.Part> parts = new ArrayList<Halves.Part>();
+    /** everything that can be found so, with how much it is wanted here and now; read by a worker as the bar comes up */
+    private void gather() {
+        if (l.splitFrom != null || !Prefs.of(l).getBoolean("sbHalves", true)) return;
+        final ArrayList<HudLauncher.App> A = new ArrayList<HudLauncher.App>(l.apps); Bg.run(new Runnable() { public void run() {
+            final ArrayList<Halves.Thing> T = new ArrayList<Halves.Thing>(); long now = System.currentTimeMillis(); android.content.SharedPreferences sp = Prefs.of(l);
+            try {
+                for (HudLauncher.App a : A) {
+                    if (l.hidden(a) || a.cn == null) continue; String pkg = a.cn.getPackageName(); Integer s; synchronized (sorts) { s = sorts.get(pkg); } if (s == null) { try { s = l.getPackageManager().getApplicationInfo(pkg, 0).category; } catch (android.content.pm.PackageManager.NameNotFoundException e) { s = -1; } synchronized (sorts) { sorts.put(pkg, s); } }
+                    T.add(new Halves.Thing(a.label, 0.1 + a.now(now) + 2 * Wont.wanted(l, Wont.key(a)), a, Halves.tags(a.label + " " + pkg.replace('.', ' '), s)));
+                }
+                for (Actions.A a : Actions.ALL) { Row r = new Row(Row.PAGE, a.title, a.sub, a.id, null); T.add(new Halves.Thing(a.title, 0.05 + Actions.use(sp, a.id) + 2 * Wont.wanted(l, Wont.key(r)), r, Halves.tags(a.title + " " + a.words, -1))); }
+                for (String[] s : SETTINGS) { Row r = new Row(Row.SETTING, s[0], "settings", s[1], null); java.util.HashSet<String> t = Halves.tags(s[0], -1); t.clear(); t.add("switch"); T.add(new Halves.Thing(s[0], 0.05 + 2 * Wont.wanted(l, Wont.key(r)), r, t)); }
+                ArrayList<Bonds.Who> W = new ArrayList<Bonds.Who>(); int today = Days.day(now); for (Bonds.Who w : Bonds.touch(l).values()) if (w.days.size() >= 3 || w.starred) W.add(w); final int from = today - 60;
+                java.util.Collections.sort(W, new Comparator<Bonds.Who>() { public int compare(Bonds.Who x, Bonds.Who y) { return y.days.tailSet(from).size() - x.days.tailSet(from).size(); } });
+                for (Bonds.Who w : W.subList(0, Math.min(15, W.size()))) { Row r = new Row(Row.CONTACT, w.name, "contact", android.provider.ContactsContract.Contacts.getLookupUri(0, w.key).toString(), null); T.add(new Halves.Thing(w.name, 0.1 + 0.05 * w.days.tailSet(from).size(), r, new java.util.HashSet<String>(java.util.Collections.singleton("reach")))); }
+            } catch (RuntimeException e) { Incidents.fail(l, "find by words", e); }
+            in.post(new Runnable() { public void run() { every = left = T; if (d.isShowing() && raw().trim().isEmpty()) refresh(); } });
+        } });
+    }
+    private void halves() {
+        if (left == null || left.isEmpty()) return; boolean few = left.size() <= Halves.FEW; parts = new ArrayList<Halves.Part>();
+        if (!few) parts = Halves.split(left, new java.util.HashSet<String>(path));
+        for (Halves.Thing t : Halves.best(left, few ? Halves.FEW : 3)) { String k = Found.key(t.what); boolean had = false; for (Object o : rows) had |= o == t.what || k != null && k.equals(Found.key(o)); if (!had && (few || t.worth > 0.3 && rows.size() < 3)) rows.add(t.what); }
+        for (int i = 0; i < parts.size(); i++) rows.add(new Row(PART, Halves.name(parts.get(i).word), String.valueOf(parts.get(i).has.size()), null, parts.get(i)));
+        if (!few && !Halves.others(left, parts).isEmpty()) rows.add(new Row(REST, "something else", null, null, null));
+        if (!steps.isEmpty()) rows.add(new Row(BACK, "one step back", null, null, null));
+    }
+    /** a word tapped, or a way back; false: a thing itself */
+    @SuppressWarnings("unchecked")
+    private boolean split(Object o) {
+        if (!(o instanceof Row) || ((Row) o).kind < PART) return false; Row r = (Row) o; MetroFx.both(res, MetroFx.TICK);
+        if (r.kind == BACK) { Object[] s = steps.remove(steps.size() - 1); left = (ArrayList<Halves.Thing>) s[0]; while (path.size() > (Integer) s[1]) path.remove(path.size() - 1); }
+        else { steps.add(new Object[]{left, path.size()}); if (r.kind == REST) { ArrayList<Halves.Thing> rest = Halves.others(left, parts); for (Halves.Part p : parts) path.add(p.word); left = rest; } else { Halves.Part p = (Halves.Part) r.ref; path.add(p.word); left = p.has; } }
+        refresh(); return true;
+    }
+
     private ArrayList<Object> ahead = new ArrayList<Object>();     // what you usually look for here, before anything is typed
     private Object held; private String heldFor = ""; private String waysOf = ""; private boolean waysRead; private Options.Opts ways = new Options.Opts();      // the one held; what can be done with the one that shows it
 
@@ -199,7 +239,8 @@ final class Rofi {
         rows.clear();
         String raw = raw().trim(); if (!raw.equals(heldFor)) { held = null; heldFor = raw; }
         if (termOut != null && !raw.equals(termFor)) termOut = null;
-        if (raw.isEmpty()) { if (l.splitFrom == null && termOut == null) rows.addAll(ahead); render(); return; }
+        if (raw.isEmpty()) { if (l.splitFrom == null && termOut == null) { if (steps.isEmpty()) rows.addAll(ahead); halves(); } render(); return; }
+        if (!steps.isEmpty()) { steps.clear(); path.clear(); left = every; }
         if (raw.startsWith("$")) { term(raw.substring(1).trim()); render(); return; }
         if (raw.startsWith("=")) { calc(raw.substring(1), true); render(); return; }
         if (Calc.looksLike(raw)) calc(raw, false);
@@ -294,10 +335,11 @@ final class Rofi {
         Object shows = held != null ? held : rows.isEmpty() ? null : rows.get(0);
         for (int i = rows.size() - 1; i >= 0; i--) {              // the best stands next to the bar
             final Object o = rows.get(i);
-            TextView t = line(words(o), 17, i == 0 ? Metro.ACCENT : o instanceof Row && ((Row) o).kind == Row.INFO ? Metro.SUB : Metro.TEXT);
-            t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setMinHeight(px(48)); t.setGravity(Gravity.CENTER_VERTICAL); t.setTag("leaf");
+            final boolean word = o instanceof Row && ((Row) o).kind == PART; int hue = 0; if (word) for (int k = 0; k < parts.size(); k++) if (parts.get(k) == ((Row) o).ref) hue = HUES[k % HUES.length];
+            TextView t = line(words(o), word ? 22 : 17, word ? hue : o instanceof Row && ((Row) o).kind > PART ? Metro.SUB : i == 0 ? Metro.ACCENT : o instanceof Row && ((Row) o).kind == Row.INFO ? Metro.SUB : Metro.TEXT);
+            t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setMinHeight(px(48)); t.setGravity(Gravity.CENTER_VERTICAL); t.setTag("leaf"); if (word) t.setTypeface(MetroShade.light);
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick(o); } });
-            t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { held = o; render(); return true; } });
+            if (!(o instanceof Row) || ((Row) o).kind < PART) t.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { held = o; render(); return true; } });
             res.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             if (o == shows) waysLine(o);
         }
@@ -413,8 +455,9 @@ final class Rofi {
     }
 
     void pick(Object o) {
+        if (split(o)) return;
         Wont.searched(l, o); Found.chosen(l, HudLauncher.norm(raw().trim()), o);
-        if (raw().trim().isEmpty()) { Keep.used(l, "ahead"); String k = Wont.key(o); if (k != null) Rue.took("K" + k, o instanceof HudLauncher.App ? ((HudLauncher.App) o).label : ((Row) o).label); }
+        if (raw().trim().isEmpty() && ahead.contains(o)) { Keep.used(l, "ahead"); String k = Wont.key(o); if (k != null) Rue.took("K" + k, o instanceof HudLauncher.App ? ((HudLauncher.App) o).label : ((Row) o).label); }
         if (o instanceof Row) { pickRow((Row) o); return; }
         if (o instanceof HudLauncher.App) { l.typed = HudLauncher.norm(raw().trim()); d.dismiss(); l.launch((HudLauncher.App) o); }
     }

@@ -11,26 +11,20 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
-import java.util.Locale;
 
 /**
- * Searchable 7-day notification history viewer over NoteLog. Pure-black mono list with live filter;
- * tap any notification to copy its text to the clipboard.
+ * The notification history (NoteLog), newest first, with a filter. The list steps back as it is thrown (Rush): messages, hours, days. A tap
+ * opens one in full, to copy it, put it in today's note or see only that app.
  */
 public class NoteHistoryAct extends Activity {
-    private LinearLayout list;
+    private Rush list; private android.widget.FrameLayout box; private View none; private final Bg.Newest reading = new Bg.Newest("tnhud-history");
     private TextView count;
     private EditText searchEt;
     private float dp;
     private Typeface mono;
-    private final SimpleDateFormat df = new SimpleDateFormat("HH:mm", Locale.UK);
-    private final SimpleDateFormat dayFmt = new SimpleDateFormat("EEE d MMM", Locale.UK);
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -87,74 +81,34 @@ public class NoteHistoryAct extends Activity {
         });
         root.addView(sWrap);
 
-        ScrollView sv = new ScrollView(this);
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(0, Math.round(10 * dp), 0, Math.round(24 * dp));
-        sv.addView(list);
-        root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        box = new android.widget.FrameLayout(this); list = new Rush(this, new Rush.Does() {
+            public void copy(String[] r) {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE); if (cm == null) return;
+                cm.setPrimaryClip(ClipData.newPlainText("notification", text(r))); Metro.toast(NoteHistoryAct.this, "Copied notification");
+            }
+            public void note(String[] r) { Metro.toast(NoteHistoryAct.this, Integrations.appendDaily(NoteHistoryAct.this, r[1] + " \u2014 " + text(r))); }
+            public void only(String app) { searchEt.setText(app); searchEt.setSelection(app.length()); }
+        });
+        box.addView(list); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f); lp.topMargin = Math.round(8 * dp); root.addView(box, lp);
         setContentView(root);
         render("");
     }
 
-    private void render(String query) {
-        list.removeAllViews();
-        ArrayList<String[]> rows = NoteLog.find(this, query, 120);
-        count.setText(Calm.say(rows.size() + (rows.size() == 1 ? " ENTRY" : " ENTRIES") + "  \u00b7  TAP COPY \u00b7 HOLD DAILY"));
-        if (rows.isEmpty()) {
-            list.addView(SubAppChrome.emptyCard(this, query.trim().isEmpty() ? "NO LOGGED NOTIFICATIONS" : "NO MATCHES",
-                    query.trim().isEmpty() ? "Notifications are archived automatically for 7 days once TN-HUD Link is live." : "No notification matched \"" + query.trim() + "\".",
-                    HomeData.CYAN, query.trim().isEmpty() ? "OPEN INBOX" : "CLEAR FILTER", new Runnable() { public void run() {
-                        if (!query.trim().isEmpty() && searchEt != null) searchEt.setText("");
-                        else try { startActivity(new android.content.Intent(NoteHistoryAct.this, InboxAct.class)); } catch (Throwable ignored) { }
-                    } }));
-            return;
-        }
-        int today = Days.day(System.currentTimeMillis());
-        String lastDay = "";
-        for (final String[] p : rows) {
-            long ts = 0;
-            try { ts = Long.parseLong(p[0]); } catch (NumberFormatException ignored) { }
-            int dKey = ts > 0 ? Days.day(ts) : today;
-            String dLbl = dKey == today ? "TODAY" : dKey == today - 1 ? "YESTERDAY" : dayFmt.format(new Date(ts)).toUpperCase(Locale.UK);
-            if (!dLbl.equals(lastDay)) {
-                lastDay = dLbl;
-                TextView dh = tv("// " + dLbl, 10, HomeData.CYAN);
-                dh.setPadding(0, Math.round(12 * dp), 0, Math.round(4 * dp));
-                list.addView(dh);
-            }
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, Math.round(8 * dp), 0, Math.round(8 * dp));
-            String when = ts > 0 ? df.format(new Date(ts)) : "";
-            TextView appTv = tv(when + "  \u00b7  " + p[1].toUpperCase(Locale.ROOT) + "  (tap app to filter)", 10, Metro.ACCENT);
-            appTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                if (searchEt != null && !p[1].isEmpty()) { searchEt.setText(p[1]); searchEt.setSelection(p[1].length()); }
-            } });
-            row.addView(appTv);
-            if (!p[2].isEmpty()) row.addView(tv(p[2], 13, Metro.TEXT));
-            if (!p[3].isEmpty()) row.addView(tv(p[3], 12, Metro.DIM));
-            final String copyText = (p[2].isEmpty() ? "" : p[2] + ": ") + p[3];
-            row.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    try {
-                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("notification", copyText));
-                        Metro.toast(NoteHistoryAct.this, "Copied notification");
-                    } catch (Throwable ignored) { }
-                }
-            });
-            row.setOnLongClickListener(new View.OnLongClickListener() {
-                public boolean onLongClick(View v) {
-                    Metro.toast(NoteHistoryAct.this, Integrations.appendDaily(NoteHistoryAct.this, p[1] + " \u2014 " + copyText));
-                    return true;
-                }
-            });
-            list.addView(row);
-            View div = new View(this);
-            div.setBackgroundColor(0x22FFFFFF);
-            list.addView(div, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(dp))));
-        }
+    private static String text(String[] r) { return (r[2].isEmpty() ? "" : r[2] + ": ") + r[3]; }
+
+    private void render(final String query) {
+        reading.ask(new Runnable() { public void run() {
+            final ArrayList<String[]> rows = NoteLog.find(NoteHistoryAct.this, query, 20000);
+            runOnUiThread(new Runnable() { public void run() { if (!isDestroyed() && query.equals(searchEt.getText().toString())) show(query, rows); } });
+        } });
+    }
+    private void show(final String query, ArrayList<String[]> rows) {
+        count.setText(Calm.say(rows.size() + (rows.size() == 1 ? " ENTRY" : " ENTRIES") + "  \u00b7  TAP OPENS, THROW IT FOR THE DAYS"));
+        list.show(rows); list.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE); if (none != null) { box.removeView(none); none = null; } if (!rows.isEmpty()) return;
+        final boolean all = query.trim().isEmpty();
+        none = SubAppChrome.emptyCard(this, all ? "NO LOGGED NOTIFICATIONS" : "NO MATCHES", all ? "Notifications are archived automatically for 7 days once TN-HUD Link is live." : "No notification matched \"" + query.trim() + "\".",
+                HomeData.CYAN, all ? "OPEN INBOX" : "CLEAR FILTER", new Runnable() { public void run() { if (!all) searchEt.setText(""); else startActivity(new android.content.Intent(NoteHistoryAct.this, InboxAct.class)); } });
+        box.addView(none, new android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
     }
 
     private TextView tv(String s, float sp, int col) { return Cyber.text(this, s, sp, col, mono); }

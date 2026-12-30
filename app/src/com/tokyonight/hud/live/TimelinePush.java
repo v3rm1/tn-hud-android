@@ -10,7 +10,8 @@ import java.util.ArrayList;
  * A card of the timeline held and dragged to another time: it pushes the events after it. The free time between two is a spring
  * down the axis: it takes the push until it is flat, then the next card moves, and is late by what is left over (Knock's sums).
  * The first one with enough room stops the wave. Let go, the dial's question comes up (move it, leave it, try it in day B) with
- * the cards held where they are, and they run to wherever that leaves them. HomeTimeline draws the cards, this says where.
+ * the cards held where they are, and they run to wherever that leaves them. The tasks laid into the free time flow round it meanwhile (flow):
+ * each says the hour it would have, as DayPlan will lay it, or that it gives way. HomeTimeline draws the cards, this says where.
  */
 final class TimelinePush {
     static final float SCALE = 1.5f;                              // dp a minute, once a gap is flat or there is none
@@ -92,11 +93,30 @@ final class TimelinePush {
         if (d0 != null && from >= 0 && from < t.items.size()) d0.shift(t.items.get(from), 0);
         from = -1;
         dragging = asking = false;
-        now = null;
+        now = null; still();
         MetroFx.cue(t.getContext(), MetroFx.FOLD);
         t.invalidate();
         t.post(new Runnable() { public void run() { t.refresh(true); } });
     }
+
+    // ---- the day gives way
+    private long[] flows; private String flowOf = ""; private ArrayList<Doing.Done> did; private Doing.Where where;
+    /** when each row would be once the events stand at at[] (their new starts; the others' as they are): tasks laid anew, 0: it gives way */
+    long[] flow(long[] at) {
+        int n = t.items.size(); StringBuilder k = new StringBuilder(); for (int i = 0; i < n; i++) k.append(t.items.get(i).kind == HomeData.PLAN ? "p" + t.items.get(i).title : at[i] / (5 * M)).append(','); String key = k.toString(); if (key.equals(flowOf) && flows != null && flows.length == n) { long[] r = at.clone(); for (int i = 0; i < n; i++) if (t.items.get(i).kind == HomeData.PLAN) r[i] = flows[i]; return r; }
+        ArrayList<HomeData.Item> ev = new ArrayList<HomeData.Item>(); ArrayList<Doing.Want> W = new ArrayList<Doing.Want>(); ArrayList<Integer> who = new ArrayList<Integer>();
+        ArrayList<HomeData.Item> P = new ArrayList<HomeData.Item>(); for (HomeData.Item e : t.items) if (e.kind == HomeData.PLAN) P.add(e); for (HomeData.Item e : t.plain.waits) if (e.kind == HomeData.PLAN) P.add(e);                 // those that wait for room take their hours too
+        java.util.Collections.sort(P, new java.util.Comparator<HomeData.Item>() { public int compare(HomeData.Item x, HomeData.Item y) { return x.by != y.by ? Long.compare(x.by, y.by) : Long.compare(x.end - x.at, y.end - y.at); } });      // as DayPlan does
+        for (HomeData.Item e : P) { W.add(new Doing.Want(e.title, e.end - e.at, e.by > 0 ? e.by : HomeData.dayStart() + 22 * 3600000L)); who.add(t.items.indexOf(e)); }
+        for (int i = 0; i < n; i++) { HomeData.Item e = t.items.get(i); if (e.kind == HomeData.EVENT && !e.allDay && e.end > e.at) { HomeData.Item x = new HomeData.Item(); x.at = at[i]; x.end = at[i] + e.till() - e.at; ev.add(x); } }
+        if (did == null) { did = Doing.all(t.getContext()); where = did.size() < Doing.LEAST ? null : Doing.where(); }
+        long[] s = Doing.pack(DayPlan.gaps(ev, System.currentTimeMillis(), HomeData.dayStart() + 22 * 3600000L), W, did, where), r = at.clone(); for (int i = 0; i < s.length; i++) if (who.get(i) >= 0) r[who.get(i)] = s[i];
+        flows = r; flowOf = key; return r;
+    }
+    void still() { flows = null; flowOf = ""; did = null; where = null; }
+    /** what a task says while something is moved: {text, colour, time}, null when it stays */
+    static Object[] gives(HomeData.Item e, long at) { return at == e.at ? null : at == 0 ? new Object[]{"gives way", HomeData.RED, e.at} : new Object[]{Depart.span(Math.abs(at - e.at) / M) + (at > e.at ? " later" : " earlier"), HomeData.CYAN, at}; }
+    private long[] shifted() { long[] a = new long[t.items.size()]; for (int i = 0; i < a.length; i++) { int c = at(i); a[i] = t.items.get(i).at + (c < 0 || now == null ? 0 : c == 0 ? step(now.moved) * M : Math.round(now.late[c]) * M); } return a; }
 
     boolean busy() { return from >= 0 && (dragging || asking); }
 
@@ -116,6 +136,7 @@ final class TimelinePush {
 
     /** what card i says while the wave runs: {text, colour, time}, or null for its usual words */
     Object[] says(int i) {
+        if (busy() && now != null && i < t.items.size() && t.items.get(i).kind == HomeData.PLAN) return gives(t.items.get(i), flow(shifted())[i]);
         int c = busy() && now != null ? at(i) : -1; if (c < 0) return null;
         HomeData.Item e = t.items.get(i); int m = step(now.moved);
         if (c == 0) return new Object[]{m == 0 ? "where it was" : "moved " + Depart.span(Math.abs(m)) + (m > 0 ? " later" : " earlier"), Metro.ACCENT, e.at + m * M};

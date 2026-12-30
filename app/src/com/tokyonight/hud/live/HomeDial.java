@@ -371,8 +371,8 @@ final class HomeDial extends HomeView {
         float cap = tp.getTextSize() * 0.71f, base = cy + cap / 2 - 6 * dp; tp.setColor(busy ? Metro.TEXT : DayThread.ink(DayThread.hour(now))); if (flowing.draw(c, tp, big, cx, base, busy || Motion.booting() || !Motion.on(ms.l))) postInvalidateOnAnimation();
         tp.setTypeface(MetroShade.regular);
         tp.setTextSize(13 * sd);
-        if (!label.isEmpty()) { tp.setColor(Metro.ACCENT); c.drawText(Metro.shrink(tp, label, wide * 0.74f), cx, base - cap - 12 * dp, tp); }
-        tp.setTextSize(13 * sd); tp.setColor(busy ? Metro.TEXT : Metro.SUB); c.drawText(Metro.shrink(tp, sub, wide * 0.82f), cx, base + 27 * dp, tp);
+        if (!label.isEmpty()) { tp.setColor(Metro.ACCENT); c.drawText(Metro.brief(tp, label, wide * 0.74f), cx, base - cap - 12 * dp, tp); }
+        tp.setTextSize(13 * sd); tp.setColor(busy ? Metro.TEXT : Metro.SUB); c.drawText(Metro.brief(tp, sub, wide * 0.82f), cx, base + 27 * dp, tp);
         drawAdd(c, cx, base + 54 * dp);
     }
 

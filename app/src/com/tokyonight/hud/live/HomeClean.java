@@ -193,7 +193,7 @@ final class HomeClean {
                                 }
                             });
                         }
-                        c.drawText(Metro.shrink(tp, side, w * 0.32f), w, base, tp);
+                        c.drawText(Metro.brief(tp, side, w * 0.32f), w, base, tp);
                         tp.setTextAlign(Paint.Align.LEFT);
                     }
                     tp.setTextSize(13 * sd);
@@ -201,7 +201,7 @@ final class HomeClean {
                     String name = Metro.shrink(tp, r.label(), w * 0.36f);
                     c.drawText(name, 0, base, tp);
                     float X = Threaded.TIME * sd, kw = Math.max(X, tp.measureText(name) + 12 * dp);
-                    tp.setTextSize(15 * sd); tp.setColor(HomeTimeline.withA(r.key.equals("chats") && colour(r) == Metro.TEXT ? Ink.now(ms.l, Metro.TEXT) : colour(r), a)); String v = small ? "" : Metro.shrink(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
+                    tp.setTextSize(15 * sd); tp.setColor(HomeTimeline.withA(r.key.equals("chats") && colour(r) == Metro.TEXT ? Ink.now(ms.l, Metro.TEXT) : colour(r), a)); String v = small ? "" : r.key.startsWith("chat") ? Metro.shrink(tp, r.value, w - kw - rw) : Metro.brief(tp, r.value, w - kw - rw); c.drawText(v, kw, base, tp);
                     if (!small) Sure.rule(c, p, kw, kw + tp.measureText(v), base + 6 * dp, HomeTimeline.withA(colour(r), a), Sure.of(r), dp);
                     if (r.key.equals(chosen) && opts != null) {
                         float k = row() / 38, y = f[0] + row();

@@ -39,6 +39,7 @@ final class HomeOne {
         sv.setVerticalFadingEdgeEnabled(true); sv.setFadingEdgeLength(ms.px(28)); sv.setFillViewport(true);      // it is told its window's height (Figure stands in what is left)
         sv.addView(tl, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         tl.own = sv;
+        sv.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { public void onLayoutChange(View v, int a, int b, int c, int e, int a0, int b0, int c0, int e0) { if (e - b != e0 - b0) tl.post(new Runnable() { public void run() { tl.refresh(true); } }); } });      // the rows bid for the room there is
         int screen = ms.l.getResources().getDisplayMetrics().heightPixels;
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(ms.px(240), Math.round(screen * 0.34f)));
         slp.topMargin = ms.px(6);

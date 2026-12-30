@@ -97,6 +97,13 @@ final class Metro {
         return android.text.TextUtils.ellipsize(s, p, maxW, android.text.TextUtils.TruncateAt.END).toString();
     }
 
+    /** a title or a line of the launcher's own in maxW px: in full, else in fewer words at the same size (Brief), and only then smaller or cut (shrink) */
+    static String brief(final android.text.TextPaint p, String s, float maxW) {
+        if (s == null || s.isEmpty() || maxW <= 0 || p.measureText(s) <= maxW) return s == null ? "" : s;
+        String b = Brief.fit(s, maxW, new Brief.Wide() { public float of(String x) { return p.measureText(x); } });
+        return b != null ? b : shrink(p, s, maxW);
+    }
+
     /** a one-line TextView shrinks its text to fit (Android's autosize), down to 75 % of its size and never under 9 sp,
      *  before it ellipsizes; set once its size is final (posted), as autosize then owns the size. Not for fields. */
     static void shrinkable(final android.widget.TextView t) {
@@ -305,7 +312,7 @@ final class Metro {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final float dp;
         float value;
-        BarListener l;
+        BarListener l; String slider; private java.util.ArrayList<double[]> notches = new java.util.ArrayList<double[]>(); private boolean drawn, on;      // slider: its name for Notch, null: none
 
         Bar(Context c, float dp) { super(c); this.dp = dp; }
 
@@ -313,6 +320,8 @@ final class Metro {
             float w = getWidth(), mid = getHeight() / 2f, x = Math.max(5 * dp, Math.min(w - 5 * dp, value * w));
             p.setColor(LINE); c.drawRect(0, mid - dp, w, mid + dp, p);
             p.setColor(ACCENT); c.drawRect(0, mid - dp, x, mid + dp, p);
+            if (slider != null && !drawn) notches = Notch.here(getContext(), slider);
+            p.setColor(SUB); for (double[] n : notches) c.drawRect((float) n[0] * w - 0.7f * dp, mid + 6 * dp, (float) n[0] * w + 0.7f * dp, mid + 12 * dp, p);          // where you usually stop
             p.setColor(TEXT); c.drawRect(x - 5 * dp, mid - 10 * dp, x + 5 * dp, mid + 10 * dp, p);
         }
 
@@ -320,7 +329,9 @@ final class Metro {
             int a = e.getActionMasked();
             if (a == MotionEvent.ACTION_DOWN) getParent().requestDisallowInterceptTouchEvent(true);
             if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_MOVE || a == MotionEvent.ACTION_UP) {
-                value = Math.max(0.01f, Math.min(1f, e.getX() / Math.max(1, getWidth())));
+                float x = Math.max(0.01f, Math.min(1f, e.getX() / Math.max(1, getWidth()))); if (a == MotionEvent.ACTION_DOWN && slider != null) notches = Notch.here(getContext(), slider);
+                value = (float) Notch.pull(notches, x); boolean was = on; on = Notch.on(notches, value); if (on && !was && a == MotionEvent.ACTION_MOVE) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                drawn = a != MotionEvent.ACTION_UP; if (a == MotionEvent.ACTION_UP && slider != null) Notch.stopped(getContext(), slider, value);
                 invalidate();
                 if (l != null) l.onBar(value, a == MotionEvent.ACTION_UP);
             }

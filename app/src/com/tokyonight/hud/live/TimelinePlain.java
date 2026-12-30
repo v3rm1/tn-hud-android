@@ -18,7 +18,7 @@ final class TimelinePlain {
     private static final long OUT = 260; private String leaving, shownAt = ""; private long leaveAt, lit; private float litQ;
     /** the ring touched at an event (0: let go): its row lights up */
     void glance(long id) { if (id != 0) { lit = id; litOn = true; } else litOn = false; t.invalidate(); }
-    private boolean litOn;
+    private boolean litOn, ringWas;
     /** the event dragged round the ring, among these rows, or -1 */
     private int ringed() {
         HomeDial d = HomeDial.last == null ? null : HomeDial.last.get();
@@ -65,6 +65,34 @@ final class TimelinePlain {
         });
     }
     private String chosen; private Options.Opts opts = new Options.Opts(); private String optsOf = "";
+
+    // ---- the room goes to what matters (Bid): decided as the home comes up or a row comes in, not while you look
+    private final java.util.HashMap<String, Integer> got = new java.util.HashMap<String, Integer>(); private String bidOf = ""; private long bidSince; private boolean everyRow; final ArrayList<HomeData.Item> waits = new ArrayList<HomeData.Item>();
+    private boolean bids() { return t.view == HomeViews.NOW && t.dayOff == 0 && t.about == null && !t.shaped() && !unfolded && t.own != null && t.own.getHeight() > 0 && Prefs.of(t.getContext()).getBoolean("hmBid", true); }
+    private int level(HomeData.Item e) { Integer l = got.get(HomeSeen.key(e)); return l == null ? -9 : l; }
+    private boolean small(HomeData.Item e) { int l = level(e); return l == -9 ? Stale.small(t.ms.l, e, System.currentTimeMillis()) : l == Bid.NAME; }
+    /** the rows that get room; the others wait. open is kept on its row */
+    private ArrayList<HomeData.Item> bid(ArrayList<HomeData.Item> R, long now) {
+        if (bidSince != HomeSeen.since) { bidSince = HomeSeen.since; everyRow = false; bidOf = ""; }
+        waits.clear(); if (!bids() || everyRow || R.size() < 2) { got.clear(); bidOf = ""; return R; }
+        int n = R.size(), high = Math.round(t.own.getHeight() / (t.dp * t.k())); StringBuilder b = new StringBuilder().append(high).append(open < 0 ? "" : HomeSeen.key(R.get(open))).append(t.figure == null); for (HomeData.Item e : R) b.append('|').append(HomeSeen.key(e)).append(under(e));
+        if (!b.toString().equals(bidOf)) {
+            bidOf = b.toString(); double[] w = new double[n]; int[] least = new int[n], most = new int[n]; int gap = Math.round(2 * t.dens), room = high - 34 - 28 - 40;
+            for (int i = 0; i < n; i++) {
+                HomeData.Item e = R.get(i); if (i == open) { room -= Math.round(head()) + (e.line().isEmpty() ? 0 : SAYS) + Options.STEP + TAIL + gap; least[i] = most[i] = Bid.WAITS; continue; }
+                long time = e.deadline > 0 ? e.deadline : e.at; boolean timed = e.kind == HomeData.EVENT || e.kind == HomeData.PLAN || e.deadline > 0, soon = timed && e.kind != HomeData.PLAN; double until = !timed || e.allDay ? Bid.NEVER : (time - now) / 60000.0;
+                w[i] = Bid.worth(e.kind, e.due, until, (now - e.at) / 60000.0, e.sure, Wont.count(t.getContext(), "bid", String.valueOf(e.kind)), Stale.small(t.ms.l, e, now));
+                boolean must = e.kind == HomeData.EVENT || e.due || e.kind == HomeData.LIVE || e.kind == HomeData.LEAVE || e.kind == HomeData.COOK || HomeSeen.key(e).equals(chosen); least[i] = under(e) ? Bid.SAYS : e.due || must && e.kind != HomeData.EVENT || soon && until < 180 ? Bid.LINE : must ? Bid.NAME : Bid.WAITS;
+                most[i] = e.line().isEmpty() || HomeData.slim(e.kind) ? Bid.LINE : Bid.SAYS;
+            }
+            int[] g = Bid.solve(w, least, most, gap, room);
+            if (t.figure != null) { int less = room - Math.round(Figure.ROOM); if (less > 0) { int[] f = Bid.solve(w, least, most, gap, less); if (Bid.total(w, f) + 3 > Bid.total(w, g)) g = f; } }               // a figure bids too
+            got.clear(); for (int i = 0; i < n; i++) if (i != open) got.put(HomeSeen.key(R.get(i)), g[i]);
+        }
+        ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(); HomeData.Item o = open < 0 ? null : R.get(open); for (HomeData.Item e : R) if (e != o && level(e) == Bid.WAITS) waits.add(e); else L.add(e);
+        if (o != null) open = L.indexOf(o); return L;
+    }
+    private String waiting() { StringBuilder b = new StringBuilder().append(waits.size()).append(waits.size() == 1 ? " more waits: " : " more wait: "); for (int i = 0; i < waits.size(); i++) b.append(i == 0 ? "" : ", ").append(calm(waits.get(i).title)); return b.toString(); }
 
     private final java.util.HashSet<String> came = new java.util.HashSet<String>(); private long cameUntil;       // rows that came over from the view before (Travel)
     private Settle settle; private long settledAt = -1;           // the rows on their way to their places as the home opens
@@ -136,6 +164,7 @@ final class TimelinePlain {
             else { chosen = null; full = false; }
         }
         if (chosen == null && open >= 0 && !one && t.about == null && Ripe.stage(R.get(open).at, now) == Ripe.LINE) open = -1;      // still far off: a line like the others
+        R = bid(R, now);
         String of = open < 0 ? "" : HomeSeen.key(R.get(open)) + now / 60000L + R.get(open).done;
         if (!of.equals(optsOf)) { optsOf = of; opts = open < 0 ? new Options.Opts() : Options.item(t.ms, t, R.get(open)); }
         if (old != null) {
@@ -156,7 +185,7 @@ final class TimelinePlain {
 
     // it can't be made, or a delay reaches it: said in full
     private boolean under(HomeData.Item e) {
-        return e.kind == HomeData.FOUND && !e.sub.isEmpty() || t.about != null && e.note0 != null || e.kind == HomeData.EVENT && !e.allDay && t.dayOff == 0 && t.about == null && EventSheet.isPhysicalLoc(e.loc) && e.at > System.currentTimeMillis() && Ripe.stage(e.at, System.currentTimeMillis()) >= Ripe.PLACE || e.as != null || !e.line().isEmpty() && (e.note != null || e.due && e.kind == HomeData.EVENT);
+        return e.kind == HomeData.FOUND && !e.sub.isEmpty() || t.about != null && e.note0 != null || e.kind == HomeData.EVENT && !e.allDay && t.dayOff == 0 && t.about == null && EventSheet.isPhysicalLoc(e.loc) && e.at > System.currentTimeMillis() && Ripe.stage(e.at, System.currentTimeMillis()) >= Ripe.PLACE || e.as != null || !e.line().isEmpty() && (level(e) == Bid.SAYS || e.note != null || e.due && e.kind == HomeData.EVENT);
     }
 
     float layout() {
@@ -165,16 +194,16 @@ final class TimelinePlain {
         for (int i = 0; i < n; i++) {
             HomeData.Item e = t.items.get(i); boolean o = i == open;
             t.tops[i] = y;
-            t.hs[i] = (o ? e.line().isEmpty() && ways() == 0 ? 10 + head() : head() + (e.line().isEmpty() ? 0 : SAYS) + ways() * Options.STEP + TAIL : under(e) ? 54 : Stale.small(t.ms.l, e, System.currentTimeMillis()) ? 26 : 36) * dp * k;
+            t.hs[i] = (o ? e.line().isEmpty() && ways() == 0 ? 10 + head() : head() + (e.line().isEmpty() ? 0 : SAYS) + ways() * Options.STEP + TAIL : under(e) ? 54 : small(e) ? 26 : 36) * dp * k;
             y += t.hs[i] + 2 * dp * t.dens;
         }
         if (n > 0 && t.dayOff == 0 && t.about == null && !t.push.busy()) {                                        // the room that is left goes between them (Settle)
             float[] may = new float[n]; float top = t.tops[0], room = t.own == null ? 0 : t.own.getHeight() - top;
             for (int i = 0; i + 1 < n; i++) may[i] = Settle.stretch(t.items.get(i + 1).at - Math.max(t.items.get(i).at, t.items.get(i).end < t.items.get(i + 1).at ? t.items.get(i).end : 0)) * dp;
-            t.tops = Settle.glue(t.hs, may, 2 * dp * t.dens, top, room, 20 * dp);
+            t.tops = Settle.glue(t.hs, may, 2 * dp * t.dens, top, room, (waits.isEmpty() ? 20 : 34 + 26 * k) * dp);
             y = t.tops[n - 1] + t.hs[n - 1];
         }
-        return y + 28 * dp;
+        return y + (waits.isEmpty() ? 28 : 28 + 26 * k) * dp;
     }
 
     void draw(Canvas c) {
@@ -201,7 +230,7 @@ final class TimelinePlain {
         final int ink = DayThread.ink(DayThread.hour(System.currentTimeMillis())), ring = ringed();
         final long to = ring < 0 ? 0 : HomeDial.last.get().moveBegin;
         float[] place = t.tops;
-        if (ring >= 0) { long[] ats = new long[t.items.size()]; for (int i = 0; i < ats.length; i++) ats[i] = t.items.get(i).at; place = order(ats, t.hs, ring, to, t.tops[0], 2 * dp * t.dens); }
+        long[] flows = null; if (ring >= 0) { long[] ats = new long[t.items.size()]; for (int i = 0; i < ats.length; i++) ats[i] = i == ring ? to : t.items.get(i).at; flows = t.push.flow(ats); for (int i = 0; i < ats.length; i++) ats[i] = flows[i] == 0 ? t.items.get(i).at : flows[i]; place = order(ats, t.hs, ring, to, t.tops[0], 2 * dp * t.dens); } else if (ringWas) t.push.still(); ringWas = ring >= 0;
         if (Math.abs(litQ - (litOn ? 1 : 0)) > 0.02f) { litQ += ((litOn ? 1 : 0) - litQ) * 0.22f; t.postInvalidateOnAnimation(); } else litQ = litOn ? 1 : 0;
         if (Motion.now() < cameUntil) settledAt = Motion.bootAt; else if (!came.isEmpty()) came.clear();
         if (Motion.booting() && Motion.bootAt != settledAt && Motion.on(t.getContext()) && t.dayOff == 0 && t.about == null && t.tops.length > 1 && t.tops.length == t.items.size()) {
@@ -212,14 +241,14 @@ final class TimelinePlain {
         if (settle != null && (!settle.of(t.tops) || ring >= 0 || t.push.busy() || !settle.step(Motion.now()))) settle = null;
         if (settle != null) { place = settle.y; t.postInvalidateOnAnimation(); }
         for (int i = 0; i < t.items.size(); i++) {
-            HomeData.Item e = t.items.get(i); boolean o = i == open, small = !o && t.dayOff == 0 && t.about == null && !under(e) && Stale.small(t.ms.l, e, System.currentTimeMillis()), slim = HomeData.slim(e.kind), past = t.about == null && t.dayOff == 0 && !(t.shaped() && Density.level == Density.ONE) && (e.done || over(e, now)); String key = HomeSeen.key(e);
-            float[] f = flow.go(t, key, place[i], dp); if (settle != null) f[0] = place[i]; keys.add(key); Object[] says = t.push.says(i);
+            HomeData.Item e = t.items.get(i); boolean o = i == open, small = !o && t.dayOff == 0 && t.about == null && !under(e) && small(e), slim = HomeData.slim(e.kind), past = t.about == null && t.dayOff == 0 && !(t.shaped() && Density.level == Density.ONE) && (e.done || over(e, now)); String key = HomeSeen.key(e);
+            float[] f = flow.go(t, key, place[i], dp); if (settle != null) f[0] = place[i]; keys.add(key); Object[] says = flows != null && e.kind == HomeData.PLAN ? TimelinePush.gives(e, flows[i]) : t.push.says(i);
             if (o) openTop = f[0] + t.push.offset(i); float top = f[0] + t.push.offset(i), sw = i == t.swipeIdx && t.swipeX > 0 ? Math.min(96 * dp, t.swipeX) : 0, mid = top + (o ? 22 + Math.max(0, big() - 24) * 0.65f : small ? 13 : 18) * dp * k;
-            boolean dim = t.push.busy() && e.kind != HomeData.EVENT;
+            boolean dim = t.push.busy() && e.kind != HomeData.EVENT && says == null;
             boolean over = came.contains(key); long late = t.ms.comes(t, t.tops[i], i);
             float gone = key.equals(leaving) ? Math.min(1, (Motion.now() - leaveAt) / (OUT * 0.8f)) : 0, g = e.id != 0 && e.id == lit ? litQ : 0;
             if (gone > 0) t.postInvalidateOnAnimation();
-            float al = f[1] * (1 - gone) * (over ? 1 : Motion.boot(late, 320)) * (dim ? 0.22f : ring >= 0 && i != ring ? 0.5f : past ? 0.5f : e.kind == HomeData.GUESS ? 0.36f + 0.36f * e.sure : 1);
+            float al = f[1] * (1 - gone) * (over ? 1 : Motion.boot(late, 320)) * (dim ? 0.22f : ring >= 0 && i != ring && says == null ? 0.5f : past ? 0.5f : e.kind == HomeData.GUESS ? 0.36f + 0.36f * e.sure : 1);
             if (al <= 0) continue;
             int sc = al < 1 ? c.saveLayerAlpha(0, top - 4 * dp, w, top + t.hs[i] + 4 * dp, Math.round(255 * al)) : c.save();
             if (sw > 4 * dp) {                                              // swiped right: what letting go does
@@ -250,9 +279,9 @@ final class TimelinePlain {
             tp.setTypeface(o ? MetroShade.light : mono); tp.setTextSize((o ? big() : slim ? 14 : small ? 12.5f : 16) * sd);
             tp.setColor(Metro.blend(slim ? e.kind == HomeData.LEAVE ? HomeData.ORANGE : Metro.SUB : small ? Metro.DIM : e.kind == HomeData.PLAN ? Metro.SUB : Metro.TEXT, 0xFFFFFFFF, g)); tp.setStrikeThruText(e.done);
             float soft = e.kind == HomeData.GUESS && t.dayOff == 0 && !o ? Look.soft(e.sure) * dp : 0;
-            if (t.push.busy() && i != t.push.from && !o) soft = Math.max(soft, Works.blur(i - t.push.from) * dp);          // the held one is in focus, the others lie before and behind it
+            if (t.push.busy() && i != t.push.from && !o && says == null) soft = Math.max(soft, Works.blur(i - t.push.from) * dp);          // the held one is in focus, the others lie before and behind it
             if (soft > 0.05f) { tp.setMaskFilter(blur(soft)); if (e.sure < 0.6f) tp.setTypeface(MetroShade.light); }
-            String name = Metro.shrink(tp, calm(e.title), w - col - rw - 10 * dp);
+            String title = calm(e.title), name = e.kind == HomeData.CHAT || e.note0 != null ? Metro.shrink(tp, title, w - col - rw - 10 * dp) : Metro.brief(tp, title, w - col - rw - 10 * dp);
             float nw = col + tp.measureText(name);
             c.drawText(name, col, Metro.mid(tp, mid), tp);
             tp.setStrikeThruText(false);
@@ -266,7 +295,7 @@ final class TimelinePlain {
             }
             if (says == null && (o || under(e)) && !e.line().isEmpty()) {
                 tp.setTypeface(mono); tp.setTextSize((o ? 14 : 12) * sd); tp.setColor(e.note != null ? o || e.noteCol == HomeData.RED ? e.noteCol : Look.calm(e.noteCol, Look.calm) : bad ? HomeData.RED : Metro.DIM);
-                c.drawText(Metro.shrink(tp, e.line() + way(e), w - col), col, Metro.mid(tp, o ? top + (head() + SAYS / 2f) * dp * k : mid + 19 * dp * k), tp);
+                String said = e.line() + way(e); c.drawText(e.kind == HomeData.CHAT || e.note0 != null ? Metro.shrink(tp, said, w - col) : Metro.brief(tp, said, w - col), col, Metro.mid(tp, o ? top + (head() + SAYS / 2f) * dp * k : mid + 19 * dp * k), tp);
             }
             if (o && says == null) {
                 float from = top + (head() + (e.line().isEmpty() ? 0 : SAYS)) * dp * k; if (outAt >= 0) t.postInvalidateOnAnimation(); tp.setTextSize(14 * sd);
@@ -274,6 +303,10 @@ final class TimelinePlain {
                 else Options.draw(c, tp, t.ms, e.title, opts, col, Metro.mid(tp, from + Options.STEP / 2f * dp * k), w - col, 14 * sd, ink, Metro.SUB, 255, dp, acts, all);
             }
             c.restoreToCount(sc);
+        }
+        if (!waits.isEmpty()) {
+            float y = t.total - 26 * dp - 13 * dp * k; tp.setTypeface(mono); tp.setTextAlign(Paint.Align.LEFT); tp.setTextSize(13 * sd); tp.setColor(Metro.DIM); c.drawText(Metro.brief(tp, waiting(), w - col), col, Metro.mid(tp, y), tp);
+            acts.add(new Object[]{new RectF(col, y - 20 * dp, w, y + 24 * dp), new Runnable() { public void run() { everyRow = true; t.refresh(true); } }, false});
         }
         if (t.figures()) Keep.shown(t.getContext(), "figure " + t.figure.key);
         if (t.figures()) t.figureBox.set(Figure.draw(c, p, tp, t.figure, col, w, Math.min(t.total + 6 * dp, t.getHeight() - Figure.ROOM * dp), dp, sd));

@@ -56,6 +56,7 @@ final class HomeSeen {
             if (t.items == null || t.items.isEmpty()) return;
             StringBuilder b = new StringBuilder(); HashSet<String> m = new HashSet<String>();
             for (HomeData.Item it : t.items) { String k = flat(key(it)); b.append(k).append('\n'); m.add(k); }
+            for (HomeData.Item it : t.plain.waits) { String k = flat(key(it)); b.append(k).append('\n'); m.add(k); }                 // named at the foot
             Prefs.of(c).edit().putString("hmSeenI_" + view, b.toString()).apply();
             if (since > 0 && android.os.SystemClock.uptimeMillis() - since >= Stale.LOOK && view == HomeViews.NOW) Stale.looked(c, t.items, ms.term == null || ms.term.all == null ? new ArrayList<HomeData.Row>() : ms.term.all);
             since = 0;

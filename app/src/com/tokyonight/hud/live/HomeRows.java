@@ -305,7 +305,7 @@ final class HomeRows extends HomeView {
                 rx -= kw + 20 * dp;
             }
             String dl = was.isEmpty() ? null : MetroLock.delta(was.get(HomeSeen.flat(x.key)), HomeSeen.flat(x.value)); tp.setTextSize(11 * sd); tp.setTextAlign(Paint.Align.RIGHT);
-            if (!x.right.isEmpty()) { tp.setColor(Metro.DIM); String r0 = Metro.shrink(tp, x.right, w * 0.32f); c.drawText(r0, rx, base, tp); rx -= tp.measureText(r0) + 10 * dp; }
+            if (!x.right.isEmpty()) { tp.setColor(Metro.DIM); String r0 = Metro.brief(tp, x.right, w * 0.32f); c.drawText(r0, rx, base, tp); rx -= tp.measureText(r0) + 10 * dp; }
             if (dl != null) { tp.setColor(Metro.ACCENT); c.drawText(dl, rx, base, tp); rx -= tp.measureText(dl) + 10 * dp; }                                    // moved since you last looked
             if (x.cone != null) { Sure.cone(c, p, path, rx - 64 * dp, rx, base - 14 * dp, base, x.cone, col, dp); rx -= 74 * dp; }                                 // how long the charge lasts, as wide as it is unsure
             else if (x.spark != null && x.spark.length > 1) { history(c, x.spark, rx - 56 * dp, base - 13 * dp, 56 * dp, 13 * dp, x.col == Metro.TEXT ? Metro.DIM : col); rx -= 66 * dp; }
@@ -318,7 +318,7 @@ final class HomeRows extends HomeView {
             // broken: a forecast; fading dots: a guess
             tp.setTextSize(15 * sd);
             tp.setColor(fresh ? Metro.ACCENT : x.alert ? HomeData.RED : col);
-            String v = Metro.shrink(tp, x.value, rx - vx - 4 * dp);
+            String v = x.key.startsWith("chat") ? Metro.shrink(tp, x.value, rx - vx - 4 * dp) : Metro.brief(tp, x.value, rx - vx - 4 * dp);
             c.drawText(v, vx, base, tp);
             Sure.rule(c, p, vx, vx + tp.measureText(v), base + 6 * dp, col, Sure.of(x), dp);
             if (ex) for (int k = 0; k < x.detail.size(); k++) {

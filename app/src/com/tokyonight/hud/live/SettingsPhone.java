@@ -233,7 +233,7 @@ final class SettingsPhone {
                         "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lnScroll" + "Nudged", "lnSwitchNudged"};
                 for (String k : wall.sp.getAll().keySet()) for (String pre : learnt) if (k.startsWith(pre)) { e.remove(k); break; }   // only what was learnt, never a setting
                 e.apply();
-                Learn.ab = null; Thumb.forget(); Found.forget(); Pace.forget(); Pops.forget(); Hold.forget(); Stale.forget(); Morph.use = null; Habits.words = null; Habits.places = null;
+                Learn.ab = null; Thumb.forget(); Found.forget(); Pace.forget(); Pops.forget(); Hold.forget(); Notch.forget(); Stale.forget(); Morph.use = null; Habits.words = null; Habits.places = null;
                 wall.lrRefresh.run();
                 Metro.toast(wall, "Forgotten");
             } }).show();
