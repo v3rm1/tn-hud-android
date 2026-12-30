@@ -8,6 +8,8 @@ public class KbTest {
     static void is(String what, Object got, Object want) { if (!String.valueOf(got).equals(String.valueOf(want))) { fail++; System.out.println("FAIL " + what + ": " + got + " (want " + want + ")"); } else System.out.println("ok   " + what); }
 
     public static void main(String[] a) {
+        for (String w : new String[]{"Hello", "don't", "I", "", "żółć", "Straße", "Café", "co-op"}) { String slow = java.text.Normalizer.normalize(w.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "").replace("ł", "l").replace("ß", "ss"); if (!Dict.fold(w).equals(slow)) { System.out.println("FAIL fold " + w + ": " + Dict.fold(w)); System.exit(1); } }
+        if (!(TnKeyboard.wordOf("see you to-mor") + "|" + TnKeyboard.wordOf("done ") + "|" + TnKeyboard.wordOf("") + "|" + TnKeyboard.wordOf("a\ndon\u2019t") + "|" + TnKeyboard.lineOf("one\ntwo thr") + "|" + TnKeyboard.lineOf("one\n")).equals("to-mor|||don\u2019t|two thr|")) { System.out.println("FAIL the word and the line of a text"); System.exit(1); }
         // double space and the space before punctuation
         is("double space after a word", KbText.punct("see you ", " ", 0, false), "1>. ");
         is("no double space after a full stop", KbText.punct("see you. ", " ", 0, false), "null");

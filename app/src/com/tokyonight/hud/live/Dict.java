@@ -27,6 +27,8 @@ final class Dict {
 
     /** lower case, accents off (ł to l, ß to ss, ø to o, æ to ae) */
     static String fold(String s) {
+        boolean plain = true; for (int i = 0; i < s.length() && plain; i++) plain = s.charAt(i) < 0x80;
+        if (plain) return s.toLowerCase(Locale.ROOT);                 // no accents to take off: the normaliser is slow, and this runs over all your words at each key
         String t = Normalizer.normalize(s.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
         return t.replace("ł", "l").replace("ß", "ss").replace("ø", "o").replace("æ", "ae").replace("đ", "d");
     }

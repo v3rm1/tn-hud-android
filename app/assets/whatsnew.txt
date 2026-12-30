@@ -2147,3 +2147,6 @@ New: each figure under the rows says what it is, and under it how to read it. De
 New: hold the Wi-Fi tile for "Trust this Wi-Fi", or tell Ask "add this wifi to known wifis".
 Changed: the thread's light rests 20 seconds after your last touch, not 45.
 Changed: less graphics memory while the lock screen is hidden and when the home is dimmed in the dark.
+
+701
+Fixed: the keyboard is smoother while you type. Each key did its suggestion work twice, and waited for the app several times.
