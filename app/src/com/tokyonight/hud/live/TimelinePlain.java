@@ -67,7 +67,7 @@ final class TimelinePlain {
     private String chosen; private Options.Opts opts = new Options.Opts(); private String optsOf = "";
 
     // ---- the room goes to what matters (Bid): decided as the home comes up or a row comes in, not while you look
-    private final java.util.HashMap<String, Integer> got = new java.util.HashMap<String, Integer>(); private String bidOf = ""; private long bidSince; private boolean everyRow; final ArrayList<HomeData.Item> waits = new ArrayList<HomeData.Item>();
+    private final java.util.HashMap<String, Integer> got = new java.util.HashMap<String, Integer>(); private String bidOf = ""; private long bidSince; private boolean everyRow, forFigure; final ArrayList<HomeData.Item> waits = new ArrayList<HomeData.Item>();
     private boolean bids() { return t.view == HomeViews.NOW && t.dayOff == 0 && t.about == null && !t.shaped() && !unfolded && t.own != null && t.own.getHeight() > 0 && Prefs.of(t.getContext()).getBoolean("hmBid", true); }
     private int level(HomeData.Item e) { Integer l = got.get(HomeSeen.key(e)); return l == null ? -9 : l; }
     private boolean small(HomeData.Item e) { int l = level(e); return l == -9 ? Stale.small(t.ms.l, e, System.currentTimeMillis()) : l == Bid.NAME; }
@@ -82,11 +82,11 @@ final class TimelinePlain {
                 HomeData.Item e = R.get(i); if (i == open) { room -= Math.round(head()) + (e.line().isEmpty() ? 0 : SAYS) + Options.STEP + TAIL + gap; least[i] = most[i] = Bid.WAITS; continue; }
                 long time = e.deadline > 0 ? e.deadline : e.at; boolean timed = e.kind == HomeData.EVENT || e.kind == HomeData.PLAN || e.deadline > 0, soon = timed && e.kind != HomeData.PLAN; double until = !timed || e.allDay ? Bid.NEVER : (time - now) / 60000.0;
                 w[i] = Bid.worth(e.kind, e.due, until, (now - e.at) / 60000.0, e.sure, Wont.count(t.getContext(), "bid", String.valueOf(e.kind)), Stale.small(t.ms.l, e, now));
-                boolean must = e.kind == HomeData.EVENT || e.due || e.kind == HomeData.LIVE || e.kind == HomeData.LEAVE || e.kind == HomeData.COOK || HomeSeen.key(e).equals(chosen); least[i] = under(e) ? Bid.SAYS : e.due || must && e.kind != HomeData.EVENT || soon && until < 180 ? Bid.LINE : must ? Bid.NAME : Bid.WAITS;
+                w[i] *= Order.weight(t.getContext(), e.kind); boolean must = e.kind == HomeData.EVENT || e.due || e.kind == HomeData.LIVE || e.kind == HomeData.LEAVE || e.kind == HomeData.COOK || HomeSeen.key(e).equals(chosen); least[i] = under(e) ? Bid.SAYS : e.due || must && e.kind != HomeData.EVENT || soon && until < 180 ? Bid.LINE : must ? Bid.NAME : Bid.WAITS;
                 most[i] = e.line().isEmpty() || HomeData.slim(e.kind) ? Bid.LINE : Bid.SAYS;
             }
-            int[] g = Bid.solve(w, least, most, gap, room);
-            if (t.figure != null) { int less = room - Math.round(Figure.ROOM); if (less > 0) { int[] f = Bid.solve(w, least, most, gap, less); if (Bid.total(w, f) + 3 > Bid.total(w, g)) g = f; } }               // a figure bids too
+            int[] g = Bid.solve(w, least, most, gap, room); forFigure = false;
+            if (t.figure != null) { int less = room - Math.round(Figure.ROOM); if (less > 0) { int[] f = Bid.solve(w, least, most, gap, less); if (Bid.total(w, f) + 3 > Bid.total(w, g)) { g = f; forFigure = true; } } }               // a figure bids too
             got.clear(); for (int i = 0; i < n; i++) if (i != open) got.put(HomeSeen.key(R.get(i)), g[i]);
         }
         ArrayList<HomeData.Item> L = new ArrayList<HomeData.Item>(); HomeData.Item o = open < 0 ? null : R.get(open); for (HomeData.Item e : R) if (e != o && level(e) == Bid.WAITS) waits.add(e); else L.add(e);
@@ -198,7 +198,7 @@ final class TimelinePlain {
             y += t.hs[i] + 2 * dp * t.dens;
         }
         if (n > 0 && t.dayOff == 0 && t.about == null && !t.push.busy()) {                                        // the room that is left goes between them (Settle)
-            float[] may = new float[n]; float top = t.tops[0], room = t.own == null ? 0 : t.own.getHeight() - top;
+            float[] may = new float[n]; float top = t.tops[0], room = t.own == null ? 0 : t.own.getHeight() - top - (forFigure && t.figure != null && !got.isEmpty() ? (Figure.ROOM + 12) * dp : 0);                // the figure keeps the room it was given
             for (int i = 0; i + 1 < n; i++) may[i] = Settle.stretch(t.items.get(i + 1).at - Math.max(t.items.get(i).at, t.items.get(i).end < t.items.get(i + 1).at ? t.items.get(i).end : 0)) * dp;
             t.tops = Settle.glue(t.hs, may, 2 * dp * t.dens, top, room, (waits.isEmpty() ? 20 : 34 + 26 * k) * dp);
             y = t.tops[n - 1] + t.hs[n - 1];

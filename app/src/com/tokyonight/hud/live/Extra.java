@@ -14,7 +14,7 @@ final class Extra {
 
     interface Out { void text(String s); void plate(String label, Runnable act); }
 
-    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG, JOINED, TOLL, ALIKE, PULLED, HOLDS, HINDSIGHT, MOMENT, ROUTINE, CMD, TRUST, ADAPT, FORECAST, COST, SERVICE, BEST, MONTH }
+    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG, JOINED, TOLL, ALIKE, PULLED, HOLDS, HINDSIGHT, MOMENT, ROUTINE, CMD, TRUST, ADAPT, FORECAST, COST, SERVICE, BEST, MONTH, STORIES, HOUR, SHORT }
 
     /** the module a line is for, or null when it is none of these requests; the order matters: the first match wins */
     static Route route(String line) {
@@ -27,6 +27,9 @@ final class Extra {
         if (Forecast.asked(line) != 0) return Route.FORECAST;
         if (Norm.parse(line, now) != null) return Route.COST;
         if (Month.asked(line)) return Route.MONTH;
+        if (Story.asked(line)) return Route.STORIES;
+        if (Make.parse(line) != null) return Route.HOUR;
+        if (l.matches("(?:the )?short version(?: of (?:this|that|the clipboard|what i copied))?|(?:make it|tell it) short|short first")) return Route.SHORT;
         if (Said.asked(line) != null) return Route.ROW;
         if (LastUntil.parse(line) != -1) return Route.LAST;
         if (Routine.asked(line) != null) return Route.ROUTINE;
@@ -86,6 +89,12 @@ final class Extra {
                 case COST: { final long[] w = Norm.parse(q, System.currentTimeMillis()); final Context c0 = c; Trace.later(c, o, new Trace.Work() { public String run() { String s = Norm.of(c0, w[0], w[1], null, 0); return s == null ? "That is over for today." : s; } }); return; }
                 case SERVICE: o.text(Interval.run(c, q)); return;
                 case BEST: Best.run(c, q, o); return;
+                case HOUR: Make.run(c, q, o); return;
+                case STORIES: { final Context c1 = c; Trace.later(c, o, new Trace.Work() { public String run() { return Story.say(c1); } }); return; }
+                case SHORT: {
+                    android.content.ClipData d = ((android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip(); final CharSequence t = d == null || d.getItemCount() == 0 ? null : d.getItemAt(0).coerceToText(c); final Context c2 = c; String s = t == null ? "" : t.toString(), b = Gist.brief(s);
+                    if (b == null) { o.text(s.trim().isEmpty() ? "Nothing is copied." : "What you copied is short already."); return; } o.text(b); final String all = s; o.plate("slide for more", new Runnable() { public void run() { c2.startActivity(TellAct.gist(c2, null, all).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); } }); return;
+                }
                 case MONTH: { final Context c0 = c; Trace.later(c, o, new Trace.Work() { public String run() { return Month.say(Month.read(c0)); } }); return; }
                 case CMD: Cmd.run(c, q, o); return;
                 case ROUTINE: Routine.run(c, q, o); return;

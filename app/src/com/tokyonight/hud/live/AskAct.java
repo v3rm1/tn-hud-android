@@ -1171,7 +1171,7 @@ public class AskAct extends Activity {
         ArrayList<String> al = new ArrayList<String>();
         for (ShareVerbs.Verb x : vb) al.add(x.label);
         final int base = al.size();
-        al.add("SUMMARIZE"); al.add("TRANSLATE (DE / EN)"); al.add("CRITIQUE & KEY CLAIMS"); al.add("SAVE TO OBSIDIAN VAULT"); al.add("DRAFT A REPLY");
+        al.add("SUMMARIZE"); al.add("TRANSLATE (DE / EN)"); al.add("CRITIQUE & KEY CLAIMS"); al.add("SAVE TO OBSIDIAN VAULT"); al.add("DRAFT A REPLY"); if (Gist.sentences(text).size() >= Gist.LONG) al.add("SHORT FIRST, IN ITS OWN WORDS");
         String[] acts = al.toArray(new String[0]);
         new Glass(this, true, null).list(preview, "SHARE \u203a GHOST", acts, -1, new Glass.Pick() {
             public void on(int w0) {
@@ -1188,7 +1188,8 @@ public class AskAct extends Activity {
                     return;
                 }
                 int w = w0 - base;
-                if (w == 4) ask("Write a short, friendly reply to this message, in its language, that I can send: " + (text.length() > 1500 ? text.substring(0, 1500) : text), false);
+                if (w == 5) startActivity(TellAct.gist(AskAct.this, subject, text));
+                else if (w == 4) ask("Write a short, friendly reply to this message, in its language, that I can send: " + (text.length() > 1500 ? text.substring(0, 1500) : text), false);
                 else if (w == 0) shared(text, subject, "summarize");
                 else if (w == 1) shared(text, subject, "translate");
                 else if (w == 2) shared(text, subject, "critique");

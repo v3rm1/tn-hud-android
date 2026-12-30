@@ -44,6 +44,8 @@ public class KnownAct extends Activity {
         int sl = Slip.known(c); L.add(new Thing("how late you set off", sl / (float) Slip.ALL, sl >= Slip.ALL ? "from " + sl + " departures" : of(sl, Slip.ALL, "departures"), null));
         int lk = Stale.paces(c).size(); L.add(new Thing("how long a row stays large", lk / 3f, lk == 0 ? "three looks for every row until you have opened some" : "learnt for " + lk + (lk == 1 ? " sort of row" : " sorts of row"), "hmSmall"));
         int po = Pops.senders(c); L.add(new Thing("whose pop-ups you want where", po / 10f, po == 0 ? "no sender counted yet" : "from " + po + (po == 1 ? " sender" : " senders"), "lnNoteLearn"));
+        int or = Order.places(c); L.add(new Thing("what matters to you where", or / 2f, or == 0 ? "hold a figure and drag it up once" : "from what you dragged at " + or + (or == 1 ? " place" : " places"), null));
+        java.util.HashMap<String, Purse.P> pu = Purse.all(c); int low = 0; for (Purse.P p : pu.values()) if (Purse.size(p) != Purse.FULL) low++; L.add(new Thing("each app's allowance", pu.size() / 8f, pu.isEmpty() ? "no pop-up paid for yet" : pu.size() + " apps, " + low + " of them small just now", "popPurse"));
         int nk = Notch.known(c); L.add(new Thing("where sliders stop", nk / 3f, nk == 0 ? "no notch yet: stop twice at the same place" : nk + (nk == 1 ? " notch" : " notches") + " at your places", "ntOn"));
         int hd = Hold.known(c); L.add(new Thing("the size of your gestures", hd / (float) Hold.TAPS, hd >= Hold.TAPS ? "a hold after " + Hold.wait(c) + " ms, a swipe from " + Math.round(Hold.reach(c)) + " dp" : of(hd, Hold.TAPS, "taps"), "hdOwn"));
         return L;

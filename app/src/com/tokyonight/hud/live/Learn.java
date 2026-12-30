@@ -299,7 +299,7 @@ final class Learn {
 
     static void noteAdd(Context c, String pkg, float o, float x) {
         if (pkg == null) return;
-        SharedPreferences p = sp(c);
+        Purse.went(c, pkg, o, x); SharedPreferences p = sp(c);
         Card.calib(c, "n", notePriority(c, pkg), o > 0);              // what was expected, then what happened
         float a = p.getFloat("lnNo_" + pkg, 0) + o, b = p.getFloat("lnNx_" + pkg, 0) + x;
         if (p.getLong("lnNf_" + pkg, 0) == 0) p.edit().putLong("lnNf_" + pkg, System.currentTimeMillis()).apply();   // first seen: quiet only after a week

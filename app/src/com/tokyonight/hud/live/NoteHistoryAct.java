@@ -44,7 +44,9 @@ public class NoteHistoryAct extends Activity {
         set.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
         set.setBackground(Glass.tactileCut(Metro.LINE, Math.round(Glass.CUT * dp), Math.max(1, Math.round(dp))));
         set.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { SetWallpaper.openGroup(NoteHistoryAct.this, "Notifications"); } });
-        root.addView(SubAppChrome.header(this, "NOTIFICATION HISTORY", HomeData.CYAN, set));
+        LinearLayout right = new LinearLayout(this); TextView st = tv("STORIES", 14, Metro.ACCENT); st.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(14 * dp), Math.round(4 * dp));
+        st.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { startActivity(new android.content.Intent(NoteHistoryAct.this, TellAct.class).putExtra("which", TellAct.STORIES)); } }); right.addView(st); right.addView(set);
+        root.addView(SubAppChrome.header(this, "NOTIFICATION HISTORY", HomeData.CYAN, right));
         count = tv("", 10f, Metro.DIM);
         count.setPadding(0, Math.round(2 * dp), 0, Math.round(8 * dp));
         root.addView(count);

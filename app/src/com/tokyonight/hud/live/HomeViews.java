@@ -395,6 +395,7 @@ final class HomeViews {
             if (!x.stage && !x.alert && !x.value.isEmpty()) quiet.add(x.key);
         }
         for (int i = 0; i < n; i++) if (!R.get(i).stage && !R.get(i).alert && Adapt.unliked(c, R.get(i).key)) score[i] *= 0.1;
+        for (int i = 0; i < n; i++) score[i] += Order.more(c, R.get(i), score[i]);                     // what you said by dragging (Order)
         double[] told = Chance.spread(score, facts, 0.5);                       // a row that says what one above says gives way; an alert never does
         for (int i = 0; i < n; i++) if (R.get(i).stage || R.get(i).alert) told[i] = score[i];
         ArrayList<HomeData.Row> L = new ArrayList<HomeData.Row>(); ArrayList<String> order = new ArrayList<String>();
@@ -406,6 +407,8 @@ final class HomeViews {
     }
 
     /** the order each view's rows last had: a row moves only when that is worth it */
+    /** another order was asked for: where they stood no longer holds them */
+    static void restand() { synchronized (stood) { stood.clear(); } }
     private static final java.util.HashMap<Integer, ArrayList<String>> stood = new java.util.HashMap<Integer, ArrayList<String>>();
 
     /** why a row is where it is, in a few words: pinned, an alert, the moment's rule now, how often you open it */

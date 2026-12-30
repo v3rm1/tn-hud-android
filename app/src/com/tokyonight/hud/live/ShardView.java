@@ -38,7 +38,7 @@ final class ShardView extends View {
     final Host host;
     private final float dp, sd, k;
     int col = Metro.ACCENT;
-    boolean rings, stays, big, busy, sealed;
+    boolean rings, stays, big, busy, sealed; int size = Purse.FULL;      // what its app's purse pays for: all of it, one line, or a mark
     android.graphics.Bitmap pic;
     private final TextPaint q = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final DayThread thread = new DayThread(); private Shader fade;
     /** {word, colour, what it does, whether it is done with after that} */
@@ -80,7 +80,8 @@ final class ShardView extends View {
         invalidate();
     }
     long shownFor() { return shownAt < 0 ? 0 : Motion.now() - shownAt; }
-    void open(boolean on) { if (big == on) return; big = on; lines = null; host.grow(this); stay(life()); MetroFx.both(this, MetroFx.TICK); invalidate(); }
+    private boolean slim() { return size != Purse.FULL && !big; }
+    void open(boolean on) { if (big == on) return; big = on; if (on) size = Purse.FULL; lines = null; host.grow(this); stay(life()); MetroFx.both(this, MetroFx.TICK); invalidate(); }
 
     void add(String word, int colour, Runnable does, boolean over) { for (Object[] w : words) if (w[0].equals(word)) return; words.add(new Object[]{word, colour, does, over}); }
 
@@ -126,9 +127,10 @@ final class ShardView extends View {
     private Options.Opts opts() { Options.Opts o = new Options.Opts(); for (final Object[] w : words) o.add((String) w[0], act(w)); return o; }
     private Runnable act(final Object[] w) { return new Runnable() { public void run() { MetroFx.both(ShardView.this, MetroFx.TICK); ((Runnable) w[2]).run(); if ((Boolean) w[3]) leave(0, -1); } }; }
     private final Runnable more = new Runnable() { public void run() { open(true); } };
-    private boolean hides() { return !big && (pic != null || lines().size() == 2 && lines().get(1).endsWith("\u2026") || before() > 0); }
+    private boolean hides() { return !slim() && !big && (pic != null || lines().size() == 2 && lines().get(1).endsWith("\u2026") || before() > 0); }
     private int before() { int i = Options.index(key); return i < 0 || i >= Link.nThread.length ? 0 : Math.max(0, Link.nThread[i].length - 1); }
     private ArrayList<String> lines() {
+        if (slim()) return new ArrayList<String>();
         if (lines == null) {
             final float w = getResources().getDisplayMetrics().widthPixels - textX() - 16 * dp;
             q.setTypeface(MetroShade.regular);
@@ -162,10 +164,11 @@ final class ShardView extends View {
 
     /** height the host should give it; its width is the screen's */
     int heightPx() {
+        if (slim()) return Math.round((HEAD - 4 + FOOT) * k * dp);
         return Math.round((HEAD + (lines().size() + before.size()) * LINE + (words.isEmpty() ? 0 : big ? words.size() * Options.STEP + 8 : WORDS) + FOOT) * k * dp + (picH() > 0 ? picH() + 10 * dp : 0));
     }
     long life() {
-        int ms = words.isEmpty() ? 6000 : 9000;
+        int ms = slim() ? size == Purse.MARK ? 2500 : 4500 : words.isEmpty() ? 6000 : 9000;
         if (android.os.Build.VERSION.SDK_INT < 29) return ms;
         android.view.accessibility.AccessibilityManager am = (android.view.accessibility.AccessibilityManager) getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
         return am == null ? ms : am.getRecommendedTimeoutMillis(ms, android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT | android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS);      // "time to take action"
@@ -225,7 +228,7 @@ final class ShardView extends View {
         DayThread.Marks m = new DayThread.Marks();
         DayThread.Tree t = Threaded.tree(mid + 11 * u, col, dp, k);
         if (n > 0) t.at.add(y + LINE / 2f * u);
-        float wy = y + n * LINE * u + (picH() > 0 ? picH() + 10 * dp : 0); if (n == 0 && !words.isEmpty()) t.at.add(big ? wy + 8 * u + step / 2 : wy + WORDS / 2f * u);
+        float wy = y + n * LINE * u + (picH() > 0 ? picH() + 10 * dp : 0); if (n == 0 && !words.isEmpty() && !slim()) t.at.add(big ? wy + 8 * u + step / 2 : wy + WORDS / 2f * u);
         if (!t.at.isEmpty()) { t.grow = Math.max(0.01f, out); m.trees.add(t); }
         m.add(0, h, rings ? 1 : 0.6f, DayThread.hour(at));
         float hour = DayThread.hour(at);
@@ -243,9 +246,9 @@ final class ShardView extends View {
         if (aw > 0) say(c, a, w - 16 * dp, mid, q.getTextSize(), col, false, true);
         say(c, Day.hm(at), left, mid, 14 * sd, col, false, false);
         q.setTypeface(MetroShade.light);
-        q.setTextSize(23 * sd);
-        String name = Metro.shrink(q, title, w - 16 * dp - X - aw - 12 * dp);
-        say(c, name, X, mid, q.getTextSize(), Metro.TEXT, true, false);
+        q.setTextSize((slim() ? 15 : 23) * sd); if (slim()) q.setTypeface(MetroShade.regular);
+        String name = size == Purse.MARK && !big ? "" : Metro.shrink(q, slim() && !body.isEmpty() ? title + ": " + body : title, w - 16 * dp - X - aw - 12 * dp);
+        if (!name.isEmpty()) say(c, name, X, mid, q.getTextSize(), slim() ? Metro.SUB : Metro.TEXT, !slim(), false);
         for (String s : before) {
             q.setTypeface(MetroShade.regular);
             q.setTextSize(14 * sd);
@@ -265,7 +268,7 @@ final class ShardView extends View {
             for (int i = 0; i < words.size(); i++) hits.say(X, y + 8 * u + (i + 0.5f) * step, (String) words.get(i)[0]);
             Options.down(c, q, opts(), true, X, y + 8 * u, w - X - 16 * dp, 16 * sd, k, col, Metro.TEXT, 255, 1, dp, hits, null);
         }
-        else if (!words.isEmpty()) {
+        else if (!words.isEmpty() && !slim()) {
             float size = (rings ? 19 : 15) * sd, gap = (rings ? 34 : 22) * dp, x = X;
             q.setTypeface(MetroShade.regular);
             q.setTextSize(size);

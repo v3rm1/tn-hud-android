@@ -161,7 +161,7 @@ final class Adapt {
             Morph.save(p);
             Forecast.forget(c);
             android.content.SharedPreferences.Editor e = p.edit().remove("rsLog"); for (String k : p.getAll().keySet()) if (k.startsWith("lnZ_")) e.remove(k); e.apply();
-            Thumb.forget(); Found.forget(); Pace.forget(); Pops.forget(); Hold.forget(); Notch.forget(); Stale.forget();
+            Thumb.forget(); Found.forget(); Pace.forget(); Pops.forget(); Hold.forget(); Notch.forget(); Order.forget(); Purse.forget(); Stale.forget();
             o.text("Forgotten: the views, rows, switches and searches you pick, by place and time, what the forecast knew, and the measures of your fingers, steps and departures. The apps you open are still known to the app list.");
             return;
         }

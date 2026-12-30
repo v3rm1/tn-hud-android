@@ -41,6 +41,13 @@ final class Cal {
         } catch (Throwable t) { return "the calendar didn't take it"; }
     }
 
+    /** one of yours that happens once: it can be moved from here */
+    static boolean movable(Context c, long id) {
+        try (android.database.Cursor q = c.getContentResolver().query(android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), new String[]{CalendarContract.Events.RRULE, CalendarContract.Events.ORIGINAL_ID, CalendarContract.Events.CALENDAR_ACCESS_LEVEL}, null, null, null)) {
+            return q != null && q.moveToFirst() && (q.getString(0) == null || q.getString(0).isEmpty()) && q.isNull(1) && q.getInt(2) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR;
+        } catch (RuntimeException e) { Incidents.fail(c, "can an event move", e); return false; }
+    }
+
     /** the calendar to write to, or -1 */
     static long target(Context c) {
         android.database.Cursor k = null;

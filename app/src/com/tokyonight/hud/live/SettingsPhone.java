@@ -200,6 +200,7 @@ final class SettingsPhone {
             ((TextView) v).setText(Calm.say(Features.teaching(wall) ? "TEACH MODE: ON" : "TEACH MODE FOR 7 DAYS"));
         } }));
         wall.busy.addView(wall.switchItem("Hold pop-ups while busy", "In a meeting or focus, walking, cycling, driving or with the phone face down, pop-ups that aren't messages, calls or important wait and come as one card at the next break.", "flHold", true, null));
+        wall.busy.addView(wall.switchItem("An allowance for each app", "Each app has a purse of your attention. A pop-up is paid for from it and comes in full, in one line or as a mark, by what is left; opening one fills it again, swiping one away does not, and it fills slowly by itself. People, calls, alarms, routes and codes always come in full.", "popPurse", true, null));
         wall.busy.addView(wall.switchItem("Pop-ups at a pause", "While you are in the middle of something in an app, pop-ups that aren't urgent wait until you go to another app or home, unlock, get up, or ten minutes have passed. Learnt from which ones you act on when they break in; messages wait only from people whose pop-ups you mostly let go. Calls, alarms, codes and people marked as important always come at once, and the panel has everything at once. Ask \u201cpauses\u201d.", "popPause", true, null));
         wall.busy.addView(wall.switchItem("Face-down ledger", "After a flip of 90 seconds or more, a dock row for half an hour says what came in while the phone was face down, and five minutes or more counts as focus time. Needs the notification history (Feel and history).", "flLedger", true, null));
         wall.busy.addView(wall.switchItem("Focus turns the screen grey", "While a focus session runs, everything is shown without colour. Focus, timed silence, quiet places and face down are modes of their own in Android's settings, so one ending leaves a Do Not Disturb you set alone. Needs Do Not Disturb access and Android 15.", "fcGrey", false, null));
@@ -233,7 +234,7 @@ final class SettingsPhone {
                         "lnRq", "lnWords", "lnDocs", "lnPlaceNames", "lnHc", "lnScroll" + "Nudged", "lnSwitchNudged"};
                 for (String k : wall.sp.getAll().keySet()) for (String pre : learnt) if (k.startsWith(pre)) { e.remove(k); break; }   // only what was learnt, never a setting
                 e.apply();
-                Learn.ab = null; Thumb.forget(); Found.forget(); Pace.forget(); Pops.forget(); Hold.forget(); Notch.forget(); Stale.forget(); Morph.use = null; Habits.words = null; Habits.places = null;
+                Learn.ab = null; Thumb.forget(); Found.forget(); Pace.forget(); Pops.forget(); Hold.forget(); Notch.forget(); Order.forget(); Purse.forget(); Stale.forget(); Morph.use = null; Habits.words = null; Habits.places = null;
                 wall.lrRefresh.run();
                 Metro.toast(wall, "Forgotten");
             } }).show();

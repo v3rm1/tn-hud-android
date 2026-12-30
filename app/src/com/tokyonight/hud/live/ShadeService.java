@@ -385,6 +385,8 @@ OverThread.open(this);
         s.col = ShardView.appColour(this, pkg);
         s.stays = i.getBooleanExtra("stays", false);
         s.sealed = locked;
+        String cat = i.getStringExtra("cat"); boolean must = cat != null && MUST.contains(cat) || s.stays || getPackageName().equals(pkg) || key.startsWith("tnhud:") || i.getBooleanExtra("reply", false) || OtpHelper.extract(title, text) != null;
+        if (!must && !locked && (popView == null || !popView.key.equals(key))) s.size = Purse.buy(this, pkg); else if (!must && !locked) s.size = popView.size;                  // the same one again is not paid twice
         boolean clears = i.getBooleanExtra("clear", true);
         if (!locked) {
             String full = i.getStringExtra("full");

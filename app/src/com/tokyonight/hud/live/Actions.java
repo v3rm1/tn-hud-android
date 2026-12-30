@@ -65,6 +65,8 @@ final class Actions {
             new A(PAGE, "develop", "Develop the day", "photos, people and places of a day as a print that comes up, to keep in the vault", "darkroom film diary picture evening"),
             new A(PAGE, "service", "Service intervals", "what you do every so often, by the time you usually leave between", "maintenance due often regular people"),
             new A(PAGE, "solve", "The week, solved", "your open tasks laid over the free time of seven days, what gives way, and into the calendar once you say so", "plan tasks deadlines schedule free time"),
+            new A(PAGE, "stories", "Told as stories", "the last day's messages gathered by what they are about, across apps and people", "notifications chats topics summary catch up missed"),
+            new A(PAGE, "hour", "Make me an hour", "time on a full day: what has to move so that it is least trouble", "free time room block reschedule calendar"),
             new A(PAGE, "month", "Month's end", "where this month's spending is likely to land, and what pushes it up", "money spending forecast budget bills"),
             new A(PAGE, "score", "The month as a score", "sleep, steps, focus, meetings and screen day by day, with a bracket where two move together", "month habits links figures days"),
             new A(PAGE, "contact", "Contact sheet", "the photos of a day in frames with their numbers; tap a number to mark one in red", "photos film camera day"),
@@ -233,6 +235,8 @@ final class Actions {
             case "develop": return new Intent(c, KnownAct.class).putExtra("which", KnownAct.DEVELOP);
             case "service": return new Intent(c, KnownAct.class).putExtra("which", KnownAct.SERVICE);
             case "solve": return new Intent(c, KnownAct.class).putExtra("which", KnownAct.SOLVE);
+            case "stories": return new Intent(c, TellAct.class).putExtra("which", TellAct.STORIES);
+            case "hour": return new Intent(c, TellAct.class).putExtra("which", TellAct.HOUR);
             case "month": return new Intent(c, KnownAct.class).putExtra("which", KnownAct.MONTH);
             case "score": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.SCORE);
             case "contact": return new Intent(c, PicturesAct.class).putExtra("which", PicturesAct.CONTACT);

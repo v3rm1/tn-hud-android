@@ -60,7 +60,7 @@ final class Twice {
         if (at != null) o.add("ask for " + when, mail(c, host, e.title, "Hello,\n\nI have something else on " + day + ". Would " + new java.text.SimpleDateFormat("EEEE d MMMM 'at' HH:mm", Locale.UK).format(new java.util.Date(at[0])) + " work instead?\n"));
         o.add("can't come", mail(c, host, e.title, "Hello,\n\nsorry, I can't make it on " + day + ".\n"));
     }
-    private static Runnable mail(final Context c, final String to, final String about, final String text) {
+    static Runnable mail(final Context c, final String to, final String about, final String text) {
         return new Runnable() {
             public void run() {
                 Options.go(c, new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(to, "@"))).putExtra(Intent.EXTRA_SUBJECT, about).putExtra(Intent.EXTRA_TEXT, text));
@@ -76,7 +76,7 @@ final class Twice {
     }
 
     /** the mail address of who called it, or null when it is yours */
-    private static String host(Context c, long id) {
+    static String host(Context c, long id) {
         if (id == 0 || c.checkSelfPermission("android.permission.READ_CALENDAR") != 0) return null;
         try (Cursor q = c.getContentResolver().query(android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), new String[]{CalendarContract.Events.ORGANIZER, CalendarContract.Events.OWNER_ACCOUNT, CalendarContract.Events.ACCOUNT_NAME, CalendarContract.Events.HAS_ATTENDEE_DATA}, null, null, null)) {
             if (q == null || !q.moveToFirst()) return null; String o = q.getString(0);

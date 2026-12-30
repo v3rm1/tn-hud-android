@@ -2180,3 +2180,11 @@ New: drag an event and your tasks flow round it, each with the hour it would hav
 New: brightness and volume have soft notches where you usually stop, at each place its own.
 New: throw the notification history and it steps back to hours and days, then comes back to full size as it slows.
 New: the empty search bar finds anything in about three taps, without typing.
+
+706
+New: told as stories: the last day's messages by what they are about, across apps. Search "stories".
+New: make me an hour: the least trouble ways to free time on a full day. Search "hour" or ask for it.
+New: hold a figure and drag it up once: the launcher says what that tells about you here and orders the rest by it.
+New: an allowance for each app: pop-ups you ignore shrink to a line, then a mark. People, calls and codes stay in full. Switch: Settings, Notifications.
+New: long texts open short, in their own sentences: share one to Ask, or copy it and say "short version".
+Fixed: a figure on now has its room when rows wait.

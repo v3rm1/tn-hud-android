@@ -56,8 +56,10 @@ final class Rush extends View {
         for (int i = 0; i < n; i++) { at[i] = Long.parseLong(L.get(i)[0]); day[i] = Days.day(at[i]); dk[i] = day[i]; hk[i] = day[i] * 24L + Usual.minute(at[i]) / 60; app[i] = L.get(i)[1]; }
         hours = groups(hk, app); days = groups(dk, app); open = -1; more = 0; s = v = 0; z = 1; y = places(day, -1, 0); invalidate();
     }
-    private void unfold(int i) {
-        open = open == i ? -1 : i; more = 0; if (open >= 0) { p.setTypeface(MetroShade.regular); p.setTextSize(14 * sd); String t = rows.get(i)[3]; full = StaticLayout.Builder.obtain(t, 0, t.length(), new TextPaint(p), Math.max(1, Math.round(getWidth() - 58 * k()))).setAlignment(Layout.Alignment.ALIGN_NORMAL).build(); more = Math.max(0, full.getHeight() / k() - 20) + 44; }
+    private boolean all, told;
+    private void unfold(int i) { unfold(i, false); }
+    private void unfold(int i, boolean whole) {
+        all = whole; told = false; open = open == i && !whole ? -1 : i; more = 0; if (open >= 0) { p.setTypeface(MetroShade.regular); p.setTextSize(14 * sd); String t = rows.get(i)[3], b = all ? null : Gist.brief(t); told = b != null; if (told) t = b; full = StaticLayout.Builder.obtain(t, 0, t.length(), new TextPaint(p), Math.max(1, Math.round(getWidth() - 58 * k()))).setAlignment(Layout.Alignment.ALIGN_NORMAL).build(); more = Math.max(0, full.getHeight() / k() - 20) + 44; }
         y = places(day, open, more); clamp(); invalidate();
     }
     private void clamp() { float end = Math.max(0, y[y.length - 1] * k() + 40 * dp - getHeight()); if (s < 0 || s > end) { s = Math.max(0, Math.min(end, s)); if (!held) v = 0; } }
@@ -96,8 +98,8 @@ final class Rush extends View {
     private int first() { int a = 0, b = rows.size(); while (a < b) { int m = (a + b) / 2; if (on(y[m] + ROW + (m == open ? more : 0)) < 0) a = m + 1; else b = m; } return a; }
     private String name(long t) { int d = Days.day(System.currentTimeMillis()) - Days.day(t); return d == 0 ? "today" : d == 1 ? "yesterday" : dm.format(new java.util.Date(t)); }
     private void words(Canvas c, final int i, float x, float Y, float u) {
-        final String[] r = rows.get(i); String[] w = {"copy", "to today's note", "only " + r[1]}; p.setTypeface(MetroShade.regular); p.setTextSize(14 * sd);
-        for (int k = 0; k < 3; k++) { final int q = k; String t = Metro.shrink(p, w[k], getWidth() - x); p.setColor(k == 0 ? Metro.ACCENT : Metro.SUB); c.drawText(t, x, Y, p); float b = p.measureText(t); hits.say(x + 1, Y, t); hits.add(0, new Object[]{new RectF(x - 8 * u, Y - 26 * u, x + b + 8 * u, Y + 18 * u), new Runnable() { public void run() { if (q == 0) does.copy(r); else if (q == 1) does.note(r); else does.only(r[1]); } }}); x += b + 20 * u; }
+        final String[] r = rows.get(i); String[] w = {told ? "all of it" : "copy", "to today's note", "only " + r[1]}; p.setTypeface(MetroShade.regular); p.setTextSize(14 * sd);
+        for (int k = 0; k < 3; k++) { final int q = k; String t = Metro.shrink(p, w[k], getWidth() - x); p.setColor(k == 0 ? Metro.ACCENT : Metro.SUB); c.drawText(t, x, Y, p); float b = p.measureText(t); hits.say(x + 1, Y, t); hits.add(0, new Object[]{new RectF(x - 8 * u, Y - 26 * u, x + b + 8 * u, Y + 18 * u), new Runnable() { public void run() { if (q == 0 && told) unfold(i, true); else if (q == 0) does.copy(r); else if (q == 1) does.note(r); else does.only(r[1]); } }}); x += b + 20 * u; }
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {

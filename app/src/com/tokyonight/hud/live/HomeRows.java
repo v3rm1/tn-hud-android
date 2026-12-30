@@ -99,7 +99,14 @@ final class HomeRows extends HomeView {
     boolean out() { return dragging && termWin != null && hy - termWin.getScrollY() < -28 * dp; }
 
     /** the row the held one hangs over, or null */
+    /** between which rows the held one hangs: it goes there, before this one; -1: over a row, or nowhere */
+    int gap() {
+        if (!dragging || out()) return -1; int from = shown.indexOf(held);
+        for (int i = 0; i <= shown.size(); i++) { float y = i < shown.size() ? tops[i] : i == 0 ? 0 : tops[i - 1] + hs[i - 1]; if (Math.abs(hy - y) < 9 * dp * k()) return i == from || i == from + 1 ? -1 : i; }
+        return -1;
+    }
     HomeData.Row over() {
+        if (gap() >= 0) return null;
         int i = dragging && !out() ? rowAt(hy) : -1;
         return i < 0 || shown.get(i) == held ? null : shown.get(i);
     }
@@ -331,6 +338,7 @@ final class HomeRows extends HomeView {
             }
             c.restoreToCount(sc);
         }
+        int g = gap(); if (g >= 0) { float y = g < shown.size() ? tops[g] : tops[g - 1] + hs[g - 1]; p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.6f * dp); p.setColor(Metro.ACCENT); c.drawLine(0, y, w, y, p); p.setStyle(Paint.Style.FILL); }
     }
 
     private boolean exp(HomeData.Row x) { return open.contains(x.key) && !x.detail.isEmpty(); }
@@ -373,7 +381,7 @@ final class HomeRows extends HomeView {
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (held != null) {
-                    HomeData.Row was = over(); boolean wasOut = out();
+                    HomeData.Row was = over(); boolean wasOut = out(); int wasGap = gap();
                     hx = e.getX(); hy = e.getY();
                     if (!dragging && Math.hypot(hx - x0, hy - y0) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
                         dragging = true; postOnAnimation(creep);
@@ -382,8 +390,8 @@ final class HomeRows extends HomeView {
                         MetroFx.cue(ms.l, MetroFx.KEY);
                     }
                     HomeData.Row on = over();
-                    if (lifted != null) { lifted.asks = on == null ? null : "+ " + on.label() + "  " + Combine.hint(Combine.topic(held.key), Combine.topic(on.key)); lifted.finger(e); }
-                    if (on != was && on != null || out() != wasOut) { performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); if (on != null) MetroFx.sound(ms.l, MetroFx.TICK); }
+                    if (lifted != null) { lifted.asks = gap() >= 0 ? "put it here" : on == null ? null : "+ " + on.label() + "  " + Combine.hint(Combine.topic(held.key), Combine.topic(on.key)); lifted.finger(e); }
+                    if (on != was && on != null || out() != wasOut || gap() != wasGap && gap() >= 0) { performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); if (on != null) MetroFx.sound(ms.l, MetroFx.TICK); }
                     invalidate();
                     return true;
                 }
@@ -399,10 +407,12 @@ final class HomeRows extends HomeView {
                     int[] o = new int[2];
                     getLocationOnScreen(o);
                     float by = bi < 0 ? 0 : o[1] + tops[bi] + 20 * dp * k();
+                    int gi = gap(); ArrayList<HomeData.Row> L = new ArrayList<HomeData.Row>(shown); final HomeData.Row above = gi > 0 ? L.get(gi - 1) : null, below = gi >= 0 && gi < L.size() ? L.get(gi) : null;
                     final Combine.Kind kind = b == null ? null : Combine.kind(Combine.topic(a.key), Combine.topic(b.key));
                     letGo();
                     if (!moved || h == null) { HomeMenu.row(ms, this, a, view); return true; }          // why it is here, pin, hide, snooze
-                    if (out && h.flicked()) { h.away(); MetroFx.cue(ms.l, MetroFx.FOLD); }
+                    if (gi >= 0) { h.back(); Order.place(ms, this, L, a, above, below); }
+                    else if (out && h.flicked()) { h.away(); MetroFx.cue(ms.l, MetroFx.FOLD); }
                     else if (out) h.land(new Runnable() { public void run() { int[] at = h.landed(); Carry.add(ms.l, view, a, at[0], at[1]); } });
                     else if (b != null) {
                         performHapticFeedback(1);

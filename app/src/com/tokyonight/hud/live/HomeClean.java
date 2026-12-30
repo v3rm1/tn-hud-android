@@ -170,11 +170,12 @@ final class HomeClean {
                     float[] f = flow.go(this, r.key, topOf(i), dp);
                     keys.add(r.key);
                     long late = ms.comes(this, topOf(i), i);
-                    int a = Math.round(255 * f[1] * Motion.boot(late, 320) * (i == pushed ? 1 - 0.75f * push / (56 * dp) : pushed >= 0 && push > 0 ? 0.35f : 1));      // the pushed one fades as it goes, over the others dimmed
+                    int a = Math.round(255 * f[1] * Motion.boot(late, 320) * (i == pushed ? 1 - 0.75f * Math.max(0, push) / (56 * dp) : pushed >= 0 && push > 0 ? 0.35f : 1));      // the pushed one fades as it goes, over the others dimmed
                     if (Motion.booting()) postInvalidateOnAnimation();
                     int sv = c.save();
                     c.translate(-(1 - Motion.spring(Motion.bootRaw(late, 420))) * 28 * dp, 0);
-                    if (i > pushed && pushed >= 0) c.translate(0, push);          // those below make room
+                    if (push < 0 && pushed >= 0) c.translate(0, i == pushed ? push : i >= before() && i < pushed ? row() : 0);
+                    else if (i > pushed && pushed >= 0) c.translate(0, push);          // those below make room
                     else if (i == pushed) c.translate(0, push);
                     tp.setTextSize(13 * sd); base = Metro.mid(tp, f[0] + (small(r) ? row() * 13 / 38 : row() / 2));
                     boolean acts = Said.is(r.key) && r.keys != null;
@@ -233,17 +234,20 @@ final class HomeClean {
             int i = at(x0, y0); if (i < 0) return;
             longDone = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             if (facts) { HomeMenu.row(ms, term, rows.get(i), HomeViews.of(ms.l)); return; }
-            pushed = i;                                            // let go: its menu; pushed down: not like this (Adapt.unlike)
+            pushed = i;                                            // let go: its menu; pushed down: not like this (Adapt.unlike); drawn up: before those above (Order)
             if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
         } };
         private int pushed = -1; private float push; private static final float ENOUGH = 40;
+        /** where the one drawn up would stand: before this row; its own place while it is not far enough up */
+        private int before() { if (pushed < 0 || push >= -0.5f * row()) return pushed; float y = topOf(pushed) + push + row() / 2; int t = pushed; while (t > 0 && y < topOf(t - 1) + high(rows.get(t - 1)) * 0.6f) t--; return t; }
         private void release(boolean menu) {
-            int i = pushed; boolean far = push >= ENOUGH * dp;
+            int i = pushed, to = before(); boolean far = push >= ENOUGH * dp;
             pushed = -1;
             push = 0;
             invalidate();
             if (i < 0 || i >= rows.size() || !menu) return;
             HomeData.Row r = rows.get(i);
+            if (to < i) { Order.place(ms, term, term.all, r, to > 0 ? rows.get(to - 1) : null, rows.get(to)); return; }
             if (!far || r.alert || r.stage) { HomeMenu.row(ms, term, r, HomeViews.of(ms.l)); return; }
             performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             HomeMenu.unlike(ms, term, r, 1);
@@ -255,7 +259,7 @@ final class HomeClean {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); longDone = false; postDelayed(hold, Hold.wait(getContext())); return true;
                 case MotionEvent.ACTION_MOVE: if (pushed >= 0) {
-                    float was = push; push = Math.max(0, Math.min(56 * dp, e.getY() - y0));
+                    float was = push; int at = before(); push = Math.max(-topOf(pushed), Math.min(56 * dp, e.getY() - y0)); if (before() != at) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                     if (was < ENOUGH * dp != push < ENOUGH * dp) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                     invalidate();
                     return true;
