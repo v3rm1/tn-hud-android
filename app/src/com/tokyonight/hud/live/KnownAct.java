@@ -15,9 +15,10 @@ import java.util.List;
  * What the launcher knows of you, on pages of their own. "learnt": each thing it learns, how far it is, what it still waits for, with its
  * switch, and what might go (Keep). "normal": a number now beside your own days at this hour. "changes": when a habit shifted, and what
  * shifted with it (Norm). "develop": the day as a print that comes up (Darkroom). "service": what you do every so often (Interval).
+ * "solve": the open tasks laid over the week (Solve). "month": where the spending is likely to land (Month).
  */
 public class KnownAct extends Activity {
-    static final int LEARNT = 0, NORMAL = 1, CHANGES = 2, DEVELOP = 3, SERVICE = 4;
+    static final int LEARNT = 0, NORMAL = 1, CHANGES = 2, DEVELOP = 3, SERVICE = 4, SOLVE = 5, MONTH = 6;
     @Override protected void onCreate(Bundle b) { super.onCreate(b); V v = new V(this, getIntent().getIntExtra("which", LEARNT), getIntent().getIntExtra("figure", -1)); PageView.host(this, v); v.load(); }
 
     /** one thing it learns: how far (0..1), in words, the switch's key or null */
@@ -49,7 +50,7 @@ public class KnownAct extends Activity {
 
     static final class V extends PageView {
         final int which; int only; private boolean read; private ArrayList<Thing> things = new ArrayList<Thing>(); private ArrayList<String[]> weak = new ArrayList<String[]>(); private long[] now = {-1, -1, -1, -1}; private List<long[]> log = new ArrayList<long[]>();
-        private Ties.Table table; private ArrayList<Norm.Shift> shifts = new ArrayList<Norm.Shift>(); private ArrayList<Interval.I> every = new ArrayList<Interval.I>(); private Bitmap sheet, print; private int[] px, shown; private float[] when; private long from; private int back;
+        private Ties.Table table; private ArrayList<Norm.Shift> shifts = new ArrayList<Norm.Shift>(); private ArrayList<Interval.I> every = new ArrayList<Interval.I>(); private Bitmap sheet, print; private ArrayList<Solve.Task> plan = new ArrayList<Solve.Task>(); private Month.View money; private ArrayList<Long> put = new ArrayList<Long>(); private boolean putting; private int[] px, shown; private float[] when; private long from; private int back;
         V(Context c, int which, int only) { super(c); this.which = which; this.only = only; }
 
         void load() {
@@ -60,6 +61,8 @@ public class KnownAct extends Activity {
                     if (which == NORMAL) { n = Norm.read(c, System.currentTimeMillis()); l = Norm.list(Prefs.str(c, "nmLog", "")); }
                     if (which == CHANGES) { tb = Ties.table(c); for (int f = 0; f < Ties.NAME.length; f++) { double[] v = new double[tb.day.length]; for (int i = 0; i < v.length; i++) v[i] = tb.day[i][f]; Norm.Shift s = f == Ties.RAIN ? null : Norm.shift(v, f); if (s != null) S.add(s); } java.util.Collections.sort(S, new java.util.Comparator<Norm.Shift>() { public int compare(Norm.Shift a, Norm.Shift b0) { return b0.at - a.at; } }); }
                     if (which == SERVICE) E.addAll(Interval.all(c));
+                    if (which == SOLVE) { final ArrayList<Solve.Task> P = Solve.week(c); post(new Runnable() { public void run() { plan = P; } }); }
+                    if (which == MONTH) { final Month.View w0 = Month.read(c); post(new Runnable() { public void run() { money = w0; } }); }
                     if (which == DEVELOP) { long day = HomeData.dayAt(-off); b = Darkroom.sheet(c, day); if (b != null) { p = new int[Darkroom.W * Darkroom.H]; b.getPixels(p, 0, Darkroom.W, 0, 0, Darkroom.W, Darkroom.H); w = Darkroom.appears(p, Darkroom.W, Darkroom.busy(Trace.read(c, Trace.PHOTO | Trace.WROTE | Trace.CALL | Trace.EVENT | Trace.WALK, day, Spend.dayStart(day + 26 * 3600000L)), day), day / 60000L); } }
                 } catch (RuntimeException e) { Incidents.fail(c, "what is learnt", e); }
                 final Ties.Table t0 = tb; final long[] n0 = n; final List<long[]> l0 = l; final Bitmap b0 = b; final int[] p0 = p; final float[] w0 = w;
@@ -68,9 +71,9 @@ public class KnownAct extends Activity {
         }
 
         @Override float draw(Canvas c, float w) {
-            float m = 16 * dp, y = header(c, which == LEARNT ? "WHAT IT HAS LEARNT" : which == NORMAL ? "IS THIS NORMAL" : which == CHANGES ? "WHEN IT CHANGED" : which == DEVELOP ? "THE DAY DEVELOPED" : "SERVICE INTERVALS") + 22 * dp;
+            float m = 16 * dp, y = header(c, which == LEARNT ? "WHAT IT HAS LEARNT" : which == NORMAL ? "IS THIS NORMAL" : which == CHANGES ? "WHEN IT CHANGED" : which == DEVELOP ? "THE DAY DEVELOPED" : which == SOLVE ? "THE WEEK, SOLVED" : which == MONTH ? "MONTH'S END" : "SERVICE INTERVALS") + 22 * dp;
             if (!read) return wrap(c, "Looking\u2026", m, y, w - 2 * m, 15, Metro.SUB, false);
-            return which == LEARNT ? learnt(c, w, m, y) : which == NORMAL ? normal(c, w, m, y) : which == CHANGES ? changes(c, w, m, y) : which == DEVELOP ? develop(c, w, m, y) : service(c, w, m, y);
+            return which == LEARNT ? learnt(c, w, m, y) : which == NORMAL ? normal(c, w, m, y) : which == CHANGES ? changes(c, w, m, y) : which == DEVELOP ? develop(c, w, m, y) : which == SOLVE ? solve(c, w, m, y) : which == MONTH ? month(c, w, m, y) : service(c, w, m, y);
         }
 
         private float learnt(Canvas c, float w, float m, float y) {
@@ -125,6 +128,36 @@ public class KnownAct extends Activity {
             }
             android.graphics.RectF r = Darkroom.fit(w - 2 * m, y); r.offset(m, 0); q.setStyle(Paint.Style.FILL); q.setColor(0xFFFFFFFF); q.setFilterBitmap(true); c.drawBitmap(print, null, r, q); y = r.bottom + 34 * dp; text(c, "keep it", m, y, 15, Metro.ACCENT, Paint.Align.LEFT, false); tap(m, y - 26 * dp, m + 90 * dp, y + 18 * dp, new Runnable() { public void run() { Darkroom.save(getContext().getApplicationContext(), sheet, HomeData.dayAt(-back)); } });
             text(c, "develop again", w - m, y, 15, Metro.SUB, Paint.Align.RIGHT, false); tap(w - m - 130 * dp, y - 26 * dp, w - m, y + 18 * dp, new Runnable() { public void run() { shown = new int[px.length]; from = Motion.now(); invalidate(); } }); return y + 10 * dp;
+        }
+
+        private float solve(Canvas c, float w, float m, float y) {
+            final Context x = getContext(); final ArrayList<Solve.Task> in = Solve.placed(plan); y = wrap(c, "Your open tasks over the free time of seven days: the first due first, where you usually do such things, three hours a day at most. A length in its name counts (\u201ctax letter 1h\u201d), else half an hour.", m, y, w - 2 * m, 13, Metro.SUB, false) + 8 * dp;
+            if (plan.isEmpty() && put.isEmpty()) return wrap(c, "No open tasks.", m, y + 14 * dp, w - 2 * m, 16, Metro.TEXT, false); java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("EEEE", java.util.Locale.UK); long day = 0;
+            for (final Solve.Task t : in) {
+                long d = Spend.dayStart(t.at); if (d != day) { day = d; y += 34 * dp; text(c, d == HomeData.dayAt(0) ? "today" : d == HomeData.dayAt(1) ? "tomorrow" : f.format(new java.util.Date(t.at)), m, y, 14, HudFrame.TEAL, Paint.Align.LEFT, false); }
+                y += 30 * dp; text(c, Day.hm(t.at), m, y, 15, Metro.SUB, Paint.Align.LEFT, false); q.setTypeface(MetroShade.light); q.setTextSize(17 * dp); text(c, ell(t.name, w - 2 * m - 62 * dp), m + 62 * dp, y, 17, Metro.TEXT, Paint.Align.LEFT, false); y += 18 * dp;
+                text(c, Depart.span(t.len / 60000L) + (t.due() ? ", due " + (t.by < HomeData.dayAt(1) ? "today " : f.format(new java.util.Date(t.by)) + " ") + Day.hm(t.by) : t.why != null ? ", " + t.why : ""), m + 62 * dp, y, 12, Metro.DIM, Paint.Align.LEFT, false); tap(m, y - 44 * dp, w - m, y + 8 * dp, new Runnable() { public void run() { DayPlan.block(x, t.name, t.at, t.at + t.len); } });
+            }
+            boolean head = false; for (Solve.Task t : plan) if (t.at == 0) { if (!head) { head = true; y += 38 * dp; text(c, "gives way", m, y, 14, HomeData.ORANGE, Paint.Align.LEFT, false); } y += 28 * dp; q.setTypeface(MetroShade.light); q.setTextSize(17 * dp); text(c, ell(t.name, w - 2 * m), m, y, 17, Metro.TEXT, Paint.Align.LEFT, false); y = wrap(c, t.why, m, y + 18 * dp, w - 2 * m, 12, Metro.SUB, false); }
+            if (in.isEmpty() && put.isEmpty()) return y + 10 * dp; y += 44 * dp;
+            if (!put.isEmpty()) { text(c, "take them out of the calendar again", m, y, 15, Metro.ACCENT, Paint.Align.LEFT, false); tap(m, y - 28 * dp, w - m, y + 20 * dp, new Runnable() { public void run() { final ArrayList<Long> L = new ArrayList<Long>(put); put.clear(); Bg.run(new Runnable() { public void run() { for (long id : L) x.getContentResolver().delete(android.content.ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI, id), null, null); load(); } }); } }); return y + 10 * dp; }
+            text(c, putting ? "one moment" : "put " + (in.size() == 1 ? "it" : "all " + in.size()) + " in the calendar", m, y, 15, Metro.ACCENT, Paint.Align.LEFT, false); if (!putting) tap(m, y - 28 * dp, w - m, y + 20 * dp, new Runnable() { public void run() {
+                if (!Cal.can(x)) { Metro.toast(x, "Needs leave to write to the calendar; tap a task to add it by hand"); return; }
+                putting = true; invalidate(); Bg.run(new Runnable() { public void run() { final ArrayList<Long> ids = new ArrayList<Long>(); for (Solve.Task t : in) { long id = Cal.insert(x, t.name, t.at, (int) (t.len / 60000L), null); if (id >= 0) ids.add(id); } post(new Runnable() { public void run() { put = ids; putting = false; Metro.toast(x, ids.size() == in.size() ? "In the calendar" : ids.size() + " of " + in.size() + " went in"); load(); } }); } });
+            } });
+            return wrap(c, "Each gets its time as an event of its own; the task stays open until you tick it off.", m, y + 20 * dp, w - 2 * m, 12, Metro.DIM, false) + 10 * dp;
+        }
+
+        private float month(Canvas c, float w, float m, float y) {
+            Month.View v = money; y = wrap(c, "Where this month's spending is likely to land: what is paid, bills still to come, and days like your own last weeks. Only payments the phone was told of count.", m, y, w - 2 * m, 13, Metro.SUB, false) + 14 * dp;
+            if (v == null || v.known < Month.LEAST) return wrap(c, Month.say(v), m, y + 10 * dp, w - 2 * m, 16, Metro.TEXT, false);
+            y += 24 * dp; text(c, Spend.money(v.low / 100 * 100, v.cur) + " to " + Spend.money(v.high / 100 * 100, v.cur), m, y, 26, Metro.TEXT, Paint.Align.LEFT, false); float top = y + 24 * dp, foot = top + 170 * dp, W = w - 2 * m; int n = v.of - v.day; long s = v.sofar[v.day - 1], most = Math.max(1, Math.max(v.high, s)); if (n > 0) most = Math.max(most, s + Month.quantile(v.ends, n - 1, 0.95));
+            q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, 0.7f * dp)); q.setColor(Metro.LINE); c.drawLine(m, foot, w - m, foot, q); q.setColor(HomeTimeline.withA(HomeData.ORANGE, 0x30));
+            for (int k = 0; n > 0 && k < 40; k++) { long[] e = v.ends[k * v.ends.length / 40]; Path p = new Path(); p.moveTo(m + W * v.day / v.of, foot - s / (float) most * (foot - top)); for (int i = 0; i < n; i++) p.lineTo(m + W * (v.day + 1 + i) / v.of, foot - Math.min(1, (s + e[i]) / (float) most) * (foot - top)); c.drawPath(p, q); }
+            for (double z : new double[]{0.15, 0.5, 0.85}) { if (n <= 0) break; Path p = new Path(); p.moveTo(m + W * v.day / v.of, foot - s / (float) most * (foot - top)); for (int i = 0; i < n; i++) p.lineTo(m + W * (v.day + 1 + i) / v.of, foot - (s + Month.quantile(v.ends, i, z)) / (float) most * (foot - top)); q.setStrokeWidth((z == 0.5 ? 2 : 1) * dp); q.setColor(HomeTimeline.withA(HomeData.ORANGE, z == 0.5 ? 0xFF : 0x90)); c.drawPath(p, q); }
+            Path p = new Path(); p.moveTo(m, foot); for (int i = 0; i < v.day; i++) p.lineTo(m + W * (i + 1) / v.of, foot - v.sofar[i] / (float) most * (foot - top)); q.setStrokeWidth(2 * dp); q.setColor(Metro.TEXT); c.drawPath(p, q);
+            text(c, "1", m, foot + 16 * dp, 12, Metro.DIM, Paint.Align.LEFT, false); if (v.day > 3 && v.of - v.day > 3) text(c, "today", m + W * v.day / v.of, foot + 16 * dp, 12, Metro.SUB, Paint.Align.CENTER, false); text(c, String.valueOf(v.of), w - m, foot + 16 * dp, 12, Metro.DIM, Paint.Align.RIGHT, false);
+            y = wrap(c, "white: paid; orange: how the rest may go, between the outer lines seven times in ten", m, foot + 36 * dp, W, 12, Metro.DIM, false) + 14 * dp; return wrap(c, Month.say(v), m, y, W, 15, Metro.TEXT, false) + 8 * dp;
         }
 
         private float service(Canvas c, float w, float m, float y) {

@@ -16,7 +16,7 @@ final class Keep {
     private Keep() { }
     static final int DAYS = 28, ENOUGH = 10; static final int SHOWN = 0, USED = 1, AWAY = 2;
     static final String[][] NAME = {{"guess", "the guesses on the thread"}, {"next", "the next app above the keys"}, {"ask", "the question of the day"}, {"after", "what follows an event"}, {"ahead", "searches before you type"}, {"figure go", "the figure of departures"}, {"figure rain", "the figure of rain"}, {"figure charge", "the figure of the charge"},
-            {"figure sleep", "the figure of tonight's sleep"}, {"figure pace", "the figure of your pace"}, {"figure evening", "the figure of the evening"}, {"figure slipped", "the figure of what slips"}, {"figure today", "the figure of what today went to"}, {"figure week", "the figure of the week"}};
+            {"figure sleep", "the figure of tonight's sleep"}, {"figure pace", "the figure of your pace"}, {"warn", "the early warning in the morning"}, {"figure knots", "the figure of plans that wait for each other"}, {"figure people", "the figure of people gone quiet"}, {"figure land", "the figure of today against your usual day"}, {"figure evening", "the figure of the evening"}, {"figure slipped", "the figure of what slips"}, {"figure today", "the figure of what today went to"}, {"figure week", "the figure of the week"}};
     static String name(String id) { for (String[] n : NAME) if (n[0].equals(id)) return n[1]; return id; }
 
     /** since: the first day; last: the last day it was shown */

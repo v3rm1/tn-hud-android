@@ -14,7 +14,7 @@ final class Extra {
 
     interface Out { void text(String s); void plate(String label, Runnable act); }
 
-    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG, JOINED, TOLL, ALIKE, PULLED, HOLDS, HINDSIGHT, MOMENT, ROUTINE, CMD, TRUST, ADAPT, FORECAST, COST, SERVICE }
+    enum Route { WHY, REPAIR, DEMO, CONTRACT, PC, TIME_TRAVEL, PAGE_WATCH, SLOTS, HANDOFF, REPLAY, WHAT_IF, BACKWARD, TIES, TRIAL, ROW, LAST, LATER, NTFY, FILES, PLUG, JOINED, TOLL, ALIKE, PULLED, HOLDS, HINDSIGHT, MOMENT, ROUTINE, CMD, TRUST, ADAPT, FORECAST, COST, SERVICE, BEST, MONTH }
 
     /** the module a line is for, or null when it is none of these requests; the order matters: the first match wins */
     static Route route(String line) {
@@ -26,6 +26,7 @@ final class Extra {
         if (Adapt.asked(line)) return Route.ADAPT;
         if (Forecast.asked(line) != 0) return Route.FORECAST;
         if (Norm.parse(line, now) != null) return Route.COST;
+        if (Month.asked(line)) return Route.MONTH;
         if (Said.asked(line) != null) return Route.ROW;
         if (LastUntil.parse(line) != -1) return Route.LAST;
         if (Routine.asked(line) != null) return Route.ROUTINE;
@@ -55,6 +56,7 @@ final class Extra {
         if (Handoff.parse(l) != null) return Route.HANDOFF;
         if (Replay.when(l, now) != null || Replay.recall(l) != null) return Route.REPLAY;
         if (Interval.parse(line) != null) return Route.SERVICE;
+        if (Best.parse(line) != null) return Route.BEST;
         return null;
     }
 
@@ -83,6 +85,8 @@ final class Extra {
                 case FORECAST: Forecast.run(c, q, o); return;
                 case COST: { final long[] w = Norm.parse(q, System.currentTimeMillis()); final Context c0 = c; Trace.later(c, o, new Trace.Work() { public String run() { String s = Norm.of(c0, w[0], w[1], null, 0); return s == null ? "That is over for today." : s; } }); return; }
                 case SERVICE: o.text(Interval.run(c, q)); return;
+                case BEST: Best.run(c, q, o); return;
+                case MONTH: { final Context c0 = c; Trace.later(c, o, new Trace.Work() { public String run() { return Month.say(Month.read(c0)); } }); return; }
                 case CMD: Cmd.run(c, q, o); return;
                 case ROUTINE: Routine.run(c, q, o); return;
                 case WHY: o.text(Why.answer(c, low(q))); return;

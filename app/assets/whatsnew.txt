@@ -2164,3 +2164,11 @@ New: when to leave goes by your own walking pace, the odds by how late you reall
 New: rows shrink at the pace you act on them; pop-ups are stopped by sender, place and time of day, no longer by app alone.
 New: a suggestion you take back comes less often here. Holds and swipes are sized to your own.
 Fixed: on "what it has learnt" the names of the things were missing.
+
+704
+New: the week, solved: your open tasks laid over seven days, what gives way and why, into the calendar with one tap. Search "solve".
+New: "best hour for a run" to Ask, or a task's own word: up to three times that suit it, each with why.
+New: an early warning in the morning: the plan that most likely goes wrong and the small change that helps most.
+New: plans say how many minutes they can run over before you are late for the next.
+New: month's end: where this month's spending is likely to land. Search "month".
+New: four figures on now: the ways your evening may go, plans that wait for each other, people gone quiet, today against your usual day.

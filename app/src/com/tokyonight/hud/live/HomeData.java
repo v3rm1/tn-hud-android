@@ -547,6 +547,7 @@ final class HomeData {
         R.add(log);
 
         { Row od = Odds.row(ev); if (od != null) R.add(0, od); }            // an event you may well be late for
+        { Row sp = Spare.row(ev); if (sp != null) R.add(0, sp); }          // how much the day can take before a plan slips
         { Row kn = Knock.row(ev); if (kn != null) R.add(0, kn); }          // a late train, a moved event: what it does to the rest
         try { Row nxt = Learn.nextRow(c, ms); if (nxt != null) R.add(nxt); } catch (Throwable ignored) { }
         try { Row pr = Parcels.row(c, ms); if (pr != null) R.add(pr); } catch (Throwable ignored) { }

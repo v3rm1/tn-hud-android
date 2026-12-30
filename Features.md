@@ -139,8 +139,11 @@ The home is one day: a ring with the whole day, the thread with what is still to
   - *charge*, until your bedtime as it went on your own evenings: "about 12 % left at 23:15"; only when it may run short
   - *sleep*, your last seven nights and tonight's up to the alarm: "7 h 10 if you go to bed now"; from an hour and a quarter before your bedtime, at home
   - *pace*, apps opened today against the middle half of your days like this one, only when today lies outside it
-  - *evening*, where the rest of the day goes, each place as wide as it is likely, while that is open
+  - *evening*, the ways the rest of the day may go, as a fan of lines from now: apart where it is open, together where it is settled
   - *slipped*, the open tasks you put off most, from four times on, a mark for each move
+  - *knots*, plans of one day that wait for each other, as strands that cross: "standup half an hour over moves 2 others"
+  - *people*, how close you are to the few you are most in touch with, against your own rhythm: "Anna: 18 days quiet, usually every 5"
+  - *land*, today against your usual day of this name: "fuller than a usual Wednesday from 16 to 20"; until 15:00
   - *today*, from 20:00, what the day went to: people, work, screen, outside
   - *week*, the coming seven days as hills, the freest evening bright
 - **Free time that is free.** A fine line inside the ring marks the free time ahead you can really use: less the ways to the next events and what the ones before usually run over. *Switch:* Settings › Home › Home.
@@ -164,6 +167,8 @@ The home is one day: a ring with the whole day, the thread with what is still to
 - **Knock-on.** When the way to an event runs late, each later event says whether it still holds. *Way in:* by itself.
 - **Two events at once.** The row says with which. Your own moves to the next time that fits; for someone else's there is a mail that asks for that time or says you can't come. Nothing moves or is sent before you tap. *Way in:* open the row.
 - **Odds.** How likely you are to be in time, from how your trips have varied and how late you really set off, apart for trains, work and the rest, once six of a kind are known. *Way in:* on the row; Settings › Home › Home › Odds.
+- **Room to spare.** How many minutes a plan can run over before you are late for the next one, the way taken off: under 45 minutes on the event itself, the tightest among the figures as *spare*. *Way in:* by itself, while Odds is on.
+- **Early warning.** From five to noon, the plan of today that most likely goes wrong and the small change that helps most: "leave 10 min earlier for the dentist, 62 % to 91 %". One tap reminds you at that time. *Switch:* Settings › Home › Home › Early warning.
 - **What if I leave then.** Connection, events, rain and charge for another departure. *Way in:* drag the mark at now on the ring, search `what if I leave`, or Ask `what if I leave at 8:40`.
 - **Work back.** Wake up, eat, get ready, plug in, leave: each with its time. *Way in:* pull an event inward on the ring, or Ask `work back from the dentist`.
 - **What now.** What fits into the free time, with its length and why. *Way in:* swipe up in the middle of the ring.
@@ -381,19 +386,22 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Clipboard.** The last 30, pinned ones stay, codes go after 90 seconds. *Way in:* the clipboard in the strip, or Ask `clip`.
 - **Dictation.** On the phone only. *Way in:* the microphone in the strip.
 - **Autocorrect** is off by default; backspace right after takes a correction back. It goes by which keys lie next to each other, how common a word is and what stands before it.
-- **Keys that fit your thumbs.** The keyboard learns where you really hit each letter; near the edge of a key the letter that fits better counts, also by how the word may go on. Only an average per letter is kept; never in password fields. *Switch:* Settings › the keyboard's card › Keys that fit your thumbs.
+- **Keys that fit your thumbs.** The keyboard learns where you really hit each letter; near the edge of a key the letter that fits better counts, also by how the word may go on. Only an average per letter is kept; never in password fields. *Switch:* Settings › Apps & panel › Keyboard › Keys that fit your thumbs.
 
 ## Days, plans and errands
 
 - **Tasks.** One list on the home, in Ask and in search. *Way in:* `note milk`, `remind keys @home`; tick on the home.
 - **Daily brief.** Today, gaps, weather, tasks, important messages. *Way in:* search `brief`.
 - **Week ahead.** *Way in:* search `week ahead`; by itself on Sunday from 17:00.
+- **The week, solved.** Your open tasks laid over the free time of seven days: the first due first, where you usually do such things, three hours a day at most, and what gives way with why. One tap puts them in the calendar, another takes them out again. *Way in:* search `solve`.
+- **Best hour for it.** Up to three times that suit a thing, each with why: your own hours, the rain, whether you are out anyway. *Say:* `best hour for a run`, `when should I call the plumber`; or a task's *best hour*.
 - **Weekend plan.** A dry walk, dinner, someone to ask. *Way in:* search `weekend`; by itself on Friday.
 - **Trip and packing.** *Way in:* search `trip`. With it: flight mode by itself, what is out of the window, a jet-lag plan (Settings › Days & notes › Days & plans).
 - **Side quests.** A place near you that you have never been to, one a week. *Way in:* search `side quests`, or a mood such as `quiet evening`.
 - **Errands.** The quickest walk to every errand while it is open. *Way in:* search `errands`.
 - **Shopping list.** Fills from messages, comes up at the shop, in the order of its aisles. *Way in:* search `shopping list`, or Ask `we need milk and eggs`.
 - **Bills, spending, returns, parcels.** Read from notifications on the phone. *Way in:* rows on the home; Ask `what did I spend this week`. Switches: Settings › Days & notes › Everyday.
+- **Month's end.** Where this month's spending is likely to land, as a range, from what is paid, bills to come and your own last weeks, and what pushes it up. Needs 14 days of payments. *Way in:* search `month`, or Ask `month's end`.
 - **Smart alarm.** Rings earlier for snow, rain or an early event, at most 45 minutes, and says so the night before. *Switch:* Settings › Days & notes › Days & plans.
 - **Chronicle.** Any day as one page: paths, people, photos, events; plays back in 20 seconds. *Way in:* search `chronicle`; swipe sideways for another day.
 - **Year in pixels.** *Way in:* search `year`.
@@ -588,6 +596,8 @@ Each of these opens or runs in the same ways: its name in the search bar, Ask (`
 | When it changed | the day a habit shifted, and what else shifted that week | `changes` |
 | Develop the day | photos, people and places of a day as a print that comes up, to keep in the vault | `develop` |
 | Service intervals | what you do every so often, by the time you usually leave between | `service` |
+| The week, solved | open tasks over the free time of seven days, what gives way, into the calendar | `solve` |
+| Month's end | where this month's spending is likely to land | `month` |
 | The month as a score | sleep, steps, focus, meetings and screen day by day, with a bracket where two move together | `score` |
 | Contact sheet | the photos of a day in frames with their numbers; tap a number to mark one in red | `contact` |
 | Phases of the day | what your days are made of, how long each part lasts and what follows | `phases` |
@@ -704,9 +714,10 @@ Every switch and choice in the settings with its default, group by group, in the
 | Home | The last hour, large | on | Within an hour of an event or of leaving, the ring shows that hour instead of the day. |
 | Home | What follows an event | on | For twenty minutes after an event its row turns into what usually comes next. |
 | Home | Seen rows shrink | on | A row looked at a few times without doing anything about it shrinks to its name until it changes. |
+| Home | Early warning | on | In the morning, the plan that most likely goes wrong and the small change that helps most. |
 | Home | Gestures sized to you | on | How long a hold rests and how far a swipe goes follow your own taps and swipes. |
 | Home | Free time that is free | on | A line inside the ring marks the free time ahead you can really use. |
-| Home | A figure under the rows | on | One figure when it has something to say: departures, rain, charge, sleep, pace, the evening, what slips, today, the week. |
+| Home | A figure under the rows | on | One figure when it has something to say: departures, rain, charge, sleep, pace, the evening, what slips, plans that wait for each other, people gone quiet, today against the usual, what today went to, the week. |
 | Home | One question a day | on | In the morning about today or in the evening about tomorrow, a row asks the one thing that would settle most of what is open. |
 | Home | A pause in a loop | on | After five short visits in a row to the same feeds, chats or games the next one takes a second longer and says what usually ended such rounds. |
 | Home | What matters leads | on | The home's figures put first what needs you now: what the phone is doing, alerts, then by the moment's own rules (the next event close, rain coming, chats waiting, a low cell) and by how often you open each row. |

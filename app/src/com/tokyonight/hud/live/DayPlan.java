@@ -70,6 +70,7 @@ final class DayPlan {
                 if (!b.sub.startsWith("can't make it")) b.sub = "can't make it: ~" + need + " min from " + a.title + ", " + Math.max(0, gap) + " min between \u00b7 " + b.sub;
             }
         }
+        for (HomeData.Item e : ev) { String s = Spare.of(e); if (s != null && !e.due && !e.sub.contains(s)) e.sub = e.sub.isEmpty() ? s : e.sub + " \u00b7 " + s; }
         // ---- leave by
         try {
             Moments.Leave lv = Moments.leave(c, d, false);

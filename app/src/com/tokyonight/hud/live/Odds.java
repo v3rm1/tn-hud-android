@@ -61,7 +61,7 @@ final class Odds {
 
     /** today as it was last played, to play again with another start (OddsView) */
     static final class Day {
-        long[] id, at, end; int[] way; int[][] over, slips; String[] kind; long leave, now, seed; double[] spread;
+        long[] id, at, end; int[] way; int[][] over, slips; String[] kind, name; long leave, now, seed; double[] spread;
         /** when you mean to set off for event i, 0 when that isn't yours to say */
         long leaveAt(int i) { return way[i] == 0 ? 0 : (i == 0 || end[i - 1] <= now) && leave > 0 ? leave : at[i] - (way[i] + 5) * M; }
     }
@@ -110,7 +110,7 @@ final class Odds {
 
     /** each minute, off the main thread */
     static void tick(Context c) {
-        if (!Prefs.of(c).getBoolean("odOn", true)) { today = new HashMap<Long, Double>(); return; }
+        if (!Prefs.of(c).getBoolean("odOn", true)) { today = new HashMap<Long, Double>(); Spare.read(null); Warn.read(c, null); return; }
         long now = System.currentTimeMillis();
         spread = spread(Prefs.str(c, "lfTrips", ""));
         ArrayList<HomeData.Item> ev = new ArrayList<HomeData.Item>();
@@ -120,12 +120,12 @@ final class Odds {
         for (int i = 0; i < n; i++) { at[i] = ev.get(i).at; end[i] = ev.get(i).end; over[i] = Lengths.of(c, ev.get(i).title); kind[i] = Slip.kind(ev.get(i).title, ev.get(i).loc, Usual.minute(at[i]), Usual.weekend(at[i])); slips[i] = Slip.of(set, kind[i]); }
         Moments.Leave lv = Moments.leave(c, HudBus.data, false);
         if (lv != null) for (int i = 0; i < n; i++) if (at[i] == lv.start) { if (i == 0 || end[i - 1] <= now) leave = lv.by; way[i] = lv.min; }
-        Day dy = new Day(); dy.id = new long[n]; for (int i = 0; i < n; i++) dy.id[i] = ev.get(i).id;
+        Day dy = new Day(); dy.id = new long[n]; dy.name = new String[n]; for (int i = 0; i < n; i++) dy.name[i] = ev.get(i).title; for (int i = 0; i < n; i++) dy.id[i] = ev.get(i).id;
         dy.at = at; dy.end = end; dy.way = way; dy.over = over; dy.slips = slips; dy.kind = kind; dy.leave = leave; dy.now = now; dy.seed = HomeData.dayStart(); dy.spread = spread; day = dy;
         double[] p = play(at, end, way, over, slips, leave, now, spread, HomeData.dayStart());
         HashMap<Long, Double> m = new HashMap<Long, Double>();
         for (int i = 0; i < n; i++) if (p[i] >= 0 && at[i] > now) m.put(ev.get(i).id, p[i]);
-        today = m;
+        today = m; Spare.read(dy); Warn.read(c, dy);
     }
 
     /** a row while an event's odds are under 85 %: the worst one */

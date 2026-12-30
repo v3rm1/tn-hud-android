@@ -174,6 +174,7 @@ final class Options {
             case HomeData.TASK: case HomeData.PLAN:
                 if (e.kind == HomeData.TASK) o.add(e.done ? "not done" : "done", e.open);
                 if (!e.done) {
+                    o.add("best hour", new Runnable() { public void run() { c.startActivity(AskAct.open(c, "text", "best hour for " + e.title)); } });
                     o.add("focus 25 min", new Runnable() { public void run() { focus(c, 25); soon(ms); } });
                     o.add("in an hour", new Runnable() { public void run() { TimelineSwipe.run(ms, owner, e, false); } });
                     o.add("tomorrow", new Runnable() { public void run() { TimelineSwipe.run(ms, owner, e, true); } });
