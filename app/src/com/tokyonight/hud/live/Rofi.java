@@ -59,7 +59,7 @@ final class Rofi {
             {"Data usage", "android.settings.DATA_USAGE_SETTINGS"}, {"Night light", "android.settings.NIGHT_DISPLAY_SETTINGS"},
     };
 
-    java.util.List<Object[]> shortcuts;                            // loaded on the first plain-text query
+    private volatile java.util.List<Object[]> shortcuts;           // loaded on the first plain-text query, by the worker
     ArrayList<String> termOut;                                     // last "$" output, shown until the line changes
     String termFor;
 
@@ -127,7 +127,7 @@ final class Rofi {
         in.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
                 if (ev != null && ev.getAction() != KeyEvent.ACTION_DOWN) return true;
-                if (!rows.isEmpty() && !raw().trim().isEmpty()) pick(rows.get(0));
+                enter();
                 return true;
             }
         });
@@ -157,9 +157,42 @@ final class Rofi {
     }
 
     /** something that takes a moment has arrived */
-    private final Runnable again = new Runnable() { public void run() { in.post(new Runnable() { public void run() { if (d.isShowing()) refresh(); } }); } };
+    private final Runnable again = new Runnable() { public void run() { in.post(new Runnable() { public void run() { askedFor = null; if (d.isShowing()) refresh(); } }); } };
+    private final Runnable filesCame = new Runnable() { public void run() { in.post(new Runnable() { public void run() { if (d.isShowing()) refresh(); } }); } };
+    // what the phone takes its time to read (people, events, shortcuts, what can be done with one) is read by a worker; the apps stand at once
+    private final Bg.Newest looking = new Bg.Newest("tnhud-search"), asking = new Bg.Newest("tnhud-ways");
+    private String askedFor, foundFor, enterFor; private ArrayList<Row> found = new ArrayList<Row>(), further = new ArrayList<Row>();
+
+    private void look(final String raw, final String q) {
+        if (raw.equals(askedFor)) return; askedFor = raw;
+        final ArrayList<HudLauncher.App> A = shortcuts == null ? new ArrayList<HudLauncher.App>(l.apps) : null;
+        looking.ask(new Runnable() { public void run() {
+            if (shortcuts == null && A != null) shortcuts = l.allShortcuts(A);
+            final ArrayList<Row> f = Search.rows(l, raw, false, again), m = q.isEmpty() ? new ArrayList<Row>() : more(q);
+            in.post(new Runnable() { public void run() {
+                if (!raw.equals(raw().trim())) return;
+                found = f; further = m; foundFor = raw;
+                if (!d.isShowing()) return;
+                refresh();
+                if (raw.equals(enterFor)) { enterFor = null; if (!rows.isEmpty()) pick(rows.get(0)); }
+            } });
+        } });
+    }
+    /** those found for the letters before that still fit, until the new ones are read (pure) */
+    static ArrayList<Row> still(ArrayList<Row> had, String raw) {
+        ArrayList<Row> r = new ArrayList<Row>(); String w = raw.toLowerCase(java.util.Locale.ROOT);
+        for (Row x : had) if ((x.kind == Row.CONTACT || x.kind == Row.EVENT || x.kind == Row.PAGE || x.kind == Row.SHORTCUT || x.kind == Row.SETTING) && x.label != null && x.label.toLowerCase(java.util.Locale.ROOT).contains(w)) r.add(x);
+        return r;
+    }
+    /** Enter: the best one; when no app fits and the rest is still being read, the best of that once it is there */
+    private void enter() {
+        String raw = raw().trim(); if (rows.isEmpty() || raw.isEmpty()) return; Object o = rows.get(0);
+        boolean sure = o instanceof HudLauncher.App || o instanceof Row && ((Row) o).kind == Row.CALC || raw.startsWith("$") || raw.startsWith("=");
+        if (!sure && !raw.equals(foundFor)) { enterFor = raw; return; }
+        pick(o);
+    }
     private ArrayList<Object> ahead = new ArrayList<Object>();     // what you usually look for here, before anything is typed
-    private Object held; private String heldFor = ""; private String waysOf = ""; private Options.Opts ways = new Options.Opts();      // the one held; what can be done with the one that shows it
+    private Object held; private String heldFor = ""; private String waysOf = ""; private boolean waysRead; private Options.Opts ways = new Options.Opts();      // the one held; what can be done with the one that shows it
 
     void refresh() {
         rows.clear();
@@ -171,14 +204,16 @@ final class Rofi {
         if (Calc.looksLike(raw)) calc(raw, false);
         String q = HudLauncher.norm(raw);
         apps(q);
-        for (Row x : Search.rows(l, raw, false, again)) {   // one search: contacts, events, units, money, pages
+        look(raw, q);
+        boolean here = raw.equals(foundFor);
+        for (Row x : here ? found : still(found, raw)) {   // one search: contacts, events, units, money, pages
             if (rows.size() >= MAX - 1) break;
             if (x.kind != Row.CALC) rows.add(x);                     // the calculator row is already there
         }
-        if (!q.isEmpty()) more(q);
+        for (Row x : here ? further : still(further, raw)) if (rows.size() < (x.kind == Row.SHORTCUT ? MAX - 1 : MAX)) rows.add(x);
         ArrayList<Row> fl = new ArrayList<Row>();
         boolean only = raw.toLowerCase(java.util.Locale.ROOT).startsWith("file ");
-        Files.rows(l, raw, again, fl);
+        Files.rows(l, raw, filesCame, fl);
         if (only) rows.clear();
         for (Row x : fl) if (rows.size() < MAX) rows.add(x);
         if (!raw.isEmpty() && rows.size() < MAX) rows.add(new Row(Row.WEB, "search the web", raw, raw, null));
@@ -209,9 +244,9 @@ final class Rofi {
         }
     }
 
-    /** app shortcuts and settings pages after the apps, up to MAX rows in all */
-    void more(String q) {
-        if (shortcuts == null) shortcuts = l.allShortcuts();
+    /** app shortcuts and settings pages, which stand after the apps; on the worker */
+    private ArrayList<Row> more(String q) {
+        ArrayList<Row> rows = new ArrayList<Row>(); java.util.List<Object[]> shortcuts = this.shortcuts; if (shortcuts == null) return rows;
         final ArrayList<Object[]> sc = new ArrayList<Object[]>();
         for (Object[] s : shortcuts) {
             int a = HudLauncher.score((String) s[0], q), b = HudLauncher.score(s[2] + " " + s[0], q);
@@ -227,6 +262,7 @@ final class Rofi {
             if (rows.size() >= MAX) break;
             if (HudLauncher.score(st[0], q) >= 2) rows.add(new Row(Row.SETTING, st[0], "settings", st[1], null));
         }
+        return rows;
     }
 
     void apps(String q) {
@@ -265,10 +301,16 @@ final class Rofi {
         }
     }
     /** what can be done with one, in a line of words under it that can be slid along */
-    private void waysLine(Object o) {
-        String k = o instanceof HudLauncher.App ? "a" + ((HudLauncher.App) o).key : o instanceof Row ? ((Row) o).kind + ((Row) o).label + ((Row) o).arg : "";
-        if (!k.equals(waysOf)) { waysOf = k; ways = Ways.of(l, o); }
-        if (ways.size() == 0) return;
+    private void waysLine(final Object o) {
+        final String k = o instanceof HudLauncher.App ? "a" + ((HudLauncher.App) o).key : o instanceof Row ? ((Row) o).kind + ((Row) o).label + ((Row) o).arg : "";
+        if (!k.equals(waysOf)) {
+            waysOf = k; ways = new Options.Opts(); waysRead = false;
+            asking.ask(new Runnable() { public void run() {
+                final Options.Opts w = Ways.of(l, o);
+                in.post(new Runnable() { public void run() { if (!k.equals(waysOf)) return; ways = w; waysRead = true; if (d.isShowing() && termOut == null && !rows.isEmpty()) render(); } });
+            } });
+        }
+        if (ways.size() == 0 && (waysRead || !Ways.any(o))) return;                          // (while they are read, their line stands empty: nothing jumps)
         LinearLayout L = new LinearLayout(l);
         android.widget.HorizontalScrollView s = new android.widget.HorizontalScrollView(l);
         s.setHorizontalScrollBarEnabled(false);
@@ -285,7 +327,7 @@ final class Rofi {
             t.setPadding(0, 0, px(24), 0);
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MetroFx.both(v, MetroFx.TICK); d.dismiss(); r.run(); } }); L.addView(t);
         }
-        res.addView(s, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        s.setMinimumHeight(px(44)); res.addView(s, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
     private TextView line(CharSequence s, float sp, int col) {
         TextView t = new TextView(l);

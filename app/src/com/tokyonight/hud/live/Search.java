@@ -29,7 +29,9 @@ final class Search {
     /** rows for raw (apps not included); later runs when a slow source (the exchange rate) arrives */
     static final Pattern SETTING_WISH = Pattern.compile("(?i)\\b(make|turn|stop|hide|show|change|smaller|bigger|larger|less|more|disable|enable|switch|setting|settings|don'?t|no more|without)\\b");
 
-    static ArrayList<Rofi.Row> rows(HudLauncher l, String raw, boolean settings, Runnable later) {
+    static ArrayList<Rofi.Row> rows(HudLauncher l, String raw, boolean settings, Runnable later) { return rows(l, raw, settings, true, later); }
+    /** people: also contacts and events, which the phone takes its time to read (never on the main thread) */
+    static ArrayList<Rofi.Row> rows(HudLauncher l, String raw, boolean settings, boolean people, Runnable later) {
         ArrayList<Rofi.Row> out = new ArrayList<Rofi.Row>();
         String r = raw == null ? "" : raw.trim();
         if (r.isEmpty()) return out;
@@ -45,7 +47,7 @@ final class Search {
         if (Calc.looksLike(r)) try { String v = Calc.format(Calc.eval(r)); out.add(new Rofi.Row(Rofi.Row.CALC, "= " + v, "enter copies", v, null)); } catch (Exception ignored) { }
         for (Actions.A a : Actions.search(r, MAX - out.size())) out.add(new Rofi.Row(Rofi.Row.PAGE, a.title, a.sub, a.id, null));
         if (r.matches("(?i)\\s*(?:help|what can (?:you|i|tn-hud) do\\??|commands)\\s*")) out.add(new Rofi.Row(Rofi.Row.ACTION, "What TN-HUD can do", "every page and action, and what Ask understands", "askhelp|", null));
-        if (q.length() >= 2) {
+        if (q.length() >= 2 && people) {
             contacts(l, r, out);
             events(l, r, out);
         }

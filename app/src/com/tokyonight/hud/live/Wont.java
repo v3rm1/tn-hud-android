@@ -89,7 +89,7 @@ final class Wont {
             if (R.size() >= FIRST) break;
             if (k.startsWith("a")) { for (HudLauncher.App a : l.apps) if (a.key.replace('|', ' ').equals(w) && !l.hidden(a)) { R.add(a); break; } }
             else if (k.startsWith("s")) { for (String[] s : Rofi.SETTINGS) if (s[0].equals(w)) R.add(new Rofi.Row(Rofi.Row.SETTING, s[0], "settings", s[1], null)); }
-            else for (Rofi.Row r : Search.rows(l, w, false, null)) if ((r.kind == Rofi.Row.PAGE || r.kind == Rofi.Row.ACTION) && r.label.equals(w)) { R.add(r); break; }
+            else for (Rofi.Row r : Search.rows(l, w, false, false, null)) if ((r.kind == Rofi.Row.PAGE || r.kind == Rofi.Row.ACTION) && r.label.equals(w)) { R.add(r); break; }
         }
         return R;
     }

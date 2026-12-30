@@ -20,6 +20,54 @@ final class Jank {
 
     static final long SLOW_MS = 50;
 
+    // ---- what held the main thread: while frames are drawn, and ten seconds on, an empty message is sent to it every 40 ms; one that
+    //      isn't back after 80 has its stack read, once. Class and method names only, to the log (tag tnhud-stall) and Diagnostics
+    static final long HELD_MS = 80, STEP_MS = 40, ON_MS = 10000;
+    static final class Held { long n, sum, worst; }
+    static final LinkedHashMap<String, Held> holds = new LinkedHashMap<String, Held>();
+    private static volatile long sentAt, backAt; private static long lastFrame; private static boolean ticking; private static String who;
+    private static android.os.Handler main;
+    private static final Runnable back = new Runnable() { public void run() { backAt = android.os.SystemClock.uptimeMillis(); } };
+    private static final Runnable tick = new Runnable() { public void run() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (backAt >= sentAt) {
+            if (who != null) { long ms = backAt - sentAt; held(who, ms); android.util.Log.w("tnhud-stall", ms + " ms: " + who); who = null; }
+            if (now - lastFrame > ON_MS) { ticking = false; return; }
+            sentAt = now; main.post(back);
+        } else if (who == null && now - sentAt > HELD_MS) who = culprit(android.os.Looper.getMainLooper().getThread().getStackTrace());
+        handler.postDelayed(this, STEP_MS);
+    } };
+    /** a frame came: watched for a while (on the handler's thread) */
+    private static void awake() {
+        lastFrame = android.os.SystemClock.uptimeMillis(); if (ticking) return; ticking = true;
+        if (main == null) main = new android.os.Handler(android.os.Looper.getMainLooper());
+        sentAt = backAt = 0; handler.post(tick);
+    }
+    /** where the main thread was: what it was in, then TN-HUD's own methods on the way there, the innermost first (pure) */
+    static String culprit(StackTraceElement[] s) {
+        if (s == null || s.length == 0) return "?";
+        StringBuilder b = new StringBuilder(); int n = 0;
+        for (StackTraceElement e : s) {
+            if (!e.getClassName().startsWith("com.tokyonight.") || n == 4) continue;
+            b.append(n++ == 0 ? "" : " < ").append(e.getClassName().replaceAll("^.*\\.", "")).append('.').append(e.getMethodName()).append(':').append(e.getLineNumber());
+        }
+        String in = s[0].getClassName().replaceAll("^.*\\.", "") + "." + s[0].getMethodName();
+        return n == 0 ? "Android: " + in : b + (s[0].getClassName().startsWith("com.tokyonight.") ? "" : " in " + in);
+    }
+    static synchronized void held(String by, long ms) {
+        Held h = holds.get(by); if (h == null) { if (holds.size() >= 60) holds.remove(holds.keySet().iterator().next()); h = new Held(); holds.put(by, h); }
+        h.n++; h.sum += ms; h.worst = Math.max(h.worst, ms);
+    }
+    /** the eight that held it longest in all */
+    static synchronized String heldBy() {
+        if (holds.isEmpty()) return "";
+        ArrayList<Map.Entry<String, Held>> L = new ArrayList<Map.Entry<String, Held>>(holds.entrySet());
+        java.util.Collections.sort(L, new java.util.Comparator<Map.Entry<String, Held>>() { public int compare(Map.Entry<String, Held> x, Map.Entry<String, Held> y) { return Long.compare(y.getValue().sum, x.getValue().sum); } });
+        StringBuilder b = new StringBuilder("\nHeld up by (over " + HELD_MS + " ms)");
+        for (int i = 0; i < L.size() && i < 8; i++) { Held h = L.get(i).getValue(); b.append("\n  ").append(h.n).append(" times, worst ").append(h.worst).append(" ms: ").append(L.get(i).getKey()); }
+        return b.toString();
+    }
+
     static final class Screen { long frames, slow, worstMs, lastSlowAt; }
 
     static final LinkedHashMap<String, Screen> seen = new LinkedHashMap<String, Screen>();
@@ -48,14 +96,14 @@ final class Jank {
         watched.put(a, true);
         try {
             if (handler == null) {
-                android.os.HandlerThread ht = new android.os.HandlerThread("tnhud-frames", android.os.Process.THREAD_PRIORITY_LOWEST);
+                android.os.HandlerThread ht = new android.os.HandlerThread("tnhud-frames", android.os.Process.THREAD_PRIORITY_BACKGROUND);
                 ht.start();
                 handler = new android.os.Handler(ht.getLooper());
             }
             final java.lang.ref.WeakReference<Activity> ref = new java.lang.ref.WeakReference<Activity>(a);
             a.getWindow().addOnFrameMetricsAvailableListener(new android.view.Window.OnFrameMetricsAvailableListener() {   // every frame: no reflection
                 public void onFrameMetricsAvailable(android.view.Window w, android.view.FrameMetrics fm, int dropped) {
-                    Activity act = ref.get();
+                    awake(); Activity act = ref.get();
                     if (act != null) frame(name(act), fm.getMetric(android.view.FrameMetrics.TOTAL_DURATION) / 1000000L);
                 }
             }, handler);
@@ -94,7 +142,7 @@ final class Jank {
                     .append(String.format(Locale.US, " (%.1f %%)", 100f * s.slow / Math.max(1, s.frames))).append(" · worst ").append(s.worstMs).append(" ms");
             if (s.lastSlowAt > 0) b.append(" · last ").append(Math.max(0, (now - s.lastSlowAt) / 60000)).append(" min ago");
         }
-        return b.toString();
+        return b + heldBy();
     }
 
     /** the home's frames ("start: <view>" screens together): {frames, slow, worst ms} */

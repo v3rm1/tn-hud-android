@@ -36,7 +36,7 @@ final class HomeOne {
         sv.setVerticalScrollBarEnabled(false);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sv.setNestedScrollingEnabled(true);                        // at either end the page scrolls on
-        sv.setVerticalFadingEdgeEnabled(true); sv.setFadingEdgeLength(ms.px(28));
+        sv.setVerticalFadingEdgeEnabled(true); sv.setFadingEdgeLength(ms.px(28)); sv.setFillViewport(true);      // it is told its window's height (Figure stands in what is left)
         sv.addView(tl, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         tl.own = sv;
         int screen = ms.l.getResources().getDisplayMetrics().heightPixels;

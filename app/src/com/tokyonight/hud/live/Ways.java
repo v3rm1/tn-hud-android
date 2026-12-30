@@ -13,6 +13,9 @@ import java.util.Locale;
 final class Ways {
     private Ways() { }
 
+    /** whether something can be done with it, before it is known what */
+    static boolean any(Object o) { return o instanceof HudLauncher.App || o instanceof Rofi.Row && (((Rofi.Row) o).kind == Rofi.Row.CONTACT || ((Rofi.Row) o).kind == Rofi.Row.EVENT || ((Rofi.Row) o).kind == Rofi.Row.FILE); }
+
     static Options.Opts of(final HudLauncher l, Object o) {
         Options.Opts w = new Options.Opts();
         if (o instanceof HudLauncher.App) { app(l, (HudLauncher.App) o, w); return w; }

@@ -199,11 +199,15 @@ final class HomeTimeline extends HomeView {
     @Override protected void onMeasure(int ws, int hs0) {
         total = layout();
         if (zoomLvl > 0) { setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(zoomLvl == 1 ? (34 + 7 * 56 + 16) * dp : (40 + 6 * 52 + 16) * dp)); return; }
-        setMeasuredDimension(MeasureSpec.getSize(ws), Math.round(Math.max(Math.max(total, 120 * dp), figures() ? own.getHeight() : 0)));
+        setMeasuredDimension(MeasureSpec.getSize(ws), roomy(MeasureSpec.getMode(hs0), MeasureSpec.getSize(hs0), Math.round(Math.max(total, 120 * dp)), total, Figure.ROOM * dp, wants()));
     }
 
     Figure.F figure; final RectF figureBox = new RectF();         // what stands in the room under the last row (Figure), and where
-    boolean figures() { return figure != null && dayOff == 0 && about == null && view == HomeViews.NOW && !shaped() && zoomLvl == 0 && own != null && own.getHeight() - total >= Figure.ROOM * dp; }
+    private boolean wants() { return figure != null && dayOff == 0 && about == null && view == HomeViews.NOW && !shaped() && zoomLvl == 0; }
+    /** it is drawn only in the room this view was given when it was measured, never by the window's height, which may have changed since */
+    boolean figures() { return wants() && getHeight() - total >= Figure.ROOM * dp; }
+    /** the height to take: the whole window's when a figure is wanted and fits under the rows, else what the rows need (pure) */
+    static int roomy(int mode, int window, int rows, float total, float room, boolean wanted) { return wanted && mode == MeasureSpec.EXACTLY && window - total >= room ? Math.max(window, rows) : rows; }
 
     float axisX() { return 50 * k() * dp; }
 

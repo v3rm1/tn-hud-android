@@ -533,7 +533,7 @@ Ask runs a language model on the phone (Gemma 4 E2B). Nothing you ask leaves the
 - **Updates.** Checked every six hours, installed after a tap. *Way in:* Settings › Backup & about › Updates.
 - **Backup to a file.** *Way in:* Settings › Backup & about › Backup.
 - **Snapshot in the vault.** *Way in:* Ask `snapshot export`, `snapshot restore`.
-- **Faults.** *Way in:* Ask `doctor` or `self test`; a file to report one: Settings › Backup & about › Diagnostics.
+- **Faults.** *Way in:* Ask `doctor` or `self test`; a file to report one: Settings › Backup & about › Diagnostics. It also says which part held a screen up for over 80 ms, and how often.
 - **Search the settings.** A field at the top, and a filter for what you changed. *Way in:* search `settings`.
 - **Forget what was learnt.** *Way in:* Settings › Ask & learning › Learning.
 

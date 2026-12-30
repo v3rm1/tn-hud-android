@@ -2150,3 +2150,8 @@ Changed: less graphics memory while the lock screen is hidden and when the home 
 
 701
 Fixed: the keyboard is smoother while you type. Each key did its suggestion work twice, and waited for the app several times.
+
+702
+Fixed: typing in the search bar no longer holds the screen up. Apps show at once, people, events and shortcuts a moment later.
+Fixed: a figure on now is no longer drawn over the day's rows when there is little room.
+New: Diagnostics says what held a screen up, and for how long.

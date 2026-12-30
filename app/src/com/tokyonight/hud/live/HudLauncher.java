@@ -568,7 +568,8 @@ public class HudLauncher extends Activity implements Jank.Named, App.FullBleed {
     static final int SC_FLAGS = LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC | LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED | LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST;
 
     /** every app's shortcuts for the pop-up search: {label, ShortcutInfo, app label} (default launcher only) */
-    List<Object[]> allShortcuts() {
+    /** those of the apps given, a copy: this is read away from the main thread */
+    List<Object[]> allShortcuts(List<App> apps) {
         List<Object[]> out = new ArrayList<Object[]>();
         try {
             if (!la.hasShortcutHostPermission()) return out;
